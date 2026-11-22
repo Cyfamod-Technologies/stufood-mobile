@@ -39,7 +39,7 @@ export function StatusLayout({
         <Text
           accessibilityRole="header"
           className={cn(
-            "text-center font-sans-extrabold",
+            "text-center font-serif-bold",
             compactTitle
               ? "text-[32px] leading-[38px]"
               : "text-[34px] leading-10",

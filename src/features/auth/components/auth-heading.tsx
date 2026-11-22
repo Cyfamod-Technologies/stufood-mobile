@@ -24,8 +24,8 @@ export function AuthHeading({
         accessibilityRole="header"
         className={
           large
-            ? "font-sans-extrabold text-[34px] leading-10"
-            : "font-sans-extrabold text-[32px] leading-10"
+            ? "font-serif-bold text-[34px] leading-10"
+            : "font-serif-bold text-[32px] leading-10"
         }
         style={{ letterSpacing: large ? -0.5 : -0.8 }}
       >

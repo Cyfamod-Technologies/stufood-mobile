@@ -56,7 +56,7 @@ export function RiderPayoutStepScreen() {
         <View className="gap-1.5">
           <Text
             accessibilityRole="header"
-            className="font-sans-extrabold text-[32px] leading-[38px]"
+            className="font-serif-bold text-[32px] leading-[38px]"
           >
             Where should we pay you?
           </Text>

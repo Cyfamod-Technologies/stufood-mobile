@@ -87,7 +87,7 @@ Each app's root layout is its composition root. It:
 
 - Imports the global NativeWind stylesheet (`./global.css`).
 - Initializes Sentry (`initSentry()`) at module load.
-- Calls `SplashScreen.preventAutoHideAsync()` and loads the **Urbanist** fonts
+- Calls `SplashScreen.preventAutoHideAsync()` and loads the **DM Sans** and **Playfair Display** fonts
   via `useFonts`; once fonts are ready (or error), it hides the splash screen.
 - Wraps the tree in `SafeAreaProvider`, then `GestureHandlerRootView`, then
   `TanstackQueryProvider`.

@@ -153,7 +153,7 @@ export function VendorWelcomeScreen() {
 
         <Text
           accessibilityRole="header"
-          className="mb-1.5 mt-5 font-sans-extrabold text-[32px] leading-[38px]"
+          className="mb-1.5 mt-5 font-serif-bold text-[32px] leading-[38px]"
           style={{ letterSpacing: -0.6 }}
         >
           Run your shop from your pocket.

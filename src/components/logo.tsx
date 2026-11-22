@@ -117,7 +117,7 @@ export function Logo({
       accessibilityElementsHidden
       importantForAccessibility="no"
       allowFontScaling={false}
-      className={cn("font-sans-extrabold text-foreground", textClassName)}
+      className={cn("font-logo-extrabold text-foreground", textClassName)}
       style={{
         fontSize: s.text,
         lineHeight: Math.round(s.text * 1.1),
@@ -140,7 +140,7 @@ export function Logo({
         accessibilityElementsHidden
         importantForAccessibility="no"
         allowFontScaling={false}
-        className="font-sans-extrabold text-brand-text"
+        className="font-logo-extrabold text-brand-text"
         style={{
           fontSize: s.pill,
           lineHeight: Math.round(s.pill * 1.3),
