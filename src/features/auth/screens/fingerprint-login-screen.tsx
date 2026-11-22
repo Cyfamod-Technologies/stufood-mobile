@@ -99,7 +99,7 @@ export function FingerprintLoginScreen() {
 
         <Text
           accessibilityRole="header"
-          className="mt-5 text-center font-sans-extrabold text-2xl leading-[30px]"
+          className="mt-5 text-center font-serif-bold text-2xl leading-[30px]"
           style={{ letterSpacing: -0.3 }}
         >
           Log in with fingerprint

@@ -14,28 +14,33 @@ plus a small UI kit, so screens never hard-code colours, radii or fonts.
 - **Light first, dark ready.** Every token has a light and a dark value and
   switches with the theme store; components never branch on theme themselves.
 
-## Typography — Urbanist
+## Typography — DM Sans and Playfair Display
 
-Loaded in both root layouts via `@expo-google-fonts/urbanist`. React Native
+Loaded in both root layouts via `@expo-google-fonts/dm-sans` (body and UI) and
+`@expo-google-fonts/playfair-display` (titles). React Native
 ignores `fontWeight` for custom fonts on Android, so the weight is part of the
 family: use `font-sans`, `font-sans-medium`, `font-sans-semibold`,
-`font-sans-bold`, `font-sans-extrabold` — never `font-bold`.
+`font-sans-bold`, `font-sans-extrabold` for text and `font-serif-semibold`,
+`font-serif-bold` for titles — never `font-bold`. Playfair draws old-style
+numerals, so keep prices, counts and other figures in DM Sans. The logo keeps
+its original Urbanist lettering (`font-logo`, `font-logo-extrabold`, loaded from
+`@expo-google-fonts/urbanist`); do not use them for anything else.
 
 Use `Text` from `~/components/ui/text` so every string gets the app font:
 
-| Variant       | Style                          | Use                                  |
-| ------------- | ------------------------------ | ------------------------------------ |
-| `display`     | 32/38 extrabold                | Screen hero titles                   |
-| `screenTitle` | 30/36 extrabold, -0.5 tracking | Root-tab title (`ScreenHeader`)      |
-| `headerTitle` | 21/26 extrabold, -0.2 tracking | Pushed-screen title (`ScreenHeader`) |
-| `sheetTitle`  | 22/28 extrabold                | Bottom-sheet title                   |
-| `title`       | 24/32 bold                     | Section titles, OTP                  |
-| `heading`     | 18/24 bold                     | Card and list headings               |
-| `body`        | 16/24 regular                  | Paragraphs                           |
-| `label`       | 14/18 semibold                 | Field labels                         |
-| `meta`        | 13/18 medium, muted            | Row subtitles                        |
-| `caption`     | 12/16 regular, muted           | Hints, helper text                   |
-| `link`        | 14 bold, `brand-text`          | Inline links                         |
+| Variant       | Style                           | Use                                  |
+| ------------- | ------------------------------- | ------------------------------------ |
+| `display`     | 32/38 serif bold                | Screen hero titles                   |
+| `screenTitle` | 30/36 serif bold, -0.5 tracking | Root-tab title (`ScreenHeader`)      |
+| `headerTitle` | 21/26 serif bold, -0.2 tracking | Pushed-screen title (`ScreenHeader`) |
+| `sheetTitle`  | 22/28 serif bold                | Bottom-sheet title                   |
+| `title`       | 24/32 serif bold                | Section titles, OTP                  |
+| `heading`     | 18/24 bold                      | Card and list headings               |
+| `body`        | 16/24 regular                   | Paragraphs                           |
+| `label`       | 14/18 semibold                  | Field labels                         |
+| `meta`        | 13/18 medium, muted             | Row subtitles                        |
+| `caption`     | 12/16 regular, muted            | Hints, helper text                   |
+| `link`        | 14 bold, `brand-text`           | Inline links                         |
 
 Tones: `default`, `muted`, `brand`, `error`, `success`.
 
@@ -207,7 +212,7 @@ side, stacked with an 8px gap.
 | Surface     | `bg-card`, `rounded-2xl`, 1px `border-strong`, `SHADOWS.toast`                       |
 | Accent      | 4px bar on the left edge: `success` / `destructive` / `primary` / `warning`          |
 | Icon tile   | 40px `rounded-tile`, status tint fill, 22px icon in the matching `-text` colour      |
-| Title       | `message`, Urbanist bold 15/20, max 2 lines (ellipsis)                               |
+| Title       | `message`, DM Sans bold 15/20, max 2 lines (ellipsis)                                |
 | Description | `description`, `meta` style (13/18 muted), max 2 lines                               |
 | Dismiss     | 18px close glyph in a 44px target; the whole card is also tappable (min height 64px) |
 

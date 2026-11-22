@@ -71,7 +71,7 @@ src/
 Full docs live in [`docs/`](docs/):
 
 - [Setup & Local Development](docs/setup.md) — env vars, scripts, EAS builds/profiles (the canonical setup reference)
-- [Design System](docs/DESIGN.md) — Urbanist type, colour tokens, UI kit
+- [Design System](docs/DESIGN.md) — DM Sans and Playfair Display type, colour tokens, UI kit
 - [Architecture](docs/architecture.md) — routing, data flow, theming, services
 - [Folder Structure](docs/folder-structure.md) — where everything lives
 - [Code Style](docs/code-style.md) — conventions

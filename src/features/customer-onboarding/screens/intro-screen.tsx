@@ -194,7 +194,7 @@ export function IntroScreen() {
       <View className="gap-2">
         <Text
           accessibilityRole="header"
-          className="font-sans-extrabold text-[32px] leading-[38px]"
+          className="font-serif-bold text-[32px] leading-[38px]"
         >
           {slide.title}
         </Text>

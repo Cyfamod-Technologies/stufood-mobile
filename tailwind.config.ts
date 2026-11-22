@@ -77,12 +77,19 @@ const config: Config = {
       // React Native needs one font family per weight (fontWeight is ignored
       // for custom fonts on Android), so pick a weight via the family class:
       // `font-sans-bold`, not `font-bold`.
+      // Body and UI use DM Sans; titles use Playfair Display
+      // (`font-serif-bold` / `font-serif-semibold`).
       fontFamily: {
-        sans: ["Urbanist-Regular"],
-        "sans-medium": ["Urbanist-Medium"],
-        "sans-semibold": ["Urbanist-SemiBold"],
-        "sans-bold": ["Urbanist-Bold"],
-        "sans-extrabold": ["Urbanist-ExtraBold"],
+        sans: ["DMSans-Regular"],
+        "sans-medium": ["DMSans-Medium"],
+        "sans-semibold": ["DMSans-SemiBold"],
+        "sans-bold": ["DMSans-Bold"],
+        "sans-extrabold": ["DMSans-ExtraBold"],
+        "serif-semibold": ["PlayfairDisplay-SemiBold"],
+        "serif-bold": ["PlayfairDisplay-Bold"],
+        // The logo keeps its original Urbanist lettering.
+        logo: ["Urbanist-Bold"],
+        "logo-extrabold": ["Urbanist-ExtraBold"],
       },
       borderRadius: {
         field: "14px",

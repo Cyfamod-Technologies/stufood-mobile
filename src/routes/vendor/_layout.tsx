@@ -5,12 +5,20 @@ import { View } from "react-native";
 import { Slot, ThemeProvider } from "expo-router";
 import { useFonts } from "expo-font";
 import {
-  Urbanist_400Regular,
-  Urbanist_500Medium,
-  Urbanist_600SemiBold,
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_600SemiBold,
+  DMSans_700Bold,
+  DMSans_800ExtraBold,
+} from "@expo-google-fonts/dm-sans";
+import {
   Urbanist_700Bold,
   Urbanist_800ExtraBold,
 } from "@expo-google-fonts/urbanist";
+import {
+  PlayfairDisplay_600SemiBold,
+  PlayfairDisplay_700Bold,
+} from "@expo-google-fonts/playfair-display";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -37,9 +45,14 @@ registerSessionExpiryHandler();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    "Urbanist-Regular": Urbanist_400Regular,
-    "Urbanist-Medium": Urbanist_500Medium,
-    "Urbanist-SemiBold": Urbanist_600SemiBold,
+    "DMSans-Regular": DMSans_400Regular,
+    "DMSans-Medium": DMSans_500Medium,
+    "DMSans-SemiBold": DMSans_600SemiBold,
+    "DMSans-Bold": DMSans_700Bold,
+    "DMSans-ExtraBold": DMSans_800ExtraBold,
+    "PlayfairDisplay-SemiBold": PlayfairDisplay_600SemiBold,
+    "PlayfairDisplay-Bold": PlayfairDisplay_700Bold,
+    // Logo lettering only.
     "Urbanist-Bold": Urbanist_700Bold,
     "Urbanist-ExtraBold": Urbanist_800ExtraBold,
   });

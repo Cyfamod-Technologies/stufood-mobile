@@ -24,7 +24,7 @@ export function BrandMark({ size = 40, glow }: BrandMarkProps) {
     >
       <Text
         allowFontScaling={false}
-        className="font-sans-bold text-primary-foreground"
+        className="font-logo text-primary-foreground"
         style={{
           fontSize: size * 0.72,
           lineHeight: size * 0.9,
@@ -53,7 +53,7 @@ export function VendorChip({ large }: VendorChipProps) {
     >
       <Text
         allowFontScaling={false}
-        className="font-sans-extrabold text-brand-text"
+        className="font-logo-extrabold text-brand-text"
         style={
           large
             ? { fontSize: 12, lineHeight: 16, letterSpacing: 3 }
@@ -72,7 +72,7 @@ export function VendorLockup() {
     <View className="flex-row items-center gap-2.5">
       <BrandMark size={40} />
       <Text
-        className="font-sans-extrabold text-[26px] leading-7"
+        className="font-logo-extrabold text-[26px] leading-7"
         style={{ letterSpacing: -0.5 }}
       >
         stuqet

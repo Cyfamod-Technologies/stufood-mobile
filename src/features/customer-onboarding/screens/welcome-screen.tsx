@@ -26,7 +26,7 @@ export function CustomerWelcomeScreen() {
       <View className="gap-1.5">
         <Text
           accessibilityRole="header"
-          className="font-sans-extrabold text-[32px] leading-[38px]"
+          className="font-serif-bold text-[32px] leading-[38px]"
         >
           Order food from your campus.
         </Text>

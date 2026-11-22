@@ -68,7 +68,7 @@ export function SearchScreen() {
     >
       <Text
         accessibilityRole="header"
-        className="font-sans-extrabold text-[30px] leading-9 tracking-[-0.5px]"
+        className="font-serif-bold text-[30px] leading-9 tracking-[-0.5px]"
       >
         Search
       </Text>

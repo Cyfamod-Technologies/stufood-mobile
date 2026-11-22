@@ -109,7 +109,7 @@ export function VendorSplashScreen() {
         <BrandMark size={120} glow />
         <View className="items-center gap-2">
           <Text
-            className="font-sans-extrabold text-[44px] leading-[48px]"
+            className="font-logo-extrabold text-[44px] leading-[48px]"
             style={{ letterSpacing: -1.5 }}
           >
             stuqet
