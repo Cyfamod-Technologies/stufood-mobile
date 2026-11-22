@@ -35,15 +35,15 @@ Local Android builds currently target macOS and expect:
 - A JDK between 17 and 24, for example `brew install --cask temurin@17`.
   Android Studio's bundled runtime is used only when it falls in that range.
 - Android SDK at `~/Library/Android/sdk`, unless `ANDROID_HOME` is set.
-- Android SDK Platform 36 or newer.
-- Android SDK Build Tools 36.0.0 or newer.
+- Android SDK Platform 37 or newer.
+- Android SDK Build Tools 37.0.0 or newer.
 - Accepted Android SDK licenses.
 - A configured `.env.prod` with a reachable
   `EXPO_PUBLIC_API_BASE_URL` for builds shared with other devices.
 
 The build script validates the JDK, SDK, and the presence of a Platform and
-Build Tools of at least API 36 before starting. Newer installs satisfy it, so
-an extension release such as `android-36.1` is accepted. Gradle may install additional compatible native dependencies,
+Build Tools of at least API 37 before starting. Newer installs satisfy it, so
+an extension release such as `android-37.0` is accepted. Gradle may install additional compatible native dependencies,
 such as the NDK or CMake, on the first build.
 
 The JDK range is not a preference. The Gradle version the Expo Android
@@ -241,7 +241,7 @@ embedded into the JavaScript bundle and must never contain secrets.
 Inspect the package, version name, and version code with Android Build Tools:
 
 ```bash
-~/Library/Android/sdk/build-tools/36.0.0/aapt dump badging \
+~/Library/Android/sdk/build-tools/37.0.0/aapt dump badging \
   local-builds/android/preview/v1.0.2-b3-20260717/\
 stuqet-customer-preview-v1.0.2-b3-20260717.apk
 ```
@@ -314,8 +314,8 @@ whole `android/` directory.
 
 ### Android SDK or Build Tools not found
 
-Open Android Studio's SDK Manager and install Android SDK Platform 36 or newer
-and Android SDK Build Tools 36.0.0 or newer. If the SDK is not under
+Open Android Studio's SDK Manager and install Android SDK Platform 37 or newer
+and Android SDK Build Tools 37.0.0 or newer. If the SDK is not under
 `~/Library/Android/sdk`, set `ANDROID_HOME` to its location.
 
 ### Gradle downloads or SDK licenses fail
