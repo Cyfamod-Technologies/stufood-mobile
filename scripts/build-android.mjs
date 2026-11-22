@@ -367,11 +367,11 @@ for (const [path, label] of requiredPaths) {
   }
 }
 
-// Play requires apps to target API 36 or newer, so the SDK only has to be at
-// least that recent. Match on the major version rather than an exact
+// Expo SDK 58 modules require compileSdk 37 (app.config.ts), so the SDK has to be at
+// least that recent (targetSdk stays 36 for Play). Match on the major version rather than an exact
 // directory name: extension releases install as `android-36.1`, and build
 // tools move to `36.1.0`/`37.0.0`, none of which are a literal `36`/`36.0.0`.
-const MINIMUM_ANDROID_API = 36;
+const MINIMUM_ANDROID_API = 37;
 
 function getInstalledMajorVersions(directory, parse) {
   if (!existsSync(directory)) return [];

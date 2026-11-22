@@ -134,11 +134,11 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
-      - name: Install Android SDK Platform 36 & Build Tools
+      - name: Install Android SDK Platform 37 & Build Tools
         run: |
           sdkmanager --install \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+            "platforms;android-37" \
+            "build-tools;37.0.0"
 
       # modules-2 + wrapper only. Caching all of ~/.gradle/caches also pulls in
       # transforms/ and build-cache/, which are several GB, machine-specific,

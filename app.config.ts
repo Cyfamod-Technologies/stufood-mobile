@@ -259,7 +259,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
           },
           android: {
             minSdkVersion: 24,
-            compileSdkVersion: 36,
+            compileSdkVersion: 37,
             targetSdkVersion: 36,
             // Off by default in the Expo/RN template — R8 shrinks + obfuscates
             // the unshrunk dex, resource shrinking drops unused Android
