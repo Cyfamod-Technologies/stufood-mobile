@@ -72,18 +72,18 @@ Search the codebase for `TODO` and set:
 
 ## Local development
 
-| Command                        | What it does                                                            |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| `npm start`                    | Starts the Expo dev server / Metro bundler.                             |
-| `npm run dev`                  | Starts Expo with `APP_VARIANT=development` (default app: customer).     |
-| `npm run dev:customer`         | Starts the customer + rider app (`EXPO_PUBLIC_ROUTE=customer`).         |
-| `npm run dev:vendor`           | Starts the vendor app (`EXPO_PUBLIC_ROUTE=vendor`).                     |
-| `npm run dev:customer:demo`    | Customer + rider app on demo data (see `src/demo/customer/README.md`).  |
-| `npm run demo:images:customer` | Regenerates the customer and rider demo illustrations (Pillow).         |
-| `npm run start:tunnel`         | Starts the dev server over an Expo tunnel (use on a different network). |
-| `npm run ios`                  | Starts and opens the app in the iOS Simulator.                          |
-| `npm run android`              | Starts and opens the app in the Android emulator.                       |
-| `npm run web`                  | Starts the app in a browser (React Native Web).                         |
+| Command                        | What it does                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `npm start`                    | Starts the Expo dev server / Metro bundler.                                                  |
+| `npm run dev`                  | Starts Expo with `APP_VARIANT=development` (default app: customer).                          |
+| `npm run dev:customer`         | Starts the customer + rider app (`EXPO_PUBLIC_ROUTE=customer`).                              |
+| `npm run dev:vendor`           | Starts the vendor app (`EXPO_PUBLIC_ROUTE=vendor`).                                          |
+| `npm run dev:customer:demo`    | Customer + rider app on demo data (see `src/demo/customer/README.md`).                       |
+| `npm run demo:images:customer` | Redraws the customer and rider demo logos, map and documents (Pillow); photos are untouched. |
+| `npm run start:tunnel`         | Starts the dev server over an Expo tunnel (use on a different network).                      |
+| `npm run ios`                  | Starts and opens the app in the iOS Simulator.                                               |
+| `npm run android`              | Starts and opens the app in the Android emulator.                                            |
+| `npm run web`                  | Starts the app in a browser (React Native Web).                                              |
 
 ### Use a development build, not Expo Go
 

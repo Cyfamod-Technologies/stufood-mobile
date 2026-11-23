@@ -189,7 +189,12 @@ respects the phone's "Reduce motion" setting.
 
 How a screen loads and how screens navigate is not animated here; that belongs
 to the navigation layer (stacks, tabs, splash) and must not be changed from
-feature code. Do not add entrance animations to whole screens or list rows.
+feature code. Pushed screens slide in from the right (and back out to the
+right, with the iOS swipe-back gesture): that is set once in
+`src/components/plain-stack.tsx`, which also gives each screen an opaque
+background and the peach `Backdrop` so the screen underneath never shows
+through. A transparent modal (the fingerprint sheet) fades instead. Do not add
+entrance animations to whole screens or list rows.
 
 ## Notifications (toasts)
 

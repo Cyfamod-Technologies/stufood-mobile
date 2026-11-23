@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
-Generates the illustrations used by the vendor app's demo mode.
+Generates the non-photo images the vendor app's demo mode uses: the shop logos
+and the sample documents (student ID, CAC certificate, support screenshot).
 
     python3 scripts/generate-demo-images.py
 
-Writes JPEG/PNG files to src/demo/images/<group>/. They are flat illustrations
-(not photographs) drawn with Pillow, so the repo needs no stock-photo licences
-and the set can be regenerated or restyled from this one file. Replace any file
-with a real photo of the same name and the demo picks it up unchanged.
-
-Everything is drawn in a 1000x1000 coordinate space and rendered at 1200 px,
-then downsized with LANCZOS for smooth edges.
+The product, food, service, people (avatar) and shop banner/placeholder images
+in src/demo/images are real photographs from Unsplash (free commercial use) and
+are NOT drawn here, so running this script never overwrites them. Replace any
+photo with another of the same name and size and the demo picks it up
+unchanged.
 """
 
 from __future__ import annotations
@@ -804,31 +803,9 @@ def placeholder(path):
 
 
 def main():
-    placeholder(OUT / "shop" / "placeholder.jpg")
-    for name, draw in PRODUCTS.items():
-        draw(OUT / "products" / f"{name}.jpg")
-    for name, draw in FOOD.items():
-        draw(OUT / "food" / f"{name}.jpg")
-    for name, draw in SERVICES.items():
-        draw(OUT / "services" / f"{name}.jpg")
-
-    people = {
-        "ada": ("#B77B50", "#2A1A12", "#3D5A80", "#F3D9C5", "long"),
-        "tunde": ("#8A5A3C", "#16100C", "#27B27C", "#D4E8DC", "short"),
-        "grace": ("#C68E63", "#1C1410", "#EB6C1A", "#F9DEC9", "afro"),
-        "chidi": ("#6F4528", "#0E0A08", "#2F6FEB", "#D6E1F7", "bald"),
-        "fatima": ("#A86B45", "#2A1A12", "#7B4AA8", "#E8DDF3", "wrap"),
-        "seller": ("#8A5A3C", "#16100C", "#2A2623", "#E7E2DC", "short"),
-    }
-    for name, (skin, hair, shirt, bg, style) in people.items():
-        avatar(OUT / "people" / f"{name}.jpg", skin, hair, shirt, bg, style)
-
     shop_logo(OUT / "shop" / "logo.png")
     monogram_logo(OUT / "shop" / "logo-kitchen.png", "#C4521B", "#8F3410", "MN", "pot")
     monogram_logo(OUT / "shop" / "logo-fixit.png", "#2F6FEB", "#1F4FB5", "FI", "wrench")
-    banner(OUT / "shop" / "banner-1.jpg", "#FF8A3D", "#EB6C1A", "Campus Mart", "Everything for hostel life", "#FFB074")
-    banner(OUT / "shop" / "banner-2.jpg", "#3D5A80", "#25395A", "Back to school", "Notebooks, bags and more", "#6C8EBF")
-    banner(OUT / "shop" / "banner-3.jpg", "#27B27C", "#1B8A5E", "Free delivery", "On campus orders above 5,000 naira", "#6FD6AC")
 
     id_card(OUT / "documents" / "student-id.jpg")
     cac_certificate(OUT / "documents" / "cac-certificate.jpg")
