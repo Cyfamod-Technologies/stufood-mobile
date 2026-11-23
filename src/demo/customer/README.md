@@ -66,7 +66,7 @@ Under review) or **Switch to rider** once approved.
 | Notifications | customer and rider lists; order updates also arrive as the order progresses                                                                                    |
 | Rider         | `../rider/data/deliveries.ts`: 3 assigned, 1 picked up, 1 on the way, 1 cancelled and 18 finished; earnings today ₦6,400, yesterday ₦5,200; cash ₦12,500       |
 | Places        | `data/places.ts`: 12 schools, states, cities and areas, banks, food types                                                                                      |
-| Images        | `images/`: generated illustrations (logos, covers, dishes, map, vehicle, documents); food and people are shared with the vendor demo                           |
+| Images        | `images/`: real photos (covers, dishes, motorbike) plus drawn logos, map and documents; food and people are shared with the vendor demo                        |
 
 Dates are relative to when the app starts.
 
@@ -93,15 +93,18 @@ and, for riders, **Assign me a delivery** (adds one to Home and Deliveries).
 
 ## Images
 
-`scripts/generate-demo-customer-images.py` draws the new illustrations with
-Pillow and rewrites `images/index.ts`:
+Restaurant covers (900x378), dish photos (640x640) and the rider motorbike photo
+are real photographs from Unsplash (free commercial use, no attribution needed).
+Only the restaurant logos, the tracking map and the rider's sample documents are
+drawn: `scripts/generate-demo-customer-images.py` redraws just those with Pillow
+and rewrites `images/index.ts`; it never touches the photos:
 
 ```bash
 npm run demo:images:customer
 ```
 
-They are flat illustrations, not photographs. To use a real photo, replace the
-file with one of the same name and keep the extension.
+To change a photo, replace the file with another of the same name, size and
+extension.
 
 ## Not covered
 

@@ -55,7 +55,7 @@ works and the code is `123456` (the reset screen has a fill chip).
 | Money             | `data/money.ts`: 12 payments, 11 withdrawals (one pending), commissions at 10%                                                                                                     |
 | Support tickets   | `data/support.ts`: pending, open and solved; support replies 6 seconds after you                                                                                                   |
 | Verification form | `data/verification.ts`: text, file, select, multi-select and radio fields                                                                                                          |
-| Images            | `images/`: 40 generated illustrations (see below)                                                                                                                                  |
+| Images            | `images/`: real photos plus drawn logos and documents (see below)                                                                                                                  |
 
 Dates are relative to when the app starts, so orders and chats always look
 recent.
@@ -86,15 +86,19 @@ connection" switch that makes every request fail.
 
 ## Images
 
-`scripts/generate-demo-images.py` draws the illustrations with Pillow and
-rewrites `images/index.ts`:
+Products, food, services, people (avatars) and the shop banners and placeholder
+are real photographs from Unsplash (free commercial use, no attribution needed).
+The products use the same photos as the website. Only the shop logos and the
+sample documents (student ID, CAC certificate, support screenshot) are drawn:
+`scripts/generate-demo-images.py` redraws just those with Pillow and rewrites
+`images/index.ts`; it never touches the photos:
 
 ```bash
 npm run demo:images
 ```
 
-They are flat illustrations, not photographs. To use a real photo, replace the
-file with one of the same name and keep the extension.
+To change a photo, replace the file with another of the same name, size and
+extension (food, products, services 640x640, people 480x480, banners 960x403).
 
 ## Not covered
 

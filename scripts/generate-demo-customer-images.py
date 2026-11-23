@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
-Generates the illustrations used by the customer + rider app's demo mode.
+Generates the non-photo images the customer + rider app's demo mode uses: the
+restaurant logos, the tracking map and the rider's sample documents.
 
     python3 scripts/generate-demo-customer-images.py
 
 Extends scripts/generate-demo-images.py (it imports that file's Canvas and
-helpers, and the vendor demo keeps using its own images): writes JPEG/PNG files
-to src/demo/customer/images/<group>/ and rewrites images/index.ts, the registry
-the demo data reads. Food photos that already exist for the vendor demo
-(src/demo/images/food) are re-used by the registry, not drawn twice.
-
-Everything is a flat illustration drawn with Pillow, so no stock photo licences
-or external services are involved. Replace any file with a real photo of the
-same name and extension and the demo picks it up unchanged.
+helpers). Writes to src/demo/customer/images/<group>/ and rewrites images/
+index.ts, the registry the demo data reads. The restaurant covers, dish photos
+and the rider motorbike photo are real photographs from Unsplash (free
+commercial use) and are NOT drawn here, so running this script never overwrites
+them. Food photos that exist for the vendor demo (src/demo/images/food) are
+re-used by the registry.
 """
 
 from __future__ import annotations
@@ -395,12 +394,7 @@ def id_selfie(path):
 def main():
     for name, draw in LOGOS.items():
         draw(OUT / "logos" / f"{name}.png")
-    for name, (top, bottom, accent, dish) in COVERS.items():
-        cover(OUT / "covers" / f"{name}.jpg", top, bottom, accent, dish)
-    for name, draw in DISHES.items():
-        draw(OUT / "dishes" / f"{name}.jpg")
     tracking_map(OUT / "map" / "track.jpg")
-    motorbike(OUT / "rider" / "motorbike.jpg")
     national_id(OUT / "rider" / "national-id.jpg")
     drivers_licence(OUT / "rider" / "drivers-licence.jpg")
     id_selfie(OUT / "rider" / "id-selfie.jpg")
