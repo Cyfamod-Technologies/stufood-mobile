@@ -12,7 +12,8 @@ export async function openWebRegistration(): Promise<void> {
   if (!url) {
     notifyInfo({
       message: "Shop registration is on our website",
-      description: "Visit the Stufood website on your browser to create a shop.",
+      description:
+        "Visit the Stufood website on your browser to create a shop.",
     });
     return;
   }
