@@ -2,10 +2,7 @@ name: iOS Release (macOS runner, TestFlight)
 
 # Builds a signed production IPA with Xcode on a GitHub-hosted macOS runner
 # (no EAS Build or Submit) and, optionally, uploads it to App Store Connect so
-# it appears in TestFlight, for Stufood, Stufood Vendor, or both. It
-# sits beside release-ios.yml, which does the same job through EAS; use
-# whichever fits, but not both for one version, since each has its own idea of
-# the next build number.
+# it appears in TestFlight, for Stufood, Stufood Vendor, or both.
 #
 # Setup (certificate, profiles, API key, secrets) is in docs/setup.md under
 # "iOS release on GitHub macOS runners". macOS minutes bill at 10x on private
@@ -774,8 +771,7 @@ jobs:
 
       # Each matrix leg posts its own result, so there is nothing to relay
       # between jobs. scripts/notify-release-discord.py is Play-specific
-      # (track, AAB build stats), so this keeps the plain curl post that
-      # release-ios.yml uses.
+      # (track, AAB build stats), so this uses a plain curl post.
       - name: Notify Discord — ${{ matrix.app.route }}
         if: ${{ always() && (success() || failure()) }}
         continue-on-error: true

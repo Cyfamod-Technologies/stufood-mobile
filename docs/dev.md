@@ -91,7 +91,6 @@ Android builds, releases and checks run on GitHub Actions
 | `dev-android-apk-distribution.yml` | Push to `main` (code paths); manual     | Builds both apps' preview APKs, uploads them to S3 and posts download links to Discord. A manual run can re-announce already-uploaded APKs without rebuilding.                                                                                       |
 | `release-android.yml`              | Manual, from `prod`                     | Preflight (secrets, signing, Play auth), then builds the signed **AAB** and publishes it to the chosen Play track for `customer`, `vendor` or `both`. `preflight_only` validates only; `skip_publish` builds the AAB and keeps it as an artifact.    |
 | `release-ios-macos.yml`            | Manual, from `prod`                     | Preflight on Ubuntu (secrets, signing material, App Store Connect), then builds and signs the iOS app with Xcode on a macOS runner (no EAS) for `customer`, `vendor` or `both`; uploads to App Store Connect/TestFlight with `submit_to_testflight`. |
-| `release-ios.yml`                  | Manual, from `prod`                     | Separate, older pipeline: preflight (EAS auth, App Store Connect app id), then an EAS iOS build, uploaded to App Store Connect/TestFlight unless `skip_submit` is checked.                                                                           |
 
 Checks that run on PRs into `main` are deliberately **not** repeated on PRs into
 `prod` or on the push to `prod`: only `main` can open a PR into `prod`, so that
@@ -167,14 +166,8 @@ profiles expire after 12 months, and the preflight fails early when either has
 expired. **macOS runner minutes bill at 10x on private repositories**, so a real
 run (two apps means two macOS builds) is worth a clean preflight first.
 
-**Do not mix this workflow and `release-ios.yml` (EAS) for the same app
-version.** They are separate pipelines. EAS keeps its own remote build counter
-(`appVersionSource: "remote"` plus `autoIncrement`) that does not know about
-builds uploaded from the macOS runner, so the two can collide on a build number.
-Pick one per release line.
-
-Like `release-ios.yml`, this workflow does not post an iOS build number to the
-backend (see below), so that is still done by hand after each App Store release.
+This workflow does not post an iOS build number to the backend (see below), so
+that is still done by hand after each App Store release.
 
 ## One-time repository setup
 
@@ -190,11 +183,6 @@ The workflows assume:
   secrets and variables in
   [setup.md](./setup.md#ios-release-on-github-macos-runners--one-time-setup).
   Nothing is needed on EAS for that workflow.
-- For iOS releases through EAS (`release-ios.yml`): `eas.json` → `submit.production-customer.ios.ascAppId` and
-  `submit.production-vendor.ios.ascAppId` set to each app's App Store Connect
-  app id, and the build-time values (`EXPO_PUBLIC_API_BASE_URL`, the Sentry
-  values) present on the EAS project's `production` environment — nothing set
-  on the GitHub runner reaches the EAS build worker.
 
 ## Publishing the build number for force-update
 
@@ -217,7 +205,7 @@ endpoint for it — match on the path, or on the `stuqet-release-bot/1.0`
 user agent the script sends — and skip bot protection for that endpoint. It is
 already guarded by the shared key.
 
-Neither iOS workflow (`release-ios-macos.yml`, `release-ios.yml`) posts a build
+The iOS workflow (`release-ios-macos.yml`) does not post a build
 number, so an iOS build number has to be posted by hand after each App Store
 release, with `"app"` set to `customer` or `vendor`.
 
@@ -246,8 +234,8 @@ variables, shared and per app, are listed in
 - `.github/workflows/ci.yml`, `security.yml` — PR checks (format, lint, typecheck,
   secret scan) for PRs into `main`.
 - `.github/workflows/prod-pr-guard.yml` — only `main` may open a PR into `prod`.
-- `.github/workflows/release-android.yml`, `release-ios-macos.yml`,
-  `release-ios.yml` — manual store releases, from `prod`.
+- `.github/workflows/release-android.yml`, `release-ios-macos.yml` — manual
+  store releases, from `prod`.
 - `.github/workflows/dev-android-apk-distribution.yml` — preview APKs to S3 and
   Discord on pushes to `main`.
 - `scripts/` — local build runner, Play version lookup, build-number publish,
