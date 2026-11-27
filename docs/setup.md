@@ -293,9 +293,9 @@ seen. Only the app you dispatch needs its own per-app entries.
 | `ASC_APP_ID_CUSTOMER`                         | Variable | Per app | Numeric Apple ID of the customer app (step 4)            |
 | `ASC_APP_ID_VENDOR`                           | Variable | Per app | Numeric Apple ID of the vendor app (step 4)              |
 | `EXPO_PUBLIC_API_BASE_URL`                    | Secret   | Shared  | Already set for Android; must be `https://…`             |
-| `SENTRY_AUTH_TOKEN`                           | Secret   | Shared  | Already set for Android                                  |
-| `EXPO_PUBLIC_SENTRY_DSN_CUSTOMER` / `_VENDOR` | Secret   | Per app | Already set for Android; must be `https://…`             |
-| `SENTRY_PROJECT_CUSTOMER` / `_VENDOR`         | Secret   | Per app | Already set for Android                                  |
+| `SENTRY_AUTH_TOKEN`                           | Secret   | Shared  | Optional on iOS; without it source maps are not uploaded |
+| `EXPO_PUBLIC_SENTRY_DSN_CUSTOMER` / `_VENDOR` | Secret   | Per app | Optional on iOS; if set, must be `https://…`             |
+| `SENTRY_PROJECT_CUSTOMER` / `_VENDOR`         | Secret   | Per app | Optional on iOS; without it source maps are not uploaded |
 | `EXPO_PUBLIC_ENABLE_THEME_SWITCH`             | Secret   | Shared  | Optional; same as Android                                |
 | `DISCORD_BUILD_WEBHOOK_URL`                   | Secret   | Shared  | Optional; posts each app's build result to Discord       |
 
