@@ -18,7 +18,7 @@ type StepState = "done" | "current" | "todo";
 
 const STEPS: { label: string; state: StepState }[] = [
   { label: "Details received", state: "done" },
-  { label: "Review by the Stuqet team", state: "current" },
+  { label: "Review by the Stufood team", state: "current" },
   { label: "Approved, start selling", state: "todo" },
 ];
 

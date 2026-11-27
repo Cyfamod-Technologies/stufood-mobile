@@ -110,7 +110,7 @@ export function Logo({
   const s = SIZES[size];
   const isIconOnly = variant === "icon";
   const inline = layout === "inline";
-  const label = vendor ? "Stuqet Vendor" : "Stuqet";
+  const label = vendor ? "Stufood Vendor" : "Stufood";
 
   const wordmark = (
     <Text
@@ -124,7 +124,7 @@ export function Logo({
         letterSpacing: s.tracking,
       }}
     >
-      stuqet
+      stufood
     </Text>
   );
 

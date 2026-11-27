@@ -9,7 +9,7 @@ import { formatMessageTime } from "../utils";
 // white (Ticket board). Photos show under the text.
 export function TicketBubble({ message }: { message: TicketMessage }) {
   const mine = !message.from_support;
-  const sender = mine ? null : (message.sender_name ?? "Stuqet support");
+  const sender = mine ? null : (message.sender_name ?? "Stufood support");
   const time = formatMessageTime(message.created_at);
 
   return (

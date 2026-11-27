@@ -15,7 +15,7 @@ export function BrandMark({ size = 40, glow }: BrandMarkProps) {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Stuqet"
+      accessibilityLabel="Stufood"
       className="items-center justify-center bg-primary"
       style={[
         { width: size, height: size, borderRadius: size * 0.3 },
@@ -75,7 +75,7 @@ export function VendorLockup() {
         className="font-logo-extrabold text-[26px] leading-7"
         style={{ letterSpacing: -0.5 }}
       >
-        stuqet
+        stufood
       </Text>
       <VendorChip />
     </View>

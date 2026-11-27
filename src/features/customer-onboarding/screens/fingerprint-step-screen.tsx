@@ -58,7 +58,7 @@ export function FingerprintStepScreen() {
         />
       }
       title="Log in faster with your fingerprint"
-      body="Unlock Stuqet with your fingerprint instead of typing your password. You can turn this off any time in settings."
+      body="Unlock Stufood with your fingerprint instead of typing your password. You can turn this off any time in settings."
       footer={
         <>
           <Button onPress={enable} loading={busy}>

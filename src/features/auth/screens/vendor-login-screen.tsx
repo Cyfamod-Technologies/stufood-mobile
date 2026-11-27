@@ -203,7 +203,7 @@ export function VendorLoginScreen() {
 
       <View className="mt-auto flex-row flex-wrap items-center justify-center pt-6">
         <Text tone="muted" className="font-sans-medium text-[15px]">
-          New to Stuqet?{" "}
+          New to Stufood?{" "}
         </Text>
         <Pressable
           onPress={openWebRegistration}

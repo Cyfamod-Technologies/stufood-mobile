@@ -19,14 +19,14 @@ const CHOICES: {
     icon: "cube-outline",
     title: "Product",
     description: "Goods like electronics, clothes and accessories.",
-    channel: "Sold on the Stuqet website",
+    channel: "Sold on the Stufood website",
   },
   {
     type: "food",
     icon: "restaurant-outline",
     title: "Food item",
     description: "Meals and drinks with prep time and availability.",
-    channel: "Sold in the Stuqet customer app",
+    channel: "Sold in the Stufood customer app",
   },
 ];
 

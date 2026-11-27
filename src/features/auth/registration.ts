@@ -12,7 +12,7 @@ export async function openWebRegistration(): Promise<void> {
   if (!url) {
     notifyInfo({
       message: "Shop registration is on our website",
-      description: "Visit the Stuqet website on your browser to create a shop.",
+      description: "Visit the Stufood website on your browser to create a shop.",
     });
     return;
   }
@@ -21,7 +21,7 @@ export async function openWebRegistration(): Promise<void> {
   } catch {
     notifyInfo({
       message: "Couldn't open the browser",
-      description: "Open the Stuqet website to create your shop.",
+      description: "Open the Stufood website to create your shop.",
     });
   }
 }

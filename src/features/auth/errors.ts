@@ -34,7 +34,7 @@ export function classifyLoginError(error: unknown): LoginFailure {
 /** Friendly inline copy for the failures the login screen shows itself. */
 export function loginErrorCopy(error: unknown): string {
   if (isAxiosError(error) && !error.response) {
-    return "We couldn't reach Stuqet. Check your connection and try again.";
+    return "We couldn't reach Stufood. Check your connection and try again.";
   }
   switch (classifyLoginError(error)) {
     case "invalid-credentials":

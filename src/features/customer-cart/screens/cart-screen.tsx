@@ -326,7 +326,7 @@ function GroupCard({
             </View>
             {!couponError ? (
               <Text variant="meta" className="text-[13px]">
-                Have a code from the vendor or Stuqet? One code per order.
+                Have a code from the vendor or Stufood? One code per order.
               </Text>
             ) : null}
           </>

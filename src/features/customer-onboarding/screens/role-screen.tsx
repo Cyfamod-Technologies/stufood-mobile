@@ -75,7 +75,7 @@ export function RoleScreen() {
           accessibilityRole="header"
           className="font-serif-bold text-[32px] leading-[38px]"
         >
-          How will you use Stuqet?
+          How will you use Stufood?
         </Text>
         <Text tone="muted" className="font-sans-medium text-base leading-6">
           Choose one to get started.
