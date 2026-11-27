@@ -84,7 +84,7 @@ export async function unlockStoredSession(): Promise<UnlockOutcome> {
   const token = await getToken();
   if (!token) return { ok: false, reason: "no-session" };
 
-  const outcome = await authenticateWithBiometrics("Log in to Stuqet Vendor");
+  const outcome = await authenticateWithBiometrics("Log in to Stufood Vendor");
   if (!outcome.ok) return outcome;
 
   useAuthStore.getState().setAuthToken({ access: token });

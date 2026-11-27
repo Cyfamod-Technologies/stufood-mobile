@@ -50,7 +50,7 @@ export function CategoryField({
       searchAfter={SEARCH_THRESHOLD}
       searchPlaceholder="Search categories"
       emptyTitle="No categories yet"
-      emptyMessage="Categories are added by the Stuqet team."
+      emptyMessage="Categories are added by the Stufood team."
     />
   );
 }

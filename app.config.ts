@@ -63,7 +63,10 @@ const SENTRY_URL = process.env.SENTRY_URL ?? "https://sentry.io/";
 const ROUTE_CONFIG: Record<
   AppRoute,
   {
+    // Android application id. Kept as com.stuqet.* so the existing Play Store
+    // apps keep updating. iOS uses its own id below (the app is now Stufood).
     bundleId: string;
+    iosBundleId: string;
     appName: string;
     scheme: string;
     slug: string;
@@ -82,7 +85,8 @@ const ROUTE_CONFIG: Record<
 > = {
   customer: {
     bundleId: "com.stuqet.customer",
-    appName: "Stuqet Customer",
+    iosBundleId: "com.stufood.customer",
+    appName: "Stufood",
     scheme: "stuqet-customer",
     slug: "stuqet-customer-app",
     projectId: process.env.EAS_PROJECT_ID_CUSTOMER,
@@ -99,7 +103,8 @@ const ROUTE_CONFIG: Record<
   },
   vendor: {
     bundleId: "com.stuqet.vendor",
-    appName: "Stuqet Vendor",
+    iosBundleId: "com.stufood.vendor",
+    appName: "Stufood Vendor",
     scheme: "stuqet-vendor",
     slug: "stuqet-vendor-app",
     projectId: process.env.EAS_PROJECT_ID_VENDOR,
@@ -124,6 +129,7 @@ if (!(ROUTE in ROUTE_CONFIG)) {
 
 const {
   bundleId: BUNDLE_ID,
+  iosBundleId: IOS_BUNDLE_ID,
   appName: BASE_APP_NAME,
   scheme: BASE_SCHEME,
   slug: SLUG,
@@ -173,11 +179,17 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = SENTRY_UPLOAD_ENABLED
     ]
   : [];
 
-const getUniqueIdentifier = () => {
-  if (IS_DEV) return `${BUNDLE_ID}.dev`;
-  if (IS_PREVIEW) return `${BUNDLE_ID}.preview`;
-  return BUNDLE_ID;
+const withVariantSuffix = (id: string) => {
+  if (IS_DEV) return `${id}.dev`;
+  if (IS_PREVIEW) return `${id}.preview`;
+  return id;
 };
+
+// Android application id (com.stuqet.*).
+const getUniqueIdentifier = () => withVariantSuffix(BUNDLE_ID);
+
+// iOS bundle identifier (com.stufood.*).
+const getIosIdentifier = () => withVariantSuffix(IOS_BUNDLE_ID);
 
 const getAppName = () => {
   if (IS_DEV) return `${BASE_APP_NAME} (Dev)`;
@@ -203,7 +215,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     ...(APP_ICON ? { icon: APP_ICON } : {}),
     ios: {
       supportsTablet: true,
-      bundleIdentifier: getUniqueIdentifier(),
+      bundleIdentifier: getIosIdentifier(),
       buildNumber: String(APP_BUILD_NUMBER),
       infoPlist: {
         CFBundleDisplayName: getAppName(),

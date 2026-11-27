@@ -235,7 +235,7 @@ function RiderProfile() {
         <ListRow
           icon="swap-horizontal-outline"
           title="Switch to ordering food"
-          subtitle="Use Stuqet as a customer"
+          subtitle="Use Stufood as a customer"
           onPress={() => setSwitching(true)}
         />
         <ListRow
@@ -260,7 +260,7 @@ function RiderProfile() {
         visible={switching}
         onClose={() => setSwitching(false)}
         title="Switch to ordering food?"
-        subtitle="You will see the customer side of Stuqet. You can switch back here any time."
+        subtitle="You will see the customer side of Stufood. You can switch back here any time."
       >
         <View className="gap-3">
           <Button

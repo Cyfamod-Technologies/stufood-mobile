@@ -163,7 +163,7 @@ export function CreateAccountScreen() {
         <AuthHeading
           size="md"
           title="Create an account"
-          subtitle="Join Stuqet to order from your campus."
+          subtitle="Join Stufood to order from your campus."
         />
       </View>
 

@@ -112,7 +112,7 @@ export function VendorSplashScreen() {
             className="font-logo-extrabold text-[44px] leading-[48px]"
             style={{ letterSpacing: -1.5 }}
           >
-            stuqet
+            stufood
           </Text>
           <VendorChip large />
         </View>

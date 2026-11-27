@@ -246,7 +246,7 @@ jobs:
           fi
           # $'\n' is a real newline — a plain "\n" in a double-quoted bash
           # string is just backslash-n, which Discord renders literally.
-          message="🍎 **Stuqet ${ROUTE} iOS build finished**"$'\n'"Uploaded to App Store Connect: ${SUBMITTED}"$'\n'"TestFlight still has to finish Apple's processing before testers see it."$'\n'"Commit: \`${SHORT_SHA:0:7}\`"$'\n'"Run: ${RUN_URL}"
+          message="🍎 **Stufood ${ROUTE} iOS build finished**"$'\n'"Uploaded to App Store Connect: ${SUBMITTED}"$'\n'"TestFlight still has to finish Apple's processing before testers see it."$'\n'"Commit: \`${SHORT_SHA:0:7}\`"$'\n'"Run: ${RUN_URL}"
           curl --fail --silent --show-error \
             -H "Content-Type: application/json" \
             -d "$(node -e "console.log(JSON.stringify({content: process.argv[1]}))" "$message")" \
@@ -265,7 +265,7 @@ jobs:
             echo "DISCORD_BUILD_WEBHOOK_URL not set — skipping notification."
             exit 0
           fi
-          message="⚠️ **Stuqet ${ROUTE} iOS release build failed**"$'\n'"Commit: \`${SHORT_SHA:0:7}\`"$'\n'"Run: ${RUN_URL}"
+          message="⚠️ **Stufood ${ROUTE} iOS release build failed**"$'\n'"Commit: \`${SHORT_SHA:0:7}\`"$'\n'"Run: ${RUN_URL}"
           curl --fail --silent --show-error \
             -H "Content-Type: application/json" \
             -d "$(node -e "console.log(JSON.stringify({content: process.argv[1]}))" "$message")" \

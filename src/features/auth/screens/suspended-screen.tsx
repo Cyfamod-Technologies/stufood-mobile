@@ -14,7 +14,7 @@ export function SuspendedScreen() {
     } catch {
       notifyInfo({
         message: "No email app found",
-        description: "Contact Stuqet support from your email account.",
+        description: "Contact Stufood support from your email account.",
       });
     }
   };
@@ -31,7 +31,7 @@ export function SuspendedScreen() {
         />
       }
       title="Account suspended"
-      body="Your seller account has been suspended, so you can't log in right now. Contact Stuqet support to find out why and how to get it restored."
+      body="Your seller account has been suspended, so you can't log in right now. Contact Stufood support to find out why and how to get it restored."
       footer={
         <>
           <Button onPress={contactSupport}>Contact support</Button>
