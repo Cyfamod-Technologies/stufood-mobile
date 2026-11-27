@@ -181,14 +181,6 @@ for Stuqet Vendor.
 | `APP_VERSION_PUBLISH_KEY`                                                                             | Optional: publishes the build number to the backend after a release.                                                                                                                                                                                |
 | `GITLEAKS_LICENSE`                                                                                    | Required for this organization-owned repository's Gitleaks Action. Get the key from [gitleaks.io](https://gitleaks.io), then add it under **Settings → Secrets and variables → Actions**. `.github/workflows/security.yml` passes it to the action. |
 
-Also needed for iOS releases (`release-ios.yml`):
-
-| Secret / variable                                         | Used for                                                                              |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `EXPO_TOKEN` (secret)                                     | Expo robot access token used to run `eas build` / `eas submit`.                       |
-| `EAS_PROJECT_ID_CUSTOMER`, `EAS_PROJECT_ID_VENDOR` (vars) | EAS project ids; `app.config.ts` reads them to resolve the project. Secrets work too. |
-| `EAS_OWNER` (var)                                         | Expo account/organization that owns both projects.                                    |
-
 Repository **variables**: `ANDROID_UPLOAD_SHA1_CUSTOMER` and
 `ANDROID_UPLOAD_SHA1_VENDOR` (the upload-key SHA-1 fingerprints). The Play track
 is chosen each time you run **Release — Build & Publish Android**, so there is
@@ -202,9 +194,7 @@ values above for the app it builds (`EXPO_PUBLIC_API_BASE_URL`,
 ## iOS release on GitHub macOS runners — one-time setup
 
 `release-ios-macos.yml` builds, signs and uploads the iOS apps on a GitHub-hosted
-macOS runner, without EAS. It is a **separate pipeline from `release-ios.yml`
-(EAS)**: do not use both for the same app version, because each assigns build
-numbers its own way (see [dev.md](./dev.md#shipping-an-ios-release-macos-runner)).
+macOS runner, without EAS. Build numbers come from App Store Connect (see [dev.md](./dev.md#shipping-an-ios-release-macos-runner)).
 It needs your own Apple signing material and an App Store Connect API key,
 supplied as GitHub secrets and variables.
 
