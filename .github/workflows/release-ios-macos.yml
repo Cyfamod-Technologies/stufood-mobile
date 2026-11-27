@@ -101,9 +101,6 @@ jobs:
           # settings.
           declare -A secret_names=(
             [EXPO_PUBLIC_API_BASE_URL]=EXPO_PUBLIC_API_BASE_URL
-            [SENTRY_AUTH_TOKEN]=SENTRY_AUTH_TOKEN
-            [EXPO_PUBLIC_SENTRY_DSN]="EXPO_PUBLIC_SENTRY_DSN_${APP_KEY} (secret)"
-            [SENTRY_PROJECT]="SENTRY_PROJECT_${APP_KEY} (secret)"
             [ASC_KEY_ID]=ASC_KEY_ID
             [ASC_ISSUER_ID]=ASC_ISSUER_ID
             [ASC_KEY_P8]=ASC_KEY_P8
@@ -127,7 +124,17 @@ jobs:
           fi
 
           case "$EXPO_PUBLIC_API_BASE_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_API_BASE_URL must start with https://"; exit 1 ;; esac
-          case "$EXPO_PUBLIC_SENTRY_DSN" in https://*) ;; *) echo "::error::EXPO_PUBLIC_SENTRY_DSN_${APP_KEY} must start with https://"; exit 1 ;; esac
+          # Sentry is optional on iOS. Without the DSN the build does not report
+          # crashes, and without the auth token and project it does not upload
+          # source maps, so stack traces stay minified. Say so instead of failing.
+          if [[ -z "$EXPO_PUBLIC_SENTRY_DSN" ]]; then
+            echo "::warning::EXPO_PUBLIC_SENTRY_DSN_${APP_KEY} is not set, so this build will not report crashes."
+          else
+            case "$EXPO_PUBLIC_SENTRY_DSN" in https://*) ;; *) echo "::error::EXPO_PUBLIC_SENTRY_DSN_${APP_KEY} must start with https://"; exit 1 ;; esac
+          fi
+          if [[ -z "$SENTRY_AUTH_TOKEN" || -z "$SENTRY_PROJECT" ]]; then
+            echo "::warning::SENTRY_AUTH_TOKEN or SENTRY_PROJECT_${APP_KEY} is not set, so source maps will not be uploaded."
+          fi
 
           if [[ ! "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
             echo "::error::APPLE_TEAM_ID must be the 10-character Team ID from developer.apple.com > Membership details."
