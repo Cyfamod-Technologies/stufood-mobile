@@ -117,6 +117,12 @@ follow it; the rules that matter most:
 
 - Merging into **`main`** runs the **preview** EAS Workflow.
 - Merging into **`prod`** runs the **production** EAS Workflow (store submits).
+- Store releases are manual dispatches from `prod`: `release-android.yml`,
+  `release-ios-macos.yml` (iOS built with Xcode on a macOS runner, no EAS,
+  per-app secrets suffixed `_CUSTOMER` / `_VENDOR`) and `release-ios.yml` (iOS
+  through EAS). The two iOS workflows are separate pipelines with separate build
+  counters: never mix them for one app version. macOS runner minutes bill at
+  10x on private repositories, so run the `preflight_only` dispatch first.
 - Both branches are protected; land changes via PR. See
   [docs/dev.md](docs/dev.md).
 

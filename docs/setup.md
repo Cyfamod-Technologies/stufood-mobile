@@ -55,8 +55,8 @@ cp .env.example .env.local
 Search the codebase for `TODO` and set:
 
 - `app.config.ts` — per-app identity lives in `ROUTE_CONFIG` (name, bundle id,
-  scheme, slug, brand colour). Confirm the bundle ids (`com.stuqet.customer`,
-  `com.stuqet.vendor`) before the first store build; they cannot change after
+  scheme, slug, brand colour). Android keeps `com.stuqet.customer` / `com.stuqet.vendor`; iOS uses `com.stufood.customer` /
+  `com.stufood.vendor` (the app is named Stufood). Confirm them before the first store build; they cannot change after
   publishing. Also set up Sentry (one project per app) and the store URLs.
 - EAS (optional — only if you build or ship OTA updates through EAS rather than
   the GitHub workflows) — create **one project per app**: run `eas init` once
@@ -193,6 +193,157 @@ Repository **variables**: `ANDROID_UPLOAD_SHA1_CUSTOMER` and
 `ANDROID_UPLOAD_SHA1_VENDOR` (the upload-key SHA-1 fingerprints). The Play track
 is chosen each time you run **Release — Build & Publish Android**, so there is
 no per-app track variable.
+
+The macOS-runner iOS workflow (`release-ios-macos.yml`) reads the build-time
+values above for the app it builds (`EXPO_PUBLIC_API_BASE_URL`,
+`EXPO_PUBLIC_ENABLE_THEME_SWITCH`, `EXPO_PUBLIC_SENTRY_DSN_*`, `SENTRY_*`,
+`DISCORD_BUILD_WEBHOOK_URL`) plus the Apple ones in the next section.
+
+## iOS release on GitHub macOS runners — one-time setup
+
+`release-ios-macos.yml` builds, signs and uploads the iOS apps on a GitHub-hosted
+macOS runner, without EAS. It is a **separate pipeline from `release-ios.yml`
+(EAS)**: do not use both for the same app version, because each assigns build
+numbers its own way (see [dev.md](./dev.md#shipping-an-ios-release-macos-runner)).
+It needs your own Apple signing material and an App Store Connect API key,
+supplied as GitHub secrets and variables.
+
+Both apps ship from **one Apple Developer team**, so the certificate, the API
+key and the team id are shared. Only the provisioning profile and the App Store
+Connect app id are per app (suffix `_CUSTOMER` / `_VENDOR`).
+
+You need an Apple Developer Program membership, a Mac with Keychain Access, and
+the right to create certificates and API keys (Account Holder or Admin). The App
+Store Connect app records for `com.stufood.customer` and `com.stufood.vendor` must
+already exist.
+
+### 1. Apple Distribution certificate (once, shared)
+
+1. On a Mac, open Keychain Access → Certificate Assistant → **Request a
+   Certificate From a Certificate Authority**. Enter your email and a common
+   name, choose **Saved to disk**, and continue. This creates a
+   `.certSigningRequest` file and a private key in your keychain. Keep that Mac:
+   the private key never leaves it except in the `.p12` below.
+2. At developer.apple.com → Certificates, IDs & Profiles → Certificates → **+**,
+   choose **Apple Distribution**, upload the CSR, and download the `.cer`. (If
+   your team already has a valid Apple Distribution certificate whose private
+   key you hold, for example one EAS created, you can export that instead.)
+3. Double-click the `.cer` to install it. In Keychain Access, open **My
+   Certificates**, find **Apple Distribution: …** (with the private key under
+   it), right-click → **Export**, save as `.p12`, and set an export password.
+4. Encode it and put it on the clipboard:
+
+   ```bash
+   base64 -i cert.p12 | pbcopy
+   ```
+
+   That is `IOS_DISTRIBUTION_CERT_BASE64`; the export password is
+   `IOS_DISTRIBUTION_CERT_PASSWORD`.
+
+### 2. Bundle IDs and App Store provisioning profiles (once per app)
+
+Repeat for **each** app: `com.stufood.customer` and `com.stufood.vendor`.
+
+1. At developer.apple.com → Identifiers → **+** → App IDs → App, register an
+   explicit bundle ID with **no capabilities** ticked. (If it already exists,
+   for example from EAS, reuse it.)
+2. Profiles → **+** → Distribution → **App Store Connect** (App Store). Select
+   that app's App ID, then the Apple Distribution certificate from step 1, name
+   the profile (for example "Stuqet Customer App Store"), and download the
+   `.mobileprovision`.
+3. Encode it:
+
+   ```bash
+   base64 -i Stuqet_Customer_App_Store.mobileprovision | pbcopy
+   ```
+
+   That is `IOS_PROVISIONING_PROFILE_BASE64_CUSTOMER` (or `_VENDOR` for the
+   vendor app's profile). The profile's name is read from the file at run time,
+   so renaming it needs no workflow change. A profile for the wrong app, or a
+   wildcard profile, fails the preflight.
+
+### 3. App Store Connect API key (once, shared)
+
+1. App Store Connect → Users and Access → Integrations → **App Store Connect
+   API** → Team Keys → **+**. Name it, set access to **App Manager**, and
+   generate it.
+2. Note the **Key ID** (`ASC_KEY_ID`) and the **Issuer ID** shown at the top of
+   the page (`ASC_ISSUER_ID`).
+3. Download the `.p8` **once**: Apple will not offer it again. Either paste the
+   file's full contents into the secret, or (a single line, easier to paste)
+   use `base64 -i AuthKey_XXXXXXXXXX.p8 | pbcopy`. Both are accepted for
+   `ASC_KEY_P8`.
+
+### 4. App IDs and Team ID
+
+- `ASC_APP_ID_CUSTOMER` / `ASC_APP_ID_VENDOR`: each app's numeric **Apple ID**,
+  under App Store Connect → My Apps → the app → App Information → General
+  Information. It is not the bundle ID. The preflight checks that the id belongs
+  to the right bundle ID.
+- `APPLE_TEAM_ID`: the 10-character **Team ID**, under developer.apple.com →
+  Account → Membership details (shared).
+
+### 5. Add them to GitHub
+
+In GitHub → Settings → Secrets and variables → Actions, add the following as
+**repository** secrets and variables. The workflow does not use a GitHub
+Environment (like `release-android.yml`), so environment-level values are not
+seen. Only the app you dispatch needs its own per-app entries.
+
+| Name                                          | Kind     | Scope   | Value                                                    |
+| --------------------------------------------- | -------- | ------- | -------------------------------------------------------- |
+| `IOS_DISTRIBUTION_CERT_BASE64`                | Secret   | Shared  | Base64 of the `.p12` (step 1)                            |
+| `IOS_DISTRIBUTION_CERT_PASSWORD`              | Secret   | Shared  | The `.p12` export password (step 1)                      |
+| `ASC_KEY_ID`                                  | Secret   | Shared  | API key's Key ID (step 3)                                |
+| `ASC_ISSUER_ID`                               | Secret   | Shared  | API key's Issuer ID (step 3)                             |
+| `ASC_KEY_P8`                                  | Secret   | Shared  | Contents of the `.p8`, raw or base64 (step 3)            |
+| `APPLE_TEAM_ID`                               | Variable | Shared  | 10-character Team ID (step 4)                            |
+| `IOS_PROVISIONING_PROFILE_BASE64_CUSTOMER`    | Secret   | Per app | Base64 of the customer app's `.mobileprovision` (step 2) |
+| `IOS_PROVISIONING_PROFILE_BASE64_VENDOR`      | Secret   | Per app | Base64 of the vendor app's `.mobileprovision` (step 2)   |
+| `ASC_APP_ID_CUSTOMER`                         | Variable | Per app | Numeric Apple ID of the customer app (step 4)            |
+| `ASC_APP_ID_VENDOR`                           | Variable | Per app | Numeric Apple ID of the vendor app (step 4)              |
+| `EXPO_PUBLIC_API_BASE_URL`                    | Secret   | Shared  | Already set for Android; must be `https://…`             |
+| `SENTRY_AUTH_TOKEN`                           | Secret   | Shared  | Already set for Android                                  |
+| `EXPO_PUBLIC_SENTRY_DSN_CUSTOMER` / `_VENDOR` | Secret   | Per app | Already set for Android; must be `https://…`             |
+| `SENTRY_PROJECT_CUSTOMER` / `_VENDOR`         | Secret   | Per app | Already set for Android                                  |
+| `EXPO_PUBLIC_ENABLE_THEME_SWITCH`             | Secret   | Shared  | Optional; same as Android                                |
+| `DISCORD_BUILD_WEBHOOK_URL`                   | Secret   | Shared  | Optional; posts each app's build result to Discord       |
+
+Then dispatch `release-ios-macos.yml` with the app and `preflight_only` checked.
+It names, per app and by its exact per-app name, anything that is missing or
+wrong.
+
+### Things to know
+
+- The certificate and each provisioning profile expire after 12 months. The
+  preflight job checks both and fails early when one has expired (and warns in
+  the last 30 days for a profile), so run it from time to time. To renew,
+  repeat step 1 and/or 2 and replace the matching secrets. A new certificate
+  means new profiles for both apps, since a profile is tied to the certificate
+  it was made with.
+- **macOS runner minutes bill at 10x on private repositories.** The preflight
+  runs on Ubuntu for that reason; only a real release uses macOS runners, and
+  `route=both` runs two macOS builds.
+- The version name comes from the newest release record for the app
+  (`docs/releases/<app>/vX.Y.Z-bN-YYYYMMDD.md`), the same source Android uses, so
+  add the record before you release.
+- Source map upload to Sentry is switched on by `app.config.ts` only when
+  `SENTRY_ORG` is set at build time. Neither the Android nor this iOS workflow
+  sets it today, so release builds are produced without source map upload.
+- Adding Push Notifications (or any other capability) later: tick it on the
+  app's identifier at developer.apple.com, edit and regenerate its App Store
+  profile so it picks the capability up, download it, and update that app's
+  `IOS_PROVISIONING_PROFILE_BASE64_*`. The app config also has to request the
+  matching entitlement.
+- Build numbers come from App Store Connect (highest + 1, per app), so builds
+  uploaded by hand or by EAS are accounted for automatically. To see the number
+  the next run will use without dispatching a workflow, run
+  `IOS_BUNDLE_ID=com.stufood.customer node scripts/ios-asc.mjs highest-build-number`
+  (or `com.stufood.vendor`) with `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and
+  that app's `ASC_APP_ID` in the environment. Always set `IOS_BUNDLE_ID`.
+  `ios-asc.mjs` and `ios-verify-signing.sh` fall back to `ng.xpro.app` (the
+  repository they were copied from) when it is unset.
+- Run the script's tests with `node --test scripts/ios-asc.test.mjs`.
 
 ## Deployment
 
