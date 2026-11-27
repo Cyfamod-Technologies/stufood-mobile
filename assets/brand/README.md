@@ -1,9 +1,9 @@
 # Brand assets
 
-Per-app artwork for the two Stuqet apps. Each app has its own folder:
+Per-app artwork for the two Stufood apps (formerly Stuqet). Each app has its own folder:
 
-- `customer/` — **Stuqet Customer** (customers and riders)
-- `vendor/` — **Stuqet Vendor**
+- `customer/` — **Stufood** (orange tile, white "s.") (customers and riders)
+- `vendor/` — **Stufood Vendor** (dark tile, orange "s.")
 
 `app.config.ts` uses each file below only if it exists, so a build works before
 the artwork is added (Expo's defaults are used until then). Add these to each
