@@ -396,7 +396,7 @@ jobs:
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
-          DEMO_MODE: ${{ inputs.demo_mode }}
+          DEMO_MODE: ${{ inputs.demo_mode || vars.EXPO_PUBLIC_DEMO_MODE == 'true' }}
           APP_KEY: ${{ matrix.app.key }}
         run: |
           {
@@ -408,10 +408,11 @@ jobs:
           } >> "$GITHUB_ENV"
 
           # Demo mode (src/demo) swaps the HTTP layer for bundled sample data
-          # and shows "Use demo login" chips. It is chosen per run with the
-          # demo_mode input, not stored as a repository secret, so a normal
-          # release can never pick it up by accident. The value is inlined into
-          # the JS bundle, so it must be set before prebuild and Xcode run.
+          # and shows "Use demo login" chips. It is on when the run's demo_mode
+          # input is ticked, or when the repository variable
+          # EXPO_PUBLIC_DEMO_MODE is "true" (which turns it on for EVERY build
+          # until the variable is deleted). The value is inlined into the JS
+          # bundle, so it must be set before prebuild and Xcode run.
           if [[ "$DEMO_MODE" == "true" ]]; then
             echo "EXPO_PUBLIC_DEMO_MODE=true" >> "$GITHUB_ENV"
             echo "::warning::DEMO MODE is ON for this build. The app uses sample data and ignores the real server. Do not submit this build to App Review or the App Store."
@@ -758,7 +759,7 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
           UPLOADED: ${{ inputs.submit_to_testflight && 'yes' || 'no (kept as a workflow artifact only)' }}
-          DEMO_MODE: ${{ inputs.demo_mode }}
+          DEMO_MODE: ${{ inputs.demo_mode || vars.EXPO_PUBLIC_DEMO_MODE == 'true' }}
         run: |
           {
             echo "### iOS release build — ${ROUTE}"
