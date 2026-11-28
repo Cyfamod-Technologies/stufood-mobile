@@ -34,6 +34,11 @@ on:
         required: true
         default: false
         type: boolean
+      demo_mode:
+        description: "DEMO build: the app runs on sample data and never contacts the real server. For testers and screenshots only. Never submit a demo build to App Review or the App Store"
+        required: true
+        default: false
+        type: boolean
 
 concurrency:
   # Both jobs read App Store Connect's highest build number and the release
@@ -391,6 +396,7 @@ jobs:
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          DEMO_MODE: ${{ inputs.demo_mode }}
           APP_KEY: ${{ matrix.app.key }}
         run: |
           {
@@ -400,6 +406,16 @@ jobs:
             echo "SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN}"
             echo "EXPO_PUBLIC_ENABLE_THEME_SWITCH=${EXPO_PUBLIC_ENABLE_THEME_SWITCH}"
           } >> "$GITHUB_ENV"
+
+          # Demo mode (src/demo) swaps the HTTP layer for bundled sample data
+          # and shows "Use demo login" chips. It is chosen per run with the
+          # demo_mode input, not stored as a repository secret, so a normal
+          # release can never pick it up by accident. The value is inlined into
+          # the JS bundle, so it must be set before prebuild and Xcode run.
+          if [[ "$DEMO_MODE" == "true" ]]; then
+            echo "EXPO_PUBLIC_DEMO_MODE=true" >> "$GITHUB_ENV"
+            echo "::warning::DEMO MODE is ON for this build. The app uses sample data and ignores the real server. Do not submit this build to App Review or the App Store."
+          fi
 
       # A throwaway keychain keeps the signing key off the runner's login
       # keychain and lets the cleanup step remove everything in one command.
@@ -742,10 +758,15 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
           UPLOADED: ${{ inputs.submit_to_testflight && 'yes' || 'no (kept as a workflow artifact only)' }}
+          DEMO_MODE: ${{ inputs.demo_mode }}
         run: |
           {
             echo "### iOS release build — ${ROUTE}"
             echo
+            if [[ "$DEMO_MODE" == "true" ]]; then
+              echo "> **DEMO build.** Sample data, no real server. For testers only: do not submit this build to App Review or the App Store."
+              echo
+            fi
             echo "- Version: \`${VERSION_NAME}\`"
             echo "- Build number: \`${BUILD_NUMBER}\` (App Store Connect highest + 1)"
             echo "- Uploaded to App Store Connect: ${UPLOADED}"

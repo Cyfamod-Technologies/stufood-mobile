@@ -153,7 +153,11 @@ working pipeline in another repo, but not yet proven here).
    IPA's bundle id, version and build number, uploads the artifact, then uploads
    to App Store Connect. With `both`, one app failing does not stop the other.
    A Discord message per app goes out when `DISCORD_BUILD_WEBHOOK_URL` is
-   configured.
+   configured. Check `demo_mode` only for a **demo build**: the app runs on
+   bundled sample data (`src/demo`), shows the "Use demo login" chips and never
+   contacts the real server, so testers can try every screen without accounts.
+   It is chosen per run and is not a repository secret. Never submit a demo
+   build to App Review or the App Store, because real users could not sign in.
 5. Hand-off to TestFlight and the App Store: after the upload, the build shows
    as **Processing** in App Store Connect under TestFlight, which can take a
    while. When processing finishes, add it to an internal testing group. To
