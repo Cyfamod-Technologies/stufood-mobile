@@ -108,7 +108,7 @@ export function PickerField({
                   numberOfLines={2}
                   className={cn(
                     "min-w-0 flex-1 text-base leading-[22px]",
-                    isSelected ? "font-sans-extrabold" : "font-sans-semibold",
+                    isSelected ? "font-sans-bold" : "font-sans-semibold",
                   )}
                 >
                   {option.label}

@@ -1,10 +1,13 @@
-import { Alert, Pressable, RefreshControl } from "react-native";
+import { useState } from "react";
+import { RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen } from "~/components/screen";
+import { QueryErrorState } from "~/components/query-error-state";
+import { Badge } from "~/components/ui/badge";
 import { Card } from "~/components/ui/card";
+import { Dialog } from "~/components/ui/dialog";
 import { ListRow } from "~/components/ui/list-row";
 import { ScreenHeader } from "~/components/ui/screen-header";
-import { Text } from "~/components/ui/text";
 import { useLogout } from "~/features/auth/hooks";
 import { useShopInfo } from "~/features/seller-shop/hooks";
 import { isSupportTicketsEnabled } from "~/features/seller-support/constants";
@@ -29,16 +32,7 @@ export function MoreScreen() {
   const colors = useThemeColors();
   const shop = useShopInfo();
   const { mutate: logout, isPending: loggingOut } = useLogout();
-
-  const confirmLogout = () =>
-    Alert.alert(
-      "Log out?",
-      "You will need to sign in again to manage your shop.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Log out", style: "destructive", onPress: () => logout() },
-      ],
-    );
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <Screen
@@ -58,19 +52,7 @@ export function MoreScreen() {
       {shop.isPending ? (
         <ProfileCardSkeleton />
       ) : shop.isError ? (
-        <Card className="gap-1 p-4">
-          <Text variant="heading" className="text-base">
-            Couldn&apos;t load your shop
-          </Text>
-          <Pressable
-            onPress={() => shop.refetch()}
-            accessibilityRole="button"
-            hitSlop={8}
-            className="min-h-11 justify-center"
-          >
-            <Text variant="link">Try again</Text>
-          </Pressable>
-        </Card>
+        <QueryErrorState what="your shop" onRetry={() => shop.refetch()} />
       ) : (
         <ProfileCard shop={shop.data} />
       )}
@@ -79,8 +61,14 @@ export function MoreScreen() {
         <ListRow
           icon="storefront-outline"
           title="Shop settings"
-          subtitle="Name, logo, address, banners"
+          subtitle="Name, logo, address, hours"
           onPress={() => router.push("/(tabs)/more/shop-settings")}
+        />
+        <ListRow
+          icon="images-outline"
+          title="Shop banners"
+          subtitle="Up to 5 banners"
+          onPress={() => router.push("/(tabs)/more/shop-banners")}
         />
         <ListRow
           icon="shield-checkmark-outline"
@@ -89,6 +77,11 @@ export function MoreScreen() {
             shop.data
               ? VERIFICATION_SUBTITLE[verificationStatus(shop.data)]
               : undefined
+          }
+          right={
+            shop.data && verificationStatus(shop.data) === "unverified" ? (
+              <Badge label="Start" />
+            ) : undefined
           }
           onPress={() => router.push("/(tabs)/more/verification")}
         />
@@ -128,7 +121,7 @@ export function MoreScreen() {
           <ListRow
             icon="color-palette-outline"
             title="Appearance"
-            subtitle="Light or dark theme"
+            subtitle="Light, dark or system"
             onPress={() => router.push("/(tabs)/more/settings")}
           />
         ) : null}
@@ -153,10 +146,25 @@ export function MoreScreen() {
           title="Log out"
           danger
           right={null}
-          onPress={loggingOut ? undefined : confirmLogout}
+          onPress={loggingOut ? undefined : () => setConfirming(true)}
           last
         />
       </Card>
+
+      <Dialog
+        visible={confirming}
+        onClose={() => setConfirming(false)}
+        title="Log out of Stufood Vendor?"
+        message="You will need your password or fingerprint to log in again."
+        icon="log-out-outline"
+        tone="error"
+        destructive
+        primaryLabel="Log out"
+        primaryLoading={loggingOut}
+        onPrimary={() => logout()}
+        secondaryLabel="Cancel"
+        onSecondary={() => setConfirming(false)}
+      />
     </Screen>
   );
 }

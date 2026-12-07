@@ -13,7 +13,7 @@ interface BannerTileProps {
 // placeholder), its name bottom-left and a 44px remove button top-right.
 export function BannerTile({ position, uri, onRemove }: BannerTileProps) {
   return (
-    <View className="h-[110px] overflow-hidden rounded-[20px] border border-tint-border bg-tint">
+    <View className="h-[110px] overflow-hidden rounded-card border border-tint-border bg-tint">
       {uri ? (
         <Image
           source={{ uri }}
