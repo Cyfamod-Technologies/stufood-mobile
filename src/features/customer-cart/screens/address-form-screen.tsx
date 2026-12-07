@@ -1,8 +1,10 @@
-import { Alert, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BackButton } from "~/components/ui/back-button";
 import { Button } from "~/components/ui/button";
+import { Dialog } from "~/components/ui/dialog";
 import { Text } from "~/components/ui/text";
 import {
   AddressFields,
@@ -29,6 +31,7 @@ export function AddressFormScreen() {
   const makeDefault = useMakeDefaultAddress();
   const remove = useDeleteAddress();
   const setPicked = useCheckoutStore((s) => s.setAddressId);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // `key` remounts the form once the saved address has loaded.
   return (
@@ -84,25 +87,32 @@ export function AddressFormScreen() {
                 notifySuccess({ message: "Default address updated" }),
             })
           }
-          onDelete={() =>
-            Alert.alert("Delete this address?", "You can add it again later.", [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Delete",
-                style: "destructive",
-                onPress: () =>
-                  addressId &&
-                  remove.mutate(addressId, {
-                    onSuccess: () => {
-                      setPicked(null);
-                      router.back();
-                    },
-                  }),
-              },
-            ])
-          }
+          onDelete={() => setConfirmDelete(true)}
         />
       </ScrollView>
+      <Dialog
+        visible={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        icon="trash-outline"
+        tone="error"
+        title="Delete this address?"
+        message="You can add it again later."
+        primaryLabel="Delete"
+        destructive
+        onPrimary={() => {
+          setConfirmDelete(false);
+          if (addressId) {
+            remove.mutate(addressId, {
+              onSuccess: () => {
+                setPicked(null);
+                router.back();
+              },
+            });
+          }
+        }}
+        secondaryLabel="Cancel"
+        onSecondary={() => setConfirmDelete(false)}
+      />
     </View>
   );
 }

@@ -1,17 +1,16 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { DemoFill } from "~/components/demo-fill";
 import { Screen } from "~/components/screen";
 import { SetupFooter } from "~/features/customer-onboarding/components/setup-footer";
 import { Button } from "~/components/ui/button";
+import { Card } from "~/components/ui/card";
+import { UploadTile } from "~/components/ui/upload-tile";
 import { MediaPickerSheet } from "~/components/ui/media-picker-sheet";
 import { Text } from "~/components/ui/text";
 import { SetupHeader } from "~/features/customer-onboarding/components/setup-header";
 import type { DocumentKey } from "~/features/rider-account/types";
-import { useThemeColors } from "~/lib/colors";
-import { cn } from "~/lib/utils/helpers";
 import { afterSheetCloses, pickForRider } from "../pick";
 import { useRiderApplication } from "../store";
 
@@ -39,11 +38,10 @@ const DOCS: {
   },
 ];
 
-// Rider 3 · Documents: three upload rows. A row is a dashed orange card until a
-// file is picked, then a green "uploaded" card. The licence is only required
+// Rider 3 · Documents: three upload rows, each a card with a small upload tile
+// (dashed until a file is picked, then the picture with a green check). The licence is only required
 // for motorbike riders.
 export function RiderDocumentsStepScreen() {
-  const colors = useThemeColors();
   const app = useRiderApplication();
   const [picking, setPicking] = useState<DocumentKey | null>(null);
   const docs = DOCS.filter(
@@ -76,7 +74,7 @@ export function RiderDocumentsStepScreen() {
         <View className="gap-1.5">
           <Text
             accessibilityRole="header"
-            className="font-serif-bold text-[32px] leading-[38px]"
+            className="font-sans-bold text-[26px] leading-8 tracking-[-0.3px]"
           >
             Upload your documents
           </Text>
@@ -94,37 +92,22 @@ export function RiderDocumentsStepScreen() {
           {docs.map((doc) => {
             const file = app.documents[doc.key];
             return (
-              <Pressable
-                key={doc.key}
-                onPress={() => setPicking(doc.key)}
-                accessibilityRole="button"
-                accessibilityLabel={`${doc.title}${file ? ", uploaded" : ", upload"}`}
-                className={cn(
-                  "min-h-[68px] flex-row items-center gap-3.5 rounded-card border px-4 py-3 active:opacity-90",
-                  file
-                    ? "border-success-border bg-success-tint"
-                    : "border-dashed border-primary bg-tint",
-                )}
-              >
-                <View
-                  className={cn(
-                    "h-10 w-10 items-center justify-center rounded-tile",
-                    file ? "bg-card" : "bg-card",
-                  )}
-                >
-                  <Ionicons
-                    name={file ? "checkmark" : "cloud-upload-outline"}
-                    size={20}
-                    color={file ? colors["success-text"] : colors["brand-text"]}
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="font-sans-bold text-base">{doc.title}</Text>
-                  <Text variant="meta" numberOfLines={1}>
+              <Card key={doc.key} className="flex-row items-center gap-3 p-3">
+                <UploadTile
+                  state={file ? "done" : "empty"}
+                  uri={file?.uri}
+                  className="h-20 w-24"
+                  onPress={() => setPicking(doc.key)}
+                />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text className="font-sans-bold text-[15px]">
+                    {doc.title}
+                  </Text>
+                  <Text variant="caption" numberOfLines={2}>
                     {file ? file.name : doc.hint}
                   </Text>
                 </View>
-              </Pressable>
+              </Card>
             );
           })}
         </View>
