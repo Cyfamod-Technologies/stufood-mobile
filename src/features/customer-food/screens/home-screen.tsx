@@ -4,19 +4,23 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
-import { Chip } from "~/components/ui/chip";
+import { Button } from "~/components/ui/button";
+import { CategoryTile } from "~/components/ui/category-tile";
 import { EmptyState } from "~/components/ui/empty-state";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { SectionHeader } from "~/components/ui/section-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 import { useRoleStore } from "~/lib/stores/role-store";
 import { RiderHomeScreen } from "~/features/rider-deliveries/screens/rider-home-screen";
 import { useHome } from "../hooks";
 import { useFoodNav } from "../navigation";
 import { DishCard } from "../components/dish-card";
-import { VendorRow } from "../components/vendor-row";
+import { VendorCard } from "../components/vendor-card";
+import { statusLabel } from "~/features/customer-orders/components/status-badge";
+import { useOrders } from "~/features/customer-orders/hooks";
+import type { OrderSummary } from "~/features/customer-orders/types";
 
 // Home is the first tab of both roles: riders see their dashboard, customers
 // the food home.
@@ -28,24 +32,84 @@ export function HomeScreen() {
 function HomeSkeleton() {
   return (
     <View className="gap-4">
-      <Skeleton className="h-12 rounded-field" />
-      <View className="flex-row gap-3">
-        <Skeleton className="h-52 flex-1 rounded-card" />
-        <Skeleton className="h-52 flex-1 rounded-card" />
+      <View className="flex-row gap-2.5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-14 w-14 rounded-[18px]" />
+        ))}
       </View>
-      <Skeleton className="h-24 rounded-card" />
-      <Skeleton className="h-24 rounded-card" />
+      <Skeleton className="h-5 w-1/2 rounded-md" />
+      <Skeleton className="h-60 rounded-card" />
+      <Skeleton className="h-5 w-1/3 rounded-md" />
+      <View className="flex-row gap-3">
+        <Skeleton className="h-40 flex-1 rounded-card" />
+        <Skeleton className="h-40 flex-1 rounded-card" />
+      </View>
     </View>
   );
 }
 
-// Customer Home board: school pill + bell + cart, "What are you craving?",
-// search, category chips, "Popular near you" cards and the "Open now" vendors.
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+// Category tiles carry an icon picked from the name; unknown names get a bowl.
+function categoryIcon(name: string): IconName {
+  const n = name.toLowerCase();
+  if (n === "all") return "apps-outline";
+  if (n.includes("rice")) return "restaurant-outline";
+  if (n.includes("snack")) return "fast-food-outline";
+  if (n.includes("drink") || n.includes("juice")) return "beer-outline";
+  if (n.includes("grill") || n.includes("suya")) return "flame-outline";
+  if (n.includes("pastr") || n.includes("bake")) return "ice-cream-outline";
+  if (n.includes("soup") || n.includes("swallow")) return "water-outline";
+  if (n.includes("health") || n.includes("salad")) return "leaf-outline";
+  if (n.includes("fast")) return "pizza-outline";
+  return "restaurant-outline";
+}
+
+// The in-progress order, pinned under the search field until it is delivered.
+function ActiveOrderCard({
+  order,
+  onTrack,
+}: {
+  order: OrderSummary;
+  onTrack: () => void;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View className="flex-row items-center gap-3 rounded-card border border-tint-border bg-tint px-3.5 py-3">
+      <View className="h-11 w-11 items-center justify-center rounded-tile bg-primary">
+        <Ionicons
+          name="bicycle-outline"
+          size={24}
+          color={colors["primary-foreground"]}
+        />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text
+          className="font-sans-bold text-[15px] leading-5"
+          numberOfLines={1}
+        >
+          {`${statusLabel(order.status)} · ${order.etaMinutes} min`}
+        </Text>
+        <Text variant="meta" numberOfLines={1}>
+          {`${order.vendor.name} · #${order.code}`}
+        </Text>
+      </View>
+      <Button size="sm" onPress={onTrack}>
+        Track
+      </Button>
+    </View>
+  );
+}
+
+// Customer Home board: school pill and bell, search with a filter button, the
+// active order card, category tiles, "Open now near you" vendor cards and
+// "Popular dishes". The cart lives in the raised tab.
 function CustomerHomeScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const nav = useFoodNav();
   const home = useHome();
+  const active = useOrders("active");
   const [category, setCategory] = useState<number | null>(null);
 
   const data = home.data;
@@ -59,6 +123,7 @@ function CustomerHomeScreen() {
   const popular = (data?.popular ?? []).filter(
     (dish) => !selected || vendors.some((v) => v.id === dish.vendorId),
   );
+  const current = active.data?.[0];
 
   return (
     <ScrollView
@@ -77,20 +142,15 @@ function CustomerHomeScreen() {
         />
       }
     >
-      <View className="flex-row items-center gap-2.5">
+      <View className="flex-row items-center justify-between gap-3">
         <Pressable
           onPress={nav.openSchool}
           accessibilityRole="button"
           accessibilityLabel={`School: ${data?.school ?? ""}. Change school`}
-          style={SHADOWS.field}
-          className="h-11 min-w-0 flex-1 flex-row items-center gap-2 rounded-full border border-border bg-field px-3.5 active:opacity-90"
+          className="h-11 min-w-0 shrink flex-row items-center gap-2 rounded-pill border-[1.5px] border-border px-3.5 active:opacity-90"
         >
-          <Ionicons
-            name="location-outline"
-            size={18}
-            color={colors["brand-text"]}
-          />
-          <Text numberOfLines={1} className="flex-1 font-sans-bold text-[15px]">
+          <Ionicons name="location" size={18} color={colors.primary} />
+          <Text numberOfLines={1} className="shrink font-sans-bold text-label">
             {data?.school ?? "Choose your school"}
           </Text>
           <Ionicons
@@ -105,53 +165,50 @@ function CustomerHomeScreen() {
           dot={(data?.unreadNotifications ?? 0) > 0}
           onPress={nav.openNotifications}
         />
-        <View>
-          <RoundIconButton
-            icon="bag-outline"
-            label="Cart"
-            onPress={nav.openCart}
-          />
-          {(data?.cartCount ?? 0) > 0 ? (
-            <View
-              pointerEvents="none"
-              className="absolute -right-1 -top-1 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1"
-            >
-              <Text className="font-sans-bold text-[11px] leading-[14px] text-primary-foreground">
-                {data?.cartCount}
-              </Text>
-            </View>
-          ) : null}
-        </View>
       </View>
 
-      <Text
-        accessibilityRole="header"
-        className="font-serif-bold text-[30px] leading-9 tracking-[-0.5px]"
-      >
-        What are you craving?
-      </Text>
+      <View className="flex-row gap-2.5">
+        <Pressable
+          onPress={() => router.push("/(tabs)/search")}
+          accessibilityRole="search"
+          accessibilityLabel="Search food or restaurants"
+          className="h-field min-w-0 flex-1 flex-row items-center gap-2.5 rounded-field border-[1.5px] border-input bg-field px-4"
+        >
+          <Ionicons name="search" size={20} color={colors.hint} />
+          <Text className="font-sans-medium text-base text-hint">
+            Search food or restaurants
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push("/(tabs)/search")}
+          accessibilityRole="button"
+          accessibilityLabel="Filters"
+          className="w-field h-field items-center justify-center rounded-field bg-primary active:bg-primary-pressed"
+        >
+          <Ionicons
+            name="options-outline"
+            size={22}
+            color={colors["primary-foreground"]}
+          />
+        </Pressable>
+      </View>
 
-      <Pressable
-        onPress={() => router.push("/(tabs)/search")}
-        accessibilityRole="search"
-        accessibilityLabel="Search food or vendors"
-        style={SHADOWS.field}
-        className="h-12 flex-row items-center gap-2.5 rounded-field border border-border bg-field px-4"
-      >
-        <Ionicons name="search" size={20} color={colors.hint} />
-        <Text className="font-sans-medium text-base text-hint">
-          Search food or vendors
-        </Text>
-      </Pressable>
+      {current ? (
+        <ActiveOrderCard
+          order={current}
+          onTrack={() => nav.openTrack(current.id)}
+        />
+      ) : null}
 
       {home.isLoading ? (
         <HomeSkeleton />
       ) : home.isError || !data ? (
         <EmptyState
+          kind="error"
           icon="cloud-offline-outline"
-          title="Couldn't load food"
+          title="Could not load vendors"
           message="Check your connection and try again."
-          actionLabel="Try again"
+          actionLabel="Retry"
           onAction={() => void home.refetch()}
         />
       ) : (
@@ -159,24 +216,34 @@ function CustomerHomeScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingRight: 20 }}
-            className="-mx-5 grow-0"
-            contentInset={{ left: 20 }}
+            contentContainerStyle={{ gap: 4, paddingHorizontal: 20 }}
             style={{ marginHorizontal: -20 }}
+            className="grow-0"
           >
-            <View style={{ width: 12 }} />
-            <Chip
+            <CategoryTile
               label="All"
-              selected={category === null}
+              active={category === null}
               onPress={() => setCategory(null)}
-            />
+            >
+              <Ionicons
+                name={categoryIcon("all")}
+                size={26}
+                color={colors["brand-text"]}
+              />
+            </CategoryTile>
             {data.categories.map((c) => (
-              <Chip
+              <CategoryTile
                 key={c.id}
                 label={c.name}
-                selected={category === c.id}
+                active={category === c.id}
                 onPress={() => setCategory(c.id)}
-              />
+              >
+                <Ionicons
+                  name={categoryIcon(c.name)}
+                  size={26}
+                  color={colors["brand-text"]}
+                />
+              </CategoryTile>
             ))}
           </ScrollView>
 
@@ -209,35 +276,12 @@ function CustomerHomeScreen() {
             </View>
           ) : null}
 
-          {popular.length > 0 ? (
-            <View className="gap-3">
-              <SectionHeader
-                title="Popular near you"
-                actionLabel="See all"
-                onAction={() => router.push("/(tabs)/search")}
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 12, paddingBottom: 6 }}
-                style={{ marginHorizontal: -20 }}
-                contentInset={{ left: 20, right: 20 }}
-              >
-                <View style={{ width: 8 }} />
-                {popular.map((dish) => (
-                  <DishCard
-                    key={dish.id}
-                    dish={dish}
-                    onPress={() => nav.openDish(dish.id)}
-                  />
-                ))}
-                <View style={{ width: 8 }} />
-              </ScrollView>
-            </View>
-          ) : null}
-
           <View className="gap-3">
-            <SectionHeader title="Open now" />
+            <SectionHeader
+              title="Open now near you"
+              actionLabel="See all"
+              onAction={() => router.push("/(tabs)/search")}
+            />
             {open.length === 0 ? (
               <EmptyState
                 icon="restaurant-outline"
@@ -252,7 +296,7 @@ function CustomerHomeScreen() {
               />
             ) : (
               open.map((vendor) => (
-                <VendorRow
+                <VendorCard
                   key={vendor.id}
                   vendor={vendor}
                   onPress={() => nav.openRestaurant(vendor.id)}
@@ -261,13 +305,38 @@ function CustomerHomeScreen() {
             )}
           </View>
 
+          {popular.length > 0 ? (
+            <View className="gap-3">
+              <SectionHeader
+                title="Popular dishes"
+                actionLabel="See all"
+                onAction={() => router.push("/(tabs)/search")}
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}
+                style={{ marginHorizontal: -20 }}
+              >
+                {popular.map((dish) => (
+                  <DishCard
+                    key={dish.id}
+                    dish={dish}
+                    onPress={() => nav.openDish(dish.id)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
           {closed.length > 0 ? (
             <View className="gap-3">
               <SectionHeader title="Closed for now" />
               {closed.map((vendor) => (
-                <VendorRow
+                <VendorCard
                   key={vendor.id}
                   vendor={vendor}
+                  photoHeight={110}
                   onPress={() => nav.openRestaurant(vendor.id)}
                 />
               ))}

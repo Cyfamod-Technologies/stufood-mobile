@@ -1,43 +1,84 @@
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useThemeColors } from "~/lib/colors";
 import { Button } from "~/components/ui/button";
+import { HeroBadge } from "~/components/ui/hero-badge";
 import { Text } from "~/components/ui/text";
 
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+type EmptyStateKind = "empty" | "error" | "offline";
+
 interface EmptyStateProps {
-  icon?: React.ComponentProps<typeof Ionicons>["name"];
+  /** Picks the default icon and tone: nothing here yet, failed to load, or no connection. */
+  kind?: EmptyStateKind;
+  icon?: IconName;
   title: string;
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Quieter second action under the first (e.g. "Go home"). */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }
 
-// Empty and error placeholder for lists (no results, failed to load + retry).
+const KINDS: Record<
+  EmptyStateKind,
+  { icon: IconName; tone: "brand" | "error" }
+> = {
+  empty: { icon: "file-tray-outline", tone: "brand" },
+  error: { icon: "alert-circle-outline", tone: "brand" },
+  offline: { icon: "cloud-offline-outline", tone: "brand" },
+};
+
+// Empty, error and offline placeholder for lists and screens (no results,
+// failed to load + retry, no connection): a 96px hero badge, a 20px title, a
+// muted message and one action (the primary one is a small orange button for
+// an empty state to act on, an outline "Retry" for errors).
 export function EmptyState({
-  icon = "file-tray-outline",
+  kind = "empty",
+  icon,
   title,
   message,
   actionLabel,
   onAction,
+  secondaryLabel,
+  onSecondary,
 }: EmptyStateProps) {
-  const colors = useThemeColors();
+  const k = KINDS[kind];
 
   return (
-    <View className="items-center gap-3 px-6 py-12">
-      <View className="h-20 w-20 items-center justify-center rounded-full bg-tint">
-        <Ionicons name={icon} size={34} color={colors["brand-text"]} />
-      </View>
-      <Text variant="heading" className="text-center">
+    <View className="items-center gap-2.5 px-6 py-12">
+      <HeroBadge
+        icon={icon ?? k.icon}
+        tone={k.tone}
+        size={96}
+        animated={false}
+      />
+      <Text variant="heading" className="mt-1.5 text-center text-xl leading-7">
         {title}
       </Text>
       {message ? (
-        <Text tone="muted" className="text-center">
+        <Text
+          tone="muted"
+          className="max-w-[280px] text-center text-sm leading-5"
+        >
           {message}
         </Text>
       ) : null}
       {actionLabel ? (
-        <Button variant="soft" size="sm" onPress={onAction}>
-          {actionLabel}
+        <View className="mt-2">
+          <Button
+            variant={kind === "empty" ? "default" : "outline"}
+            size="sm"
+            onPress={onAction}
+          >
+            {actionLabel}
+          </Button>
+        </View>
+      ) : null}
+      {secondaryLabel ? (
+        <Button variant="ghost" size="sm" onPress={onSecondary}>
+          {secondaryLabel}
         </Button>
       ) : null}
     </View>

@@ -32,6 +32,7 @@ export function useFoodNav() {
         params: id ? { id: String(id) } : {},
       }),
     openNotifications: () => router.push(to("notifications")),
+    openOrder: (id: number) => router.push(to(`order/${id}`)),
     openTrack: (id: number) => router.push(to(`track/${id}`)),
     replaceWithTrack: (id: number) => router.replace(to(`track/${id}`)),
     replaceWithPlaced: (id: number) =>

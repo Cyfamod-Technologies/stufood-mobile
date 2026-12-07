@@ -1,4 +1,20 @@
 import type { Config } from "tailwindcss";
+// Relative on purpose: Tailwind loads this file in Node, outside the `~/*` alias.
+import { RADII, SIZES, SPACING, TYPE } from "./src/lib/design-tokens";
+
+const px = (n: number) => `${n}px`;
+
+// `text-display`, `text-heading`, ... carry size and line height; the weight is
+// the matching `font-*` family (see TYPE[...].family).
+const fontSize = Object.fromEntries(
+  Object.entries(TYPE).map(([name, t]) => [
+    name,
+    [px(t.size), { lineHeight: px(t.line) }] as [
+      string,
+      { lineHeight: string },
+    ],
+  ]),
+);
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -21,7 +37,18 @@ const config: Config = {
         card: {
           DEFAULT: "var(--card)",
           foreground: "var(--card-foreground)",
+          border: "var(--card-border)",
         },
+        skeleton: {
+          DEFAULT: "var(--skeleton)",
+          highlight: "var(--skeleton-highlight)",
+        },
+        scrim: "var(--scrim)",
+        inverse: {
+          DEFAULT: "var(--inverse)",
+          foreground: "var(--inverse-foreground)",
+        },
+        star: "var(--star)",
         popover: {
           DEFAULT: "var(--popover)",
           foreground: "var(--popover-foreground)",
@@ -29,6 +56,7 @@ const config: Config = {
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--primary-foreground)",
+          pressed: "var(--primary-pressed)",
         },
         "brand-text": "var(--brand-text)",
         tint: {
@@ -51,6 +79,7 @@ const config: Config = {
         destructive: {
           DEFAULT: "var(--destructive)",
           foreground: "var(--destructive-foreground)",
+          solid: "var(--destructive-solid)",
           tint: "var(--destructive-tint)",
           text: "var(--destructive-text)",
           border: "var(--destructive-border)",
@@ -76,36 +105,40 @@ const config: Config = {
       },
       // React Native needs one font family per weight (fontWeight is ignored
       // for custom fonts on Android), so pick a weight via the family class:
-      // `font-sans-bold`, not `font-bold`.
-      // Body and UI use DM Sans; titles use Playfair Display
-      // (`font-serif-bold` / `font-serif-semibold`).
+      // `font-sans-bold`, not `font-bold`. DM Sans is the only text family.
       fontFamily: {
         sans: ["DMSans-Regular"],
         "sans-medium": ["DMSans-Medium"],
         "sans-semibold": ["DMSans-SemiBold"],
         "sans-bold": ["DMSans-Bold"],
         "sans-extrabold": ["DMSans-ExtraBold"],
-        "serif-semibold": ["PlayfairDisplay-SemiBold"],
-        "serif-bold": ["PlayfairDisplay-Bold"],
+        // Deprecated: the serif titles are retired. These classes still resolve
+        // (to DM Sans) so older screens keep rendering until they are migrated.
+        "serif-semibold": ["DMSans-Bold"],
+        "serif-bold": ["DMSans-Bold"],
         // The logo keeps its original Urbanist lettering.
         logo: ["Urbanist-Bold"],
         "logo-extrabold": ["Urbanist-ExtraBold"],
       },
+      fontSize,
       borderRadius: {
-        field: "14px",
-        tile: "14px",
-        card: "20px",
-        sheet: "28px",
-        pill: "9999px",
-        checkbox: "8px",
+        field: px(RADII.field),
+        tile: px(RADII.tile),
+        card: px(RADII.card),
+        sheet: px(RADII.sheet),
+        pill: `${RADII.pill}px`,
+        checkbox: px(RADII.checkbox),
+      },
+      spacing: {
+        screen: px(SPACING.screen),
       },
       height: {
-        field: "52px",
-        button: "56px",
+        field: px(SIZES.field),
+        button: px(SIZES.button),
       },
       minHeight: {
-        field: "52px",
-        button: "56px",
+        field: px(SIZES.field),
+        button: px(SIZES.button),
       },
     },
   },

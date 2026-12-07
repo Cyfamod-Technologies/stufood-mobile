@@ -59,6 +59,14 @@ export const QUERY_KEYS = {
         ["seller", "support", "ticket", String(id)] as const,
     },
     notifications: ["seller", "notifications"] as const,
+    // Plate requests and "Build your own" (features/seller-plates).
+    plates: {
+      requests: ["seller", "plates", "requests"] as const,
+      request: (id: string | number) =>
+        ["seller", "plates", "request", String(id)] as const,
+      items: ["seller", "plates", "items"] as const,
+      settings: ["seller", "plates", "settings"] as const,
+    },
     messages: {
       all: ["seller", "messages"] as const,
       conversations: ["seller", "messages", "conversations"] as const,
@@ -90,6 +98,14 @@ export const QUERY_KEYS = {
       chat: (id: number) => ["customer", "orders", "chat", id] as const,
     },
     notifications: ["customer", "notifications"] as const,
+    // Build your plate (features/customer-plate).
+    plate: {
+      all: ["customer", "plate"] as const,
+      config: (vendorId: number) =>
+        ["customer", "plate", "config", vendorId] as const,
+      list: ["customer", "plate", "list"] as const,
+      detail: (id: number) => ["customer", "plate", "detail", id] as const,
+    },
   },
   rider: {
     dashboard: ["rider", "dashboard"] as const,

@@ -60,7 +60,7 @@ export function SchoolScreen() {
         <View className="gap-1.5">
           <Text
             accessibilityRole="header"
-            className="font-serif-bold text-[32px] leading-[38px]"
+            className="font-sans-bold text-[26px] leading-8 tracking-[-0.3px]"
           >
             Which school are you at?
           </Text>
@@ -88,10 +88,11 @@ export function SchoolScreen() {
             </>
           ) : schools.isError ? (
             <EmptyState
+              kind="error"
               icon="cloud-offline-outline"
               title="Couldn't load schools"
               message="Check your connection and try again."
-              actionLabel="Try again"
+              actionLabel="Retry"
               onAction={() => void schools.refetch()}
             />
           ) : schools.data && schools.data.length === 0 ? (

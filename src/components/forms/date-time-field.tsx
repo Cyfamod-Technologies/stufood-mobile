@@ -82,18 +82,22 @@ export default function DateTimeField({
 
   return (
     <View className="gap-1.5">
-      <Text className="text-sm font-medium text-foreground">{label}</Text>
+      <Text className="font-sans-semibold text-label text-foreground">
+        {label}
+      </Text>
       <Pressable onPress={openPicker}>
         <View
           pointerEvents="none"
-          className={`h-12 flex-row items-center rounded-3xl border px-5 ${
-            error ? "border-destructive" : "border-border"
-          } bg-input`}
+          className={`min-h-field flex-row items-center rounded-field border-[1.5px] bg-field px-4 ${
+            error ? "border-destructive" : "border-input"
+          }`}
         >
           {value ? (
-            <Text className="flex-1 text-base text-foreground">{value}</Text>
+            <Text className="flex-1 font-sans-medium text-base text-foreground">
+              {value}
+            </Text>
           ) : (
-            <Text className="flex-1 text-base text-muted-foreground">
+            <Text className="flex-1 font-sans-medium text-base text-hint">
               Tap to select
             </Text>
           )}
@@ -105,9 +109,13 @@ export default function DateTimeField({
         </View>
       </Pressable>
       {error ? (
-        <Text className="text-xs text-destructive">{error}</Text>
+        <Text className="font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
+          {error}
+        </Text>
       ) : hint ? (
-        <Text className="text-xs text-muted-foreground">{hint}</Text>
+        <Text className="font-sans-medium text-[13px] leading-[18px] text-muted-foreground">
+          {hint}
+        </Text>
       ) : null}
       {show && (
         <DateTimePicker

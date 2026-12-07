@@ -8,6 +8,12 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
 import { useThemeColors } from "~/lib/colors";
 import { useOrderCount } from "~/features/seller-orders/hooks";
+import { CountdownPill } from "~/features/seller-plates/components/countdown-pill";
+import { plateRequestHref } from "~/features/seller-plates/components/plate-request-card";
+import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
+import { useNeedsResponse } from "~/features/seller-plates/hooks";
+import { formatNaira, itemCountLabel } from "~/features/seller-plates/utils";
+import { PLATE_MODE_LABELS } from "~/features/seller-plates/constants";
 import type { ShopInfo } from "~/features/seller-shop/types";
 import { HOME_LINKS } from "../constants";
 
@@ -17,14 +23,30 @@ export function AttentionList({ shop }: { shop: ShopInfo }) {
   const router = useRouter();
   const colors = useThemeColors();
   const pending = useOrderCount("pending");
+  const plates = useNeedsResponse();
 
   const rows: {
     key: string;
     icon: React.ComponentProps<typeof ListRow>["icon"];
     title: string;
     subtitle: string;
+    right?: React.ReactNode;
     onPress: () => void;
   }[] = [];
+
+  // Plate requests lead the list: they have a 10 minute clock.
+  if (isPlateRequestsEnabled) {
+    plates.pending.forEach((request) =>
+      rows.push({
+        key: `plate-${request.id}`,
+        icon: "restaurant-outline",
+        title: `Plate request · ${formatNaira(request.total)}`,
+        subtitle: `${request.customerName} · ${PLATE_MODE_LABELS[request.mode]} · ${itemCountLabel(request)}`,
+        right: <CountdownPill endsAt={request.respondBy} />,
+        onPress: () => router.push(plateRequestHref(request.id)),
+      }),
+    );
+  }
 
   const pendingCount = pending.data?.count ?? 0;
   if (pendingCount > 0) {
@@ -61,9 +83,10 @@ export function AttentionList({ shop }: { shop: ShopInfo }) {
   }
 
   return (
-    <View className="gap-4">
+    <View className="gap-3">
       <SectionHeader title="Needs your attention" />
-      {pending.isPending && rows.length === 0 ? (
+      {(pending.isPending || (isPlateRequestsEnabled && plates.isPending)) &&
+      rows.length === 0 ? (
         <Card className="gap-2 p-4">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-4 w-28" />
@@ -76,6 +99,7 @@ export function AttentionList({ shop }: { shop: ShopInfo }) {
               icon={row.icon}
               title={row.title}
               subtitle={row.subtitle}
+              right={row.right}
               onPress={row.onPress}
               last={index === rows.length - 1}
             />

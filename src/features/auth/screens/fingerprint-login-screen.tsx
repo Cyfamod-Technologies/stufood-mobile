@@ -82,7 +82,7 @@ export function FingerprintLoginScreen() {
       <View
         accessibilityViewIsModal
         style={[
-          SHADOWS.field,
+          SHADOWS.sheet,
           { paddingBottom: Math.max(insets.bottom, 12) + 20 },
         ]}
         className="items-center rounded-t-[28px] bg-card px-6 pt-3"
@@ -99,7 +99,7 @@ export function FingerprintLoginScreen() {
 
         <Text
           accessibilityRole="header"
-          className="mt-5 text-center font-serif-bold text-2xl leading-[30px]"
+          className="mt-5 text-center font-sans-bold text-2xl leading-[30px]"
           style={{ letterSpacing: -0.3 }}
         >
           Log in with fingerprint

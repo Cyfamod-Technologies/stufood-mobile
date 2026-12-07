@@ -1,7 +1,7 @@
 import { Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
 interface BackButtonProps {
   /** Defaults to `router.back()`. */
@@ -18,8 +18,7 @@ export function BackButton({ onPress }: BackButtonProps) {
       onPress={onPress ?? (() => router.back())}
       accessibilityRole="button"
       accessibilityLabel="Go back"
-      style={SHADOWS.field}
-      className="h-11 w-11 items-center justify-center rounded-full border border-border bg-field active:opacity-80"
+      className="h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-card-border bg-field active:bg-muted"
     >
       <Ionicons name="chevron-back" size={22} color={colors.foreground} />
     </Pressable>

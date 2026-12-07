@@ -27,7 +27,7 @@ export function StatusPanel({
     <View
       accessibilityRole="summary"
       className={cn(
-        "flex-row items-start gap-3 rounded-[20px] border px-4 py-3.5",
+        "flex-row items-start gap-3 rounded-card border px-4 py-3.5",
         success
           ? "border-success-border bg-success-tint"
           : "border-tint-border bg-tint",
@@ -39,7 +39,7 @@ export function StatusPanel({
         color={success ? colors["success-text"] : colors["brand-text"]}
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text variant="heading" className="font-sans-extrabold text-base">
+        <Text variant="heading" className="font-sans-bold text-base">
           {title}
         </Text>
         <Text className="font-sans-medium text-sm leading-[19px] text-muted-foreground">

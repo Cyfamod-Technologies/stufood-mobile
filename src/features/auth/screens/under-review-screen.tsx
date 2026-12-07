@@ -3,10 +3,10 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { Button } from "~/components/ui/button";
+import { HeroBadge } from "~/components/ui/hero-badge";
 import { Notice } from "~/components/ui/notice";
 import { Text } from "~/components/ui/text";
 import AuthService from "~/features/auth/api";
-import { StatusHero } from "~/features/auth/components/status-hero";
 import { StatusLayout } from "~/features/auth/components/status-layout";
 import { classifyLoginError } from "~/features/auth/errors";
 import { pendingLogin } from "~/features/auth/pending-login";
@@ -95,16 +95,14 @@ export function UnderReviewScreen() {
   return (
     <StatusLayout
       compactTitle
-      hero={
-        <StatusHero icon="time-outline" size={132} core={88} iconSize={42} />
-      }
+      hero={<HeroBadge icon="time-outline" size={132} />}
       title="Your shop is under review"
-      body="Thanks for registering. We're checking your details and will notify you as soon as your shop is approved."
+      body="We are verifying your shop. This usually takes a day. You will be notified as soon as it is approved."
       extra={
         <View className="mt-[18px] w-full gap-3">
           <View
-            style={SHADOWS.field}
-            className="w-full gap-3.5 rounded-[20px] border border-border bg-card px-5 py-[18px]"
+            style={SHADOWS.card}
+            className="w-full gap-3.5 rounded-card border border-card-border bg-card px-5 py-[18px]"
           >
             {STEPS.map((step) => (
               <View key={step.label} className="flex-row items-center gap-3">

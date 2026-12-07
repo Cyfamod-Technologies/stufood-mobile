@@ -63,9 +63,10 @@ export function RiderVehicleScreen() {
           <Skeleton className="h-48 rounded-card" />
         ) : profile.isError || !data ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load your details"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void profile.refetch()}
           />
         ) : (

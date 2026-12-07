@@ -1,1 +1,1 @@
-export { WelcomeScreen as default } from "~/features/auth/screens/welcome-screen";
+export { CustomerSplashScreen as default } from "~/features/customer-onboarding/screens/splash-screen";

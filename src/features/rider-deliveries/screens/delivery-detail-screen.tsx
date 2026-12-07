@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams, useSegments } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,9 +15,11 @@ import { EmptyState } from "~/components/ui/empty-state";
 import { Notice } from "~/components/ui/notice";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
+import { useRiderProfile } from "~/features/rider-account/hooks";
 import { useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { formatNaira } from "~/lib/utils/format";
+import { HandlingStrip } from "../components/handling-strip";
 import { PickupCheckpointSheet } from "../components/pickup-checkpoint-sheet";
 import { PickingUpCard } from "../components/picking-up-card";
 import {
@@ -25,6 +27,8 @@ import {
   useDelivery,
   useRequestCancellation,
 } from "../hooks";
+import { useSeenAssignments } from "../seen-store";
+import { vehicleFitWarning } from "../utils";
 import type {
   DeliveryDetail,
   DeliveryStatus,
@@ -185,6 +189,17 @@ export function DeliveryDetailScreen() {
   );
   const [cashChecked, setCashChecked] = useState(false);
   const delivery = query.data;
+  const markSeen = useSeenAssignments((s) => s.markSeen);
+  const deliveryId = delivery?.id;
+  useEffect(() => {
+    // Opening a delivery clears its "New delivery" alert on Home.
+    if (deliveryId !== undefined) markSeen(deliveryId);
+  }, [deliveryId, markSeen]);
+  const vehicle = useRiderProfile().data?.vehicle;
+  const fitWarning = delivery ? vehicleFitWarning(delivery, vehicle) : null;
+  const carrying =
+    delivery?.delivery_status === "picked_up" ||
+    delivery?.delivery_status === "on_the_way";
   const tab = segments[1] === "deliveries" ? "deliveries" : "home";
 
   const advance = (item: DeliveryDetail, status: DeliveryStatusChange) =>
@@ -214,23 +229,28 @@ export function DeliveryDetailScreen() {
 
   return (
     <View className="flex-1">
+      <View
+        className="flex-row items-center gap-3 px-5 pb-3"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <BackButton />
+        <Text variant="headerTitle" className="flex-1 text-center">
+          {delivery ? `Delivery #${delivery.code}` : "Delivery"}
+        </Text>
+        <View className="w-11" />
+      </View>
+      {delivery && carrying ? (
+        <HandlingStrip tags={delivery.handling_tags} />
+      ) : null}
       <ScrollView
         className="flex-1 bg-transparent"
         contentContainerStyle={{
-          paddingTop: insets.top + 12,
+          paddingTop: 4,
           paddingBottom: 28,
           paddingHorizontal: 20,
           gap: 14,
         }}
       >
-        <View className="flex-row items-center gap-3">
-          <BackButton />
-          <Text variant="headerTitle" className="flex-1 text-center">
-            Delivery
-          </Text>
-          <View className="w-11" />
-        </View>
-
         {query.isLoading ? (
           <View className="gap-3">
             <Skeleton className="h-20 rounded-card" />
@@ -239,17 +259,19 @@ export function DeliveryDetailScreen() {
           </View>
         ) : query.isError || !delivery ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load this delivery"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void query.refetch()}
           />
         ) : (
           <>
-            <Text
-              variant="meta"
-              className="text-center font-sans-semibold"
-            >{`#${delivery.code}`}</Text>
+            {fitWarning && !final ? (
+              <Notice tone="warning" title="This may not fit your vehicle.">
+                {fitWarning}
+              </Notice>
+            ) : null}
             <PickingUpCard delivery={delivery} />
             {delivery.delivery_status === "cancelled" ? (
               <Notice tone="error" title="This delivery was cancelled">

@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useState } from "react";
 import { Pressable, RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -5,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { EmptyState } from "~/components/ui/empty-state";
 import { ListRow } from "~/components/ui/list-row";
 import { MediaPickerSheet } from "~/components/ui/media-picker-sheet";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -191,11 +191,11 @@ export function ShopSettingsScreen() {
   if (shop.isPending) {
     return (
       <FormScreen title="Shop settings">
-        <Skeleton className="h-16 rounded-2xl" />
-        <Skeleton className="h-[72px] w-48 rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
+        <Skeleton className="h-16 rounded-card" />
+        <Skeleton className="h-[72px] w-48 rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
       </FormScreen>
     );
   }
@@ -214,13 +214,7 @@ export function ShopSettingsScreen() {
           />
         }
       >
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your shop"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => shop.refetch()}
-        />
+        <QueryErrorState what="your shop" onRetry={() => shop.refetch()} />
       </FormScreen>
     );
   }

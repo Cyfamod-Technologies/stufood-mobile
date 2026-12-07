@@ -1,32 +1,14 @@
 import { Pressable, View } from "react-native";
-import { ShopLogo } from "~/components/shop-logo";
+import { Ionicons } from "@expo/vector-icons";
 import { Badge } from "~/components/ui/badge";
+import { HandlingTag } from "~/components/ui/handling-tag";
+import { ItemTypeBadge } from "~/components/ui/item-type-badge";
 import { Text } from "~/components/ui/text";
-import { SHADOWS } from "~/lib/colors";
+import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { formatNaira } from "~/lib/utils/format";
-import type { DeliveryItem, DeliveryStatus } from "../types";
-import { DeliveryItemSummary } from "./delivery-item-summary";
-
-const STATUS_VARIANT: Record<
-  DeliveryStatus,
-  React.ComponentProps<typeof Badge>["variant"]
-> = {
-  pending: "warning",
-  confirmed: "warning",
-  picked_up: "neutral",
-  on_the_way: "neutral",
-  delivered: "success",
-  cancelled: "destructive",
-};
-
-export function DeliveryStatusBadge({ item }: { item: DeliveryItem }) {
-  return (
-    <Badge
-      label={item.delivery_status_string}
-      variant={STATUS_VARIANT[item.delivery_status]}
-    />
-  );
-}
+import type { DeliveryItem } from "../types";
+import { packageLabel, timingLabel, topHandlingTags } from "../utils";
+import { TimingPill } from "./timing-pill";
 
 /** "Collect ₦4,500 cash" for cash orders still to be delivered, else "Paid online". */
 export function PaymentPill({ item }: { item: DeliveryItem }) {
@@ -38,62 +20,70 @@ export function PaymentPill({ item }: { item: DeliveryItem }) {
       variant="success"
     />
   ) : (
-    <Badge
-      label={`Collect ${formatNaira(item.amount)} cash`}
-      variant="warning"
-    />
+    <Badge label={`Cash ${formatNaira(item.amount)}`} variant="warning" />
   );
 }
 
 interface DeliveryCardProps {
   item: DeliveryItem;
   onPress: () => void;
-  /** Home shows who to collect from; the full list does not. */
-  showPickup?: boolean;
 }
 
-// A delivery (Home "Active deliveries", the Deliveries list): order number and
-// status, the pickup vendor (Home), "Drop-off in <school>", when it was placed,
-// the amount, what it carries (type, package count, top handling tags) and
-// what to do about payment.
-export function DeliveryCard({ item, onPress, showPickup }: DeliveryCardProps) {
+// A delivery (Home "Active deliveries", the Deliveries list): the item type
+// badge and package count, the payment, then pickup -> drop-off on a little
+// route with the delivery fee, the top handling tags and, for food that is
+// still being made, how long the rider has.
+export function DeliveryCard({ item, onPress }: DeliveryCardProps) {
+  const colors = useThemeColors();
+  const waiting =
+    item.delivery_status === "pending" || item.delivery_status === "confirmed";
+  const timing = waiting ? timingLabel(item) : null;
+  const tags = topHandlingTags(item.handling_tags, 3);
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${item.code}, ${item.delivery_status_string}`}
-      style={SHADOWS.field}
-      className="gap-2.5 rounded-card border border-border bg-card p-3.5 active:opacity-90"
+      accessibilityLabel={`Order ${item.code}, ${item.delivery_status_string}, ${item.item_type === "food" ? "food" : "product"}, ${packageLabel(item.item_type, item.package_count)}`}
+      style={SHADOWS.card}
+      className="gap-2.5 rounded-card border border-card-border bg-card p-3.5 active:opacity-90"
     >
-      <View className="flex-row items-center justify-between gap-2">
-        <Text variant="meta" className="font-sans-semibold" numberOfLines={1}>
-          {`#${item.code}`}
+      <View className="flex-row items-center gap-2">
+        <ItemTypeBadge type={item.item_type} />
+        <Text variant="meta" className="flex-1 font-sans-bold">
+          {packageLabel(item.item_type, item.package_count)}
         </Text>
-        <DeliveryStatusBadge item={item} />
+        <PaymentPill item={item} />
       </View>
-      {showPickup ? (
-        <View className="flex-row items-center gap-2">
-          <ShopLogo uri={item.pickup_logo} name={item.pickup_name} size={24} />
-          <Text
-            className="font-sans-semibold text-[13px]"
-            numberOfLines={1}
-          >{`Pickup: ${item.pickup_name}`}</Text>
+
+      <View className="flex-row gap-2.5">
+        <View className="items-center pt-1">
+          <View className="h-2.5 w-2.5 rounded-full bg-primary" />
+          <View className="my-0.5 w-0.5 flex-1 bg-border" />
+          <Ionicons name="location" size={14} color={colors.foreground} />
         </View>
-      ) : null}
-      <View className="flex-row items-end justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text
-            variant="heading"
-            className="text-base leading-[22px]"
-          >{`Drop-off in ${item.dropoff_area}`}</Text>
-          <Text variant="meta">{item.date_label}</Text>
+        <View className="min-w-0 flex-1 gap-2">
+          <Text className="font-sans-bold text-label" numberOfLines={1}>
+            {item.pickup_name}
+          </Text>
+          <Text className="font-sans-bold text-label" numberOfLines={1}>
+            {item.dropoff_area}
+            <Text variant="meta">{` · ${item.date_label}`}</Text>
+          </Text>
         </View>
-        <Text className="font-sans-extrabold text-lg">
+        <Text className="font-sans-bold text-[15px]">
           {formatNaira(item.amount)}
         </Text>
       </View>
-      <DeliveryItemSummary item={item} />
-      <PaymentPill item={item} />
+
+      {tags.length > 0 ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <HandlingTag key={tag} tag={tag} />
+          ))}
+        </View>
+      ) : null}
+      {timing ? <TimingPill label={timing} /> : null}
     </Pressable>
   );
 }

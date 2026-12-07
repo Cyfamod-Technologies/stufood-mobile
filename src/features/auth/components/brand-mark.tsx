@@ -32,13 +32,13 @@ export function VendorChip({ large }: VendorChipProps) {
     <View
       className={
         large
-          ? "rounded-full border-[1.5px] border-tint-border bg-tint px-3.5 py-1"
-          : "rounded-full border border-tint-border bg-tint px-[9px] py-[3px]"
+          ? "rounded-full bg-inverse px-3.5 py-1"
+          : "rounded-full bg-inverse px-3 py-[3px]"
       }
     >
       <Text
         allowFontScaling={false}
-        className="font-logo-extrabold text-brand-text"
+        className="font-logo-extrabold text-inverse-foreground"
         style={
           large
             ? { fontSize: 12, lineHeight: 16, letterSpacing: 3 }

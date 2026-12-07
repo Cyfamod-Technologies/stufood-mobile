@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useMemo, useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -52,15 +53,7 @@ export function MessagesScreen() {
       </Card>
     );
   } else if (query.isError) {
-    body = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load messages"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => query.refetch()}
-      />
-    );
+    body = <QueryErrorState what="messages" onRetry={() => query.refetch()} />;
   } else if (conversations.length === 0) {
     body = (
       <EmptyState

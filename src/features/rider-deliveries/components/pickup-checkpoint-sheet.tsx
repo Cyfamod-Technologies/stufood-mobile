@@ -6,7 +6,8 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { Text } from "~/components/ui/text";
 import type { DeliveryDetail } from "../types";
 import { packageLabel, sortHandlingTags } from "../utils";
-import { HandlingTagChip } from "./handling-tag-chip";
+import { HandlingTag } from "~/components/ui/handling-tag";
+import { ItemTypeBadge } from "~/components/ui/item-type-badge";
 
 interface CheckRowProps {
   checked: boolean;
@@ -48,7 +49,7 @@ export function PickupCheckpointSheet({
   const [haveAll, setHaveAll] = useState(false);
   const [readNotes, setReadNotes] = useState(false);
   const count = packageLabel(delivery.item_type, delivery.package_count);
-  const noun = delivery.item_type === "food" ? "bag" : "package";
+  const noun = delivery.item_type === "food" ? "bag" : "box";
   const tags = sortHandlingTags(delivery.handling_tags);
 
   // A fresh sheet every time it opens, so the boxes are never ticked in
@@ -66,24 +67,23 @@ export function PickupCheckpointSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Check before you go"
+      title="Confirm pickup"
       subtitle={`You are picking up ${count} from ${delivery.pickup.name}.`}
     >
       <View className="gap-3">
-        {tags.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2">
-            {tags.map((tag) => (
-              <HandlingTagChip key={tag} tag={tag} />
-            ))}
-          </View>
-        ) : null}
+        <View className="flex-row flex-wrap items-center gap-2">
+          <ItemTypeBadge type={delivery.item_type} />
+          {tags.map((tag) => (
+            <HandlingTag key={tag} tag={tag} />
+          ))}
+        </View>
         <CheckRow
           checked={haveAll}
           onChange={setHaveAll}
           label={
             delivery.package_count === 1
               ? `I have the ${noun}`
-              : `I have all ${delivery.package_count} ${noun}s`
+              : `I have all ${count}`
           }
         />
         <CheckRow

@@ -1,6 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import { formatDistanceToNow, parseISO } from "date-fns";
+import { TYPE } from "~/lib/design-tokens";
+
+// Teach tailwind-merge the type-scale sizes (`text-title`, `text-heading`...),
+// otherwise it would read them as colours and drop one when merged with a real
+// `text-<colour>` class.
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { "font-size": [{ text: Object.keys(TYPE) }] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

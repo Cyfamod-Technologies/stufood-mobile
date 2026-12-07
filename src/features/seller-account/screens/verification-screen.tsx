@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useMemo } from "react";
 import { RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
@@ -96,9 +97,9 @@ export function VerificationScreen() {
   if (shop.isPending) {
     return (
       <FormScreen title="Verification">
-        <Skeleton className="h-20 rounded-2xl" />
-        <Skeleton className="h-[76px] rounded-2xl" />
-        <Skeleton className="h-[76px] rounded-2xl" />
+        <Skeleton className="h-20 rounded-card" />
+        <Skeleton className="h-[76px] rounded-card" />
+        <Skeleton className="h-[76px] rounded-card" />
       </FormScreen>
     );
   }
@@ -106,13 +107,7 @@ export function VerificationScreen() {
   if (shop.isError) {
     return (
       <FormScreen title="Verification">
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your shop"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => shop.refetch()}
-        />
+        <QueryErrorState what="your shop" onRetry={() => shop.refetch()} />
       </FormScreen>
     );
   }
@@ -145,10 +140,10 @@ export function VerificationScreen() {
   if (form.isPending) {
     return (
       <FormScreen title="Verification">
-        <Skeleton className="h-20 rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
-        <Skeleton className="h-[76px] rounded-2xl" />
-        <Skeleton className="h-[76px] rounded-2xl" />
+        <Skeleton className="h-20 rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
+        <Skeleton className="h-[76px] rounded-card" />
+        <Skeleton className="h-[76px] rounded-card" />
       </FormScreen>
     );
   }
@@ -156,12 +151,9 @@ export function VerificationScreen() {
   if (form.isError) {
     return (
       <FormScreen title="Verification">
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load the verification form"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => form.refetch()}
+        <QueryErrorState
+          what="the verification form"
+          onRetry={() => form.refetch()}
         />
       </FormScreen>
     );

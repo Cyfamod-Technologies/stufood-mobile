@@ -1,39 +1,48 @@
 import { memo, useState } from "react";
-import { Image, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
-import { cn } from "~/lib/utils/helpers";
-import { Badge } from "~/components/ui/badge";
+import { useThemeColors } from "~/lib/colors";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import type { SellerProduct } from "../types";
-import { availabilityLine, formatListPrice, rowBadge } from "../utils";
+import {
+  availabilityLine,
+  formatListPrice,
+  isFoodSoldOut,
+  rowBadge,
+} from "../utils";
 
 interface MenuItemRowProps {
   product: SellerProduct;
   onTogglePublished: (product: SellerProduct, next: boolean) => void;
+  onDelete: (product: SellerProduct) => void;
   /** True while this row's publish request is in flight. */
   busy?: boolean;
 }
 
-// One menu row: thumbnail, name, price + stock/approval badge, the
-// availability line and the Published switch.
+// One dish: photo, name, price, availability (green Available / red Sold out /
+// amber while awaiting approval), the Published switch and a delete button.
 function MenuItemRowBase({
   product,
   onTogglePublished,
+  onDelete,
   busy,
 }: MenuItemRowProps) {
   const colors = useThemeColors();
   const [imageFailed, setImageFailed] = useState(false);
   const badge = rowBadge(product);
   const showImage = Boolean(product.thumbnail_img) && !imageFailed;
+  const soldOut = isFoodSoldOut(product);
+  const awaiting = product.approved === false;
+  const status = awaiting
+    ? "Awaiting approval"
+    : soldOut
+      ? "Sold out"
+      : "Available";
 
   return (
-    <Card
-      style={SHADOWS.field}
-      className="flex-row items-center gap-3 rounded-[20px] p-3"
-    >
+    <Card className="flex-row items-center gap-3 p-3">
       <View className="h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[14px] border border-tint-border bg-tint">
         {showImage ? (
           <Image
@@ -52,10 +61,10 @@ function MenuItemRowBase({
         )}
       </View>
 
-      <View className="min-w-0 flex-1 gap-1.5">
+      <View className="min-w-0 flex-1 gap-0.5">
         <View className="flex-row items-center gap-1.5">
           <Text
-            className="shrink font-sans-bold text-base leading-5"
+            className="shrink font-sans-bold text-[15px] leading-5"
             numberOfLines={2}
           >
             {product.name}
@@ -69,39 +78,44 @@ function MenuItemRowBase({
             />
           ) : null}
         </View>
-        <View className="flex-row items-center gap-2">
-          <Text
-            className="shrink font-sans-extrabold text-base"
-            numberOfLines={1}
-          >
-            {formatListPrice(product.price)}
-          </Text>
-          <Badge
-            label={badge.label}
-            variant={badge.tone}
-            className={badge.tone === "outline" ? "bg-secondary" : undefined}
-            textClassName={cn(
-              "font-sans-bold leading-[14px]",
-              badge.tone === "outline" && "text-foreground",
-            )}
-          />
-        </View>
-        <Text tone="muted" className="font-sans-medium text-[13px] leading-4">
+        <Text
+          className="font-sans-bold text-sm text-brand-text"
+          numberOfLines={1}
+        >
+          {formatListPrice(product.price)}
+        </Text>
+        <Text
+          className={
+            awaiting
+              ? "font-sans-semibold text-xs text-warning-text"
+              : soldOut
+                ? "font-sans-semibold text-xs text-destructive-text"
+                : "font-sans-semibold text-xs text-success-text"
+          }
+        >
+          {status}
+          {badge.tone === "warning" && !awaiting ? ` · ${badge.label}` : ""}
+        </Text>
+        <Text variant="caption" numberOfLines={1}>
           {availabilityLine(product)}
         </Text>
       </View>
 
-      <View className="items-end gap-2">
-        <Text variant="caption" className="font-sans-semibold">
-          Published
-        </Text>
-        <Toggle
-          value={product.status}
-          onValueChange={(next) => onTogglePublished(product, next)}
-          disabled={busy}
-          label={`Published, ${product.name}`}
-        />
-      </View>
+      <Toggle
+        value={product.status}
+        onValueChange={(next) => onTogglePublished(product, next)}
+        disabled={busy}
+        label={`Published, ${product.name}`}
+      />
+      <Pressable
+        onPress={() => onDelete(product)}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${product.name}`}
+        hitSlop={6}
+        className="h-11 w-8 items-center justify-center"
+      >
+        <Ionicons name="trash-outline" size={20} color={colors.subtle} />
+      </Pressable>
     </Card>
   );
 }

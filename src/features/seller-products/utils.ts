@@ -1,3 +1,4 @@
+import type { HandlingTagKey } from "~/components/ui/handling-tag";
 import { DAYS, LOW_STOCK_THRESHOLD } from "./constants";
 import { normaliseNumber } from "./schemas";
 import type { FoodFormValues } from "./schemas";
@@ -146,6 +147,31 @@ export function formatTimeInput(raw: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Handling tags
+// ---------------------------------------------------------------------------
+
+/**
+ * Handling tags a food item starts with, from its category name: soups and
+ * stews travel hot, liquid and upright; drinks liquid and upright; snacks and
+ * pastries need none; everything else is hot food. The vendor can change them.
+ */
+export function defaultHandlingTags(categoryName: string): HandlingTagKey[] {
+  const name = categoryName.toLowerCase();
+  if (/(soup|stew|sauce|pepper|broth)/.test(name)) {
+    return ["hot", "liquid", "upright"];
+  }
+  if (
+    /(drink|juice|smoothie|beverage|zobo|water|shake|tea|coffee)/.test(name)
+  ) {
+    return ["liquid", "upright"];
+  }
+  if (/(snack|pastry|pastries|bread|cake|cookie|biscuit|dessert)/.test(name)) {
+    return [];
+  }
+  return ["hot"];
+}
+
+// ---------------------------------------------------------------------------
 // Create payloads
 // ---------------------------------------------------------------------------
 
@@ -194,6 +220,7 @@ export function buildFoodPayload(
       auto_time_based: scheduled,
       auto_stock_based: limited,
       manual_override: values.sold_out ? "sold_out" : "auto",
+      handling_tags: values.handling_tags,
     },
   };
 }

@@ -20,24 +20,26 @@ import {
   useWithdrawals,
 } from "../hooks";
 
-type MoneyTab = "payments" | "withdrawals" | "commission";
+type MoneyTab = "earnings" | "payments" | "withdrawals";
 
+// "Earnings" is the per-order commission list: what each delivered order paid
+// you after the platform's cut.
 const TABS = [
+  { label: "Earnings", value: "earnings" },
   { label: "Payments", value: "payments" },
   { label: "Withdrawals", value: "withdrawals" },
-  { label: "Commission", value: "commission" },
 ];
 
 export function MoneyScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<MoneyTab>("payments");
+  const [tab, setTab] = useState<MoneyTab>("earnings");
 
   const shop = useShopInfo();
   const settings = useMoneySettings();
   const payments = usePayments({ enabled: tab === "payments" });
   const withdrawals = useWithdrawals({ enabled: tab === "withdrawals" });
-  const commissions = useCommissions({ enabled: tab === "commission" });
+  const commissions = useCommissions({ enabled: tab === "earnings" });
 
   const rate = settings.data?.fixedCommissionRate;
 
@@ -56,7 +58,7 @@ export function MoneyScreen() {
         value={tab}
         onChange={(value) => setTab(value as MoneyTab)}
       />
-      {tab === "commission" && rate !== null && rate !== undefined ? (
+      {tab === "earnings" && rate !== null && rate !== undefined ? (
         <Notice>{`You are under fixed commission. Rate ${rate}%.`}</Notice>
       ) : null}
     </View>
@@ -88,7 +90,7 @@ export function MoneyScreen() {
     );
   }
 
-  if (tab === "commission") {
+  if (tab === "earnings") {
     return (
       <HistoryList
         {...listProps}
@@ -97,8 +99,8 @@ export function MoneyScreen() {
         renderRow={(item) => <CommissionRow item={item} />}
         empty={{
           icon: "pie-chart-outline",
-          title: "No commission yet",
-          message: "Commission on each order will show here.",
+          title: "No earnings yet",
+          message: "Delivered orders show up here with your commission.",
         }}
       />
     );

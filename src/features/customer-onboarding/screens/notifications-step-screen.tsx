@@ -34,7 +34,7 @@ export function NotificationsStepScreen() {
           <StatusHero icon="notifications" size={140} core={80} iconSize={36} />
           <Text
             accessibilityRole="header"
-            className="mt-3 text-center font-serif-bold text-[32px] leading-[38px]"
+            className="mt-3 text-center font-sans-bold text-[26px] leading-8 tracking-[-0.3px]"
           >
             Stay on top of your orders
           </Text>

@@ -63,9 +63,10 @@ export function EarningsScreen() {
         <Skeleton className="h-48 rounded-card" />
       ) : rows.isError ? (
         <EmptyState
+          kind="error"
           icon="cloud-offline-outline"
           title="Couldn't load this list"
-          actionLabel="Try again"
+          actionLabel="Retry"
           onAction={() => void rows.refetch()}
         />
       ) : rows.data && rows.data.length === 0 ? (

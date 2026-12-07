@@ -15,10 +15,6 @@ import {
   Urbanist_700Bold,
   Urbanist_800ExtraBold,
 } from "@expo-google-fonts/urbanist";
-import {
-  PlayfairDisplay_600SemiBold,
-  PlayfairDisplay_700Bold,
-} from "@expo-google-fonts/playfair-display";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -50,8 +46,6 @@ export default function RootLayout() {
     "DMSans-SemiBold": DMSans_600SemiBold,
     "DMSans-Bold": DMSans_700Bold,
     "DMSans-ExtraBold": DMSans_800ExtraBold,
-    "PlayfairDisplay-SemiBold": PlayfairDisplay_600SemiBold,
-    "PlayfairDisplay-Bold": PlayfairDisplay_700Bold,
     // Logo lettering only.
     "Urbanist-Bold": Urbanist_700Bold,
     "Urbanist-ExtraBold": Urbanist_800ExtraBold,

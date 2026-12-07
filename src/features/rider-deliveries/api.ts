@@ -8,6 +8,7 @@ import type {
   EarningSummary,
   HistoryRow,
 } from "./types";
+import { withDetailDefaults, withItemDefaults } from "./utils";
 
 // Routes are the real ones in routes/api.php (`v2/delivery-boy/*`); `{id}` is
 // the rider's user id. TODO(backend), extensions the screens rely on:
@@ -30,18 +31,20 @@ const DeliveriesService = {
       )
     ).data,
 
+  // Older backends do not send item type, package count or tags: fill them
+  // with safe defaults (food, 1 bag, Hot) so every screen can rely on them.
   list: async (riderId: number, tab: DeliveryTab): Promise<DeliveryItem[]> =>
     (
       await axiosPrivate.get<{ data: DeliveryItem[] }>(
         `/delivery-boy/deliveries/${tab}/${riderId}`,
       )
-    ).data.data,
+    ).data.data.map(withItemDefaults),
 
   detail: async (id: number): Promise<DeliveryDetail> => {
     const { data } = await axiosPrivate.get<{ data: DeliveryDetail[] }>(
       `/delivery-boy/purchase-history-details/${id}`,
     );
-    return data.data[0];
+    return withDetailDefaults(data.data[0]);
   },
 
   changeStatus: async (input: {

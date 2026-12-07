@@ -1,13 +1,11 @@
 import { Pressable, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Skeleton } from "~/components/ui/skeleton";
-import { Text } from "~/components/ui/text";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { StatTile } from "~/components/ui/stat-tile";
 import { useOrderCount } from "~/features/seller-orders/hooks";
 import type { DeliveryStatus } from "~/features/seller-orders/types";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
+type IconName = React.ComponentProps<typeof StatTile>["icon"];
 
 interface TileProps {
   label: string;
@@ -19,7 +17,6 @@ interface TileProps {
 
 function Tile({ label, icon, value, loading, status }: TileProps) {
   const router = useRouter();
-  const colors = useThemeColors();
 
   return (
     <Pressable
@@ -31,22 +28,13 @@ function Tile({ label, icon, value, loading, status }: TileProps) {
       }
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value ?? "loading"}. Opens orders`}
-      style={SHADOWS.field}
-      className="flex-1 gap-2 rounded-[20px] border border-border bg-card p-3.5 active:opacity-90"
+      className="flex-1 active:opacity-90"
     >
-      <View className="h-9 w-9 items-center justify-center rounded-xl bg-tint">
-        <Ionicons name={icon} size={18} color={colors["brand-text"]} />
-      </View>
       {loading ? (
-        <Skeleton className="h-[30px] w-10" />
+        <Skeleton className="h-[122px] rounded-card" />
       ) : (
-        <Text className="font-sans-extrabold text-[26px] leading-[30px]">
-          {value}
-        </Text>
+        <StatTile label={label} icon={icon} value={String(value ?? 0)} />
       )}
-      <Text variant="caption" className="font-sans-semibold text-[13px]">
-        {label}
-      </Text>
     </Pressable>
   );
 }
@@ -83,7 +71,7 @@ export function CounterTiles({ delivered }: { delivered: number }) {
       <OrderCountTile
         status="pending"
         label="New orders"
-        icon="receipt-outline"
+        icon="notifications-outline"
       />
       <OrderCountTile
         status="on_the_way"

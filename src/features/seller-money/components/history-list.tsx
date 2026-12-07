@@ -9,6 +9,7 @@ import type {
   InfiniteData,
   UseInfiniteQueryResult,
 } from "@tanstack/react-query";
+import { QueryErrorState } from "~/components/query-error-state";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useThemeColors } from "~/lib/colors";
@@ -47,16 +48,16 @@ export function HistoryList<T>({
   const refreshing = query.isRefetching && !query.isFetchingNextPage;
 
   const body = query.isPending ? (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+    <View className="overflow-hidden rounded-card border border-card-border bg-card">
       {[0, 1, 2].map((i) => (
         <View
           key={i}
           className={cn(
             "min-h-16 flex-row items-center gap-3 px-4 py-2.5",
-            i < 2 && "border-b border-border",
+            i < 2 && "border-b border-divider",
           )}
         >
-          <Skeleton className="h-10 w-10 rounded-2xl" />
+          <Skeleton className="h-10 w-10 rounded-card" />
           <View className="flex-1 gap-1.5">
             <Skeleton className="h-4 w-2/3" />
             <Skeleton className="h-3 w-1/3" />
@@ -66,13 +67,7 @@ export function HistoryList<T>({
       ))}
     </View>
   ) : query.isError ? (
-    <EmptyState
-      icon="cloud-offline-outline"
-      title="Couldn't load this list"
-      message="Check your connection and try again."
-      actionLabel="Try again"
-      onAction={() => query.refetch()}
-    />
+    <QueryErrorState what="this list" onRetry={() => query.refetch()} />
   ) : (
     <EmptyState icon={empty.icon} title={empty.title} message={empty.message} />
   );
@@ -90,9 +85,9 @@ export function HistoryList<T>({
       renderItem={({ item, index }) => (
         <View
           className={cn(
-            "border-x border-b border-border bg-card",
-            index === 0 && "rounded-t-2xl border-t",
-            index === items.length - 1 && "rounded-b-2xl",
+            "border-x border-b border-card-border bg-card",
+            index === 0 && "rounded-t-card border-t",
+            index === items.length - 1 && "rounded-b-card",
           )}
         >
           {renderRow(item)}

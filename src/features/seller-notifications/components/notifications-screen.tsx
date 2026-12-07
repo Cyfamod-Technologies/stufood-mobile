@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useMemo, useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -63,19 +64,13 @@ export function NotificationsScreen() {
     );
   } else if (query.isError) {
     body = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load notifications"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => query.refetch()}
-      />
+      <QueryErrorState what="notifications" onRetry={() => query.refetch()} />
     );
   } else if (items.length === 0) {
     body = (
       <EmptyState
         icon="notifications-outline"
-        title="No notifications"
+        title={filter === "all" ? "All caught up" : "No notifications"}
         message={
           filter === "all"
             ? "Order, menu and payout updates will show up here."

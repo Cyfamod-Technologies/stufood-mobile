@@ -245,7 +245,15 @@ NativeWind CSS variables:
 - `src/lib/stores/theme-store.ts` — Zustand store that persists the chosen theme
   to AsyncStorage (`app_theme`), updates `Appearance`, and exposes `hydrate()`.
 
-The visual language (typography, tokens, components) is documented in [DESIGN.md](./DESIGN.md).
+- `src/lib/design-tokens.ts` — the non-colour tokens (radii, control heights,
+  spacing, type scale, motion). It is pure data, so `tailwind.config.ts` imports
+  it and exposes the same numbers as classes (`rounded-card`, `h-field`,
+  `text-heading`...). Shadows cannot be CSS variables on React Native, so they
+  live next to the colours as `SHADOWS` in `colors.ts`.
+
+The visual language is documented in [design-system.md](./design-system.md)
+(tokens, type, components, tab bars) and [DESIGN.md](./DESIGN.md) (logo, toasts,
+patterns).
 
 Prefer NativeWind class names for styling; use `useThemeColors()` only when a
 component needs a runtime color value (e.g. an icon `color` prop).

@@ -53,10 +53,16 @@ const OrdersService = {
   updateDeliveryStatus: async ({
     orderId,
     status,
+    cancel,
   }: UpdateDeliveryStatusInput): Promise<void> => {
     await axiosPrivate.post("/seller/orders/update-delivery-status", {
       order_id: orderId,
       status,
+      // TODO(backend): store and show the cancel reason to the customer. The
+      // API ignores these two fields today.
+      ...(cancel
+        ? { cancel_reason: cancel.reason, cancel_note: cancel.note }
+        : {}),
     });
   },
 

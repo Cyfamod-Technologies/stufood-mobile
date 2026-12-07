@@ -10,23 +10,22 @@ import { useUnreadNotificationCount } from "~/features/seller-notifications/hook
 import type { ShopInfo } from "~/features/seller-shop/types";
 import { greeting } from "../format";
 
-// Avatar tile + greeting + shop name (with a verified shield) + the bell that
-// opens Notifications. An orange dot on the bell means unread notifications.
+// Shop logo + greeting + shop name (with a verified shield), then the round
+// Messages and Notifications buttons. The bell carries the unread count.
 export function HomeHeader({ shop }: { shop: ShopInfo }) {
   const router = useRouter();
   const colors = useThemeColors();
   const unread = useUnreadNotificationCount();
+  const count = unread.data ?? 0;
 
   return (
     <View className="flex-row items-center gap-3">
-      <ShopLogo uri={withApiBase(shop.logo)} name={shop.name} size={56} />
-      <View className="flex-1">
-        <Text variant="caption" className="font-sans-medium text-sm">
-          {greeting()}
-        </Text>
+      <ShopLogo uri={withApiBase(shop.logo)} name={shop.name} size={48} />
+      <View className="min-w-0 flex-1">
+        <Text variant="meta">{greeting()}</Text>
         <View className="flex-row items-center gap-1.5">
           <Text
-            className="shrink font-sans-extrabold text-xl leading-[26px]"
+            className="shrink font-sans-bold text-xl leading-6"
             numberOfLines={1}
           >
             {shop.name}
@@ -42,13 +41,14 @@ export function HomeHeader({ shop }: { shop: ShopInfo }) {
         </View>
       </View>
       <RoundIconButton
+        icon="chatbubble-outline"
+        label="Messages"
+        onPress={() => router.push("/messages")}
+      />
+      <RoundIconButton
         icon="notifications-outline"
-        label={
-          (unread.data ?? 0) > 0
-            ? "Notifications, you have unread notifications"
-            : "Notifications"
-        }
-        dot={(unread.data ?? 0) > 0}
+        label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
+        count={count}
         onPress={() => router.push("/notifications")}
       />
     </View>

@@ -1,4 +1,4 @@
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "~/components/ui/avatar";
@@ -35,22 +35,36 @@ export function ProfileScreen() {
   return role === "rider" ? <RiderProfile /> : <CustomerProfile />;
 }
 
-function useConfirmLogout() {
+// "Log out of Stufood?" sheet: a red Log out button and Cancel.
+function LogoutSheet({
+  visible,
+  onClose,
+}: {
+  visible: boolean;
+  onClose: () => void;
+}) {
   const logout = useCustomerLogout();
-  const confirm = () =>
-    Alert.alert(
-      "Log out?",
-      "You will need to sign in again to order or deliver.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Log out",
-          style: "destructive",
-          onPress: () => logout.mutate(),
-        },
-      ],
-    );
-  return { confirm, pending: logout.isPending };
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Log out of Stufood?"
+      subtitle="You will need your password or fingerprint to log in again."
+    >
+      <View className="gap-3">
+        <Button
+          variant="destructive"
+          loading={logout.isPending}
+          onPress={() => logout.mutate()}
+        >
+          Log out
+        </Button>
+        <Button variant="outline" onPress={onClose}>
+          Cancel
+        </Button>
+      </View>
+    </BottomSheet>
+  );
 }
 
 function AppearanceRow({ last }: { last?: boolean }) {
@@ -70,7 +84,7 @@ function CustomerProfile() {
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const setRole = useRoleStore((s) => s.setRole);
-  const { confirm, pending } = useConfirmLogout();
+  const [loggingOut, setLoggingOut] = useState(false);
   const data = profile.data;
 
   const riderStatus = data?.riderStatus ?? "none";
@@ -92,11 +106,7 @@ function CustomerProfile() {
         setRole("rider");
         router.replace("/(tabs)/home");
       } else if (riderStatus === "pending") router.push("/rider-setup/review");
-      else
-        router.push({
-          pathname: "/rider-setup/profile",
-          params: { from: "profile" },
-        });
+      else router.push("/rider-setup/start");
     },
   };
 
@@ -161,11 +171,11 @@ function CustomerProfile() {
           title="Log out"
           danger
           last
-          onPress={confirm}
-          right={pending ? <Text variant="meta">…</Text> : undefined}
+          onPress={() => setLoggingOut(true)}
         />
       </Card>
       <DemoTools />
+      <LogoutSheet visible={loggingOut} onClose={() => setLoggingOut(false)} />
     </ScrollView>
   );
 }
@@ -174,7 +184,7 @@ function RiderProfile() {
   const insets = useSafeAreaInsets();
   const profile = useRiderProfile();
   const setRole = useRoleStore((s) => s.setRole);
-  const { confirm } = useConfirmLogout();
+  const [loggingOut, setLoggingOut] = useState(false);
   const [switching, setSwitching] = useState(false);
   const data = profile.data;
   const payout = data?.payout;
@@ -251,10 +261,11 @@ function RiderProfile() {
           title="Log out"
           danger
           last
-          onPress={confirm}
+          onPress={() => setLoggingOut(true)}
         />
       </Card>
       <DemoTools />
+      <LogoutSheet visible={loggingOut} onClose={() => setLoggingOut(false)} />
 
       <BottomSheet
         visible={switching}

@@ -12,6 +12,8 @@ interface StatusSheetProps {
   onClose: () => void;
   current: DeliveryStatus;
   onSave: (status: DeliveryStatus) => void;
+  /** Cancelling asks for a reason first, so the screen opens that sheet. */
+  onCancelOrder: () => void;
 }
 
 // "Update delivery status" sheet. The backend does not enforce locks, so the
@@ -22,16 +24,18 @@ export function StatusSheet({
   onClose,
   current,
   onSave,
+  onCancelOrder,
 }: StatusSheetProps) {
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="Update delivery status"
-    >
+    <BottomSheet visible={visible} onClose={onClose} title="Update status">
       {/* Mounted only while the modal is open, so the selection restarts at
           the order's current status each time. */}
-      <StatusSheetBody current={current} onClose={onClose} onSave={onSave} />
+      <StatusSheetBody
+        current={current}
+        onClose={onClose}
+        onSave={onSave}
+        onCancelOrder={onCancelOrder}
+      />
     </BottomSheet>
   );
 }
@@ -40,6 +44,7 @@ function StatusSheetBody({
   current,
   onClose,
   onSave,
+  onCancelOrder,
 }: Omit<StatusSheetProps, "visible">) {
   const [selected, setSelected] = useState<DeliveryStatus>(current);
 
@@ -48,18 +53,18 @@ function StatusSheetBody({
       onClose();
       return;
     }
-    if (selected === "delivered" || selected === "cancelled") {
-      const cancelling = selected === "cancelled";
+    if (selected === "cancelled") {
+      // The reason sheet confirms (and the customer sees the reason).
+      onCancelOrder();
+      return;
+    }
+    if (selected === "delivered") {
       Alert.alert(
-        cancelling ? "Cancel this order?" : "Mark this order as delivered?",
+        "Mark this order as delivered?",
         `${DELIVERY_LABELS[selected]} orders are locked and cannot be changed again.`,
         [
           { text: "Go back", style: "cancel" },
-          {
-            text: cancelling ? "Cancel order" : "Mark delivered",
-            style: cancelling ? "destructive" : "default",
-            onPress: () => onSave(selected),
-          },
+          { text: "Mark delivered", onPress: () => onSave(selected) },
         ],
       );
       return;
@@ -83,7 +88,9 @@ function StatusSheetBody({
       <Text variant="caption" className="text-[13px] leading-[18px]">
         Delivered and cancelled orders are locked and cannot be changed again.
       </Text>
-      <Button onPress={save}>Save status</Button>
+      <Button onPress={save}>
+        {selected === "cancelled" ? "Choose a reason" : "Confirm"}
+      </Button>
     </>
   );
 }

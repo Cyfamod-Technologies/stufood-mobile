@@ -64,7 +64,7 @@ export function Chip({
           selected
             ? "font-sans-bold text-brand-text"
             : "font-sans-semibold text-muted-foreground",
-          shape === "square" && selected && "font-sans-extrabold",
+          shape === "square" && selected && "font-sans-bold",
         )}
         numberOfLines={1}
       >
