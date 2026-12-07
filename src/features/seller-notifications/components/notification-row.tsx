@@ -51,7 +51,7 @@ export function NotificationRow({
         <Text
           className={cn(
             "text-[15px] leading-5",
-            unread ? "font-sans-extrabold" : "font-sans-semibold",
+            unread ? "font-sans-bold" : "font-sans-semibold",
           )}
           numberOfLines={1}
         >

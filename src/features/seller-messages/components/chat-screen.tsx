@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -98,20 +99,14 @@ export function ChatScreen() {
   if (thread.isPending) {
     body = (
       <View className="gap-3.5">
-        <Skeleton className="h-12 w-56 self-start rounded-[20px]" />
-        <Skeleton className="h-12 w-48 self-end rounded-[20px]" />
-        <Skeleton className="h-12 w-64 self-start rounded-[20px]" />
+        <Skeleton className="h-12 w-56 self-start rounded-card" />
+        <Skeleton className="h-12 w-48 self-end rounded-card" />
+        <Skeleton className="h-12 w-64 self-start rounded-card" />
       </View>
     );
   } else if (thread.isError) {
     body = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load this chat"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => thread.refetch()}
-      />
+      <QueryErrorState what="this chat" onRetry={() => thread.refetch()} />
     );
   } else if (groups.length === 0) {
     body = (
@@ -157,7 +152,7 @@ export function ChatScreen() {
       >
         <ScreenHeader back title={customerName} onBack={goBack} />
         {conversation?.title ? (
-          <View className="flex-row items-center gap-3 rounded-[20px] border border-border bg-card px-3.5 py-2.5">
+          <View className="flex-row items-center gap-3 rounded-card border border-border bg-card px-3.5 py-2.5">
             <View className="h-11 w-11 items-center justify-center rounded-[14px] border border-tint-border bg-tint">
               <Ionicons
                 name="pricetag-outline"
@@ -173,7 +168,7 @@ export function ChatScreen() {
                 About
               </Text>
               <Text
-                className="font-sans-extrabold text-base leading-[22px]"
+                className="font-sans-bold text-base leading-[22px]"
                 numberOfLines={1}
               >
                 {conversation.title}

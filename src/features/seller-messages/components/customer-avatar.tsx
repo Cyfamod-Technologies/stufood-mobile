@@ -20,7 +20,7 @@ export function CustomerAvatar({
           accessibilityIgnoresInvertColors
         />
       ) : (
-        <Text className="font-sans-extrabold text-base text-brand-text">
+        <Text className="font-sans-bold text-base text-brand-text">
           {getInitials(name)}
         </Text>
       )}
