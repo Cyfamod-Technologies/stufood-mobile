@@ -4,7 +4,7 @@ export interface RawConversation {
   image: string | null;
   /** The customer's name. */
   name: string | null;
-  /** Subject the customer started the chat with (usually a product name). */
+  /** Subject the customer started the chat with (usually a dish name). */
   title: string | null;
   /** Only sent by some backend versions (ConversationCollection); optional. */
   is_seen?: boolean;

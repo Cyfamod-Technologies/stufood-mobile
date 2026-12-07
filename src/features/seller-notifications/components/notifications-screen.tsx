@@ -14,7 +14,7 @@ import { NotificationRow, NotificationRowSkeleton } from "./notification-row";
 const FILTERS: { value: NotificationFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "orders", label: "Orders" },
-  { value: "products", label: "Products" },
+  { value: "menu", label: "Menu" },
   { value: "payouts", label: "Payouts" },
 ];
 
@@ -78,7 +78,7 @@ export function NotificationsScreen() {
         title="No notifications"
         message={
           filter === "all"
-            ? "Order, product and payout updates will show up here."
+            ? "Order, menu and payout updates will show up here."
             : "Nothing in this category yet."
         }
       />

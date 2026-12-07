@@ -81,7 +81,7 @@ board): background `#14100C`, field `#1E1812`, ink `#F7F2EC`, brand text
 | Field         | `h-field` 52px, `rounded-field` 14px, 1px `border`                                            |
 | Button        | `min-h-button` 56px, `rounded-pill`, text 19px bold (white/soft/ghost 17px, `sm` 44px / 15px) |
 | Card          | `rounded-card` 20px, 1px `border`, field shadow                                               |
-| Icon tile     | `rounded-tile` 14px, 40px (list rows), 60px (product thumbs)                                  |
+| Icon tile     | `rounded-tile` 14px, 40px (list rows), 60px (dish thumbs)                                     |
 | Bottom sheet  | `rounded-t-sheet` 28px, 44x5 grabber, 22px title                                              |
 | Status badge  | 24px tall, 10px padding, 12px bold, 1px border                                                |
 | Toggle        | 48x28 track, 22px thumb inset 3px                                                             |

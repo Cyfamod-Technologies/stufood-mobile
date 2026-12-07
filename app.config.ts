@@ -238,7 +238,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     plugins: [
       "expo-router",
       "expo-secure-store",
-      // Photo uploads (shop logo, banners, product photos, documents). Without
+      // Photo uploads (shop logo, banners, food photos, documents). Without
       // these strings iOS refuses the camera and photo library.
       [
         "expo-image-picker",

@@ -1,8 +1,8 @@
 import type { Ionicons } from "@expo/vector-icons";
 
-export type NotificationCategory = "orders" | "products" | "payouts" | "shop";
+export type NotificationCategory = "orders" | "menu" | "payouts" | "shop";
 
-export type NotificationFilter = "all" | "orders" | "products" | "payouts";
+export type NotificationFilter = "all" | "orders" | "menu" | "payouts";
 
 /** One entry of GET all-notification / unread-notifications (NotificationCollection). */
 export interface RawNotification {

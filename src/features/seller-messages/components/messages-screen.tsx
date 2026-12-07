@@ -66,7 +66,7 @@ export function MessagesScreen() {
       <EmptyState
         icon="chatbubbles-outline"
         title="No messages yet"
-        message="When a customer messages you about a product, the chat shows up here."
+        message="When a customer messages you about a dish or an order, the chat shows up here."
       />
     );
   } else {
