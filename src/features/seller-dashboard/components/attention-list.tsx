@@ -61,7 +61,7 @@ export function AttentionList({ shop }: { shop: ShopInfo }) {
   }
 
   return (
-    <View className="gap-4">
+    <View className="gap-3">
       <SectionHeader title="Needs your attention" />
       {pending.isPending && rows.length === 0 ? (
         <Card className="gap-2 p-4">

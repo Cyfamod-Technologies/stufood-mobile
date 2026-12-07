@@ -2,7 +2,7 @@ import { useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Screen } from "~/components/screen";
-import { EmptyState } from "~/components/ui/empty-state";
+import { QueryErrorState } from "~/components/query-error-state";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useShopInfo } from "~/features/seller-shop/hooks";
 import { useThemeColors } from "~/lib/colors";
@@ -13,20 +13,22 @@ function HomeSkeleton() {
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-3">
-        <Skeleton className="h-12 w-12 rounded-2xl" />
+        <Skeleton className="h-12 w-12 rounded-[16px]" />
         <View className="flex-1 gap-2">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-5 w-40" />
         </View>
         <Skeleton className="h-11 w-11 rounded-full" />
+        <Skeleton className="h-11 w-11 rounded-full" />
       </View>
-      <Skeleton className="h-52 rounded-3xl" />
+      <Skeleton className="h-[210px] rounded-card" />
       <View className="flex-row gap-2.5">
-        <Skeleton className="h-28 flex-1 rounded-[20px]" />
-        <Skeleton className="h-28 flex-1 rounded-[20px]" />
-        <Skeleton className="h-28 flex-1 rounded-[20px]" />
+        <Skeleton className="h-[122px] flex-1 rounded-card" />
+        <Skeleton className="h-[122px] flex-1 rounded-card" />
+        <Skeleton className="h-[122px] flex-1 rounded-card" />
       </View>
-      <Skeleton className="h-24 rounded-[20px]" />
+      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-40 rounded-card" />
     </View>
   );
 }
@@ -65,13 +67,7 @@ export function HomeScreen() {
     content = <HomeSkeleton />;
   } else if (shop.isError || !shop.data) {
     content = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load your shop"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => shop.refetch()}
-      />
+      <QueryErrorState what="your dashboard" onRetry={() => shop.refetch()} />
     );
   } else {
     content = <FoodHome shop={shop.data} />;
