@@ -172,67 +172,86 @@ function GroupCard({
         secondaryLabel="Cancel"
         onSecondary={() => setConfirmClear(false)}
       />
-      <View className="flex-row items-center gap-3">
-        <ShopLogo uri={group.vendor.logo} name={group.vendor.name} size={40} />
-        <View className="min-w-0 flex-1">
-          <Text
-            variant="heading"
-            numberOfLines={1}
-            className="text-base leading-[22px]"
-          >
-            {group.vendor.name}
-          </Text>
-          <Text variant="meta" numberOfLines={1}>
-            {`Prep ${group.vendor.prepMinutes} min · Arrives in about ${group.vendor.arriveMinutes} min`}
-          </Text>
-        </View>
-        <View className="items-end">
-          <TextLink
-            label="View menu"
-            onPress={() => nav.openRestaurant(group.vendor.id)}
-          />
-          <TextLink label="Remove" onPress={confirmRemoveGroup} />
-        </View>
-      </View>
-
       <Card className="gap-0 p-0">
-        {group.items.map((item, index) => (
+        <View className="flex-row items-center gap-3 border-b border-divider px-3.5 py-3">
+          <ShopLogo
+            uri={group.vendor.logo}
+            name={group.vendor.name}
+            size={40}
+          />
+          <View className="min-w-0 flex-1">
+            <Text
+              variant="heading"
+              numberOfLines={1}
+              className="text-base leading-[22px]"
+            >
+              {group.vendor.name}
+            </Text>
+            <Text variant="meta" numberOfLines={1} className="text-xs">
+              {`Prep ${group.vendor.prepMinutes} min · Arrives in about ${group.vendor.arriveMinutes} min`}
+            </Text>
+          </View>
+          <Pressable
+            onPress={confirmRemoveGroup}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${group.vendor.name} from the cart`}
+            hitSlop={8}
+            className="h-9 w-9 items-center justify-center"
+          >
+            <Ionicons
+              name="trash-outline"
+              size={20}
+              color={colors["muted-foreground"]}
+            />
+          </Pressable>
+        </View>
+
+        {group.items.map((item) => (
           <View
             key={item.id}
-            className={`flex-row gap-3 p-3.5 ${index < group.items.length - 1 ? "border-b border-divider" : ""}`}
+            className="flex-row gap-3 border-b border-divider p-3.5"
           >
-            <View className="items-start gap-1">
-              <FoodThumb uri={item.image} size={60} />
-              <TextLink
-                label="Remove"
-                onPress={() => removeItem.mutate(item.id)}
-              />
-            </View>
+            <FoodThumb uri={item.image} size={64} />
             <View className="min-w-0 flex-1 gap-1">
-              <Text
-                variant="heading"
-                numberOfLines={3}
-                className="text-[15px] leading-5"
-              >
-                {item.name}
-              </Text>
+              <View className="flex-row items-start justify-between gap-2">
+                <Text
+                  variant="heading"
+                  numberOfLines={2}
+                  className="min-w-0 flex-1 text-[15px] leading-5"
+                >
+                  {item.name}
+                </Text>
+                <Pressable
+                  onPress={() => removeItem.mutate(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.name}`}
+                  hitSlop={8}
+                >
+                  <Ionicons
+                    name="trash-outline"
+                    size={18}
+                    color={colors["muted-foreground"]}
+                  />
+                </Pressable>
+              </View>
               {item.variation ? (
-                <Text variant="meta" numberOfLines={3}>
+                <Text variant="meta" numberOfLines={2}>
                   {item.variation}
                 </Text>
               ) : null}
-              <View className="mt-1 flex-row items-center justify-between">
-                <View>
-                  <Text className="font-sans-extrabold text-base">
-                    {formatNaira(item.lineTotal)}
+              {item.note ? (
+                <View className="flex-row items-center gap-1">
+                  <Ionicons
+                    name="pencil-outline"
+                    size={12}
+                    color={colors["muted-foreground"]}
+                  />
+                  <Text variant="meta" numberOfLines={1} className="text-xs">
+                    {item.note}
                   </Text>
-                  {item.quantity > 1 ? (
-                    <Text
-                      variant="meta"
-                      className="text-xs"
-                    >{`${formatNaira(item.unitPrice)} each`}</Text>
-                  ) : null}
                 </View>
+              ) : null}
+              <View className="mt-1 flex-row items-center justify-between">
                 <QuantityStepper
                   value={item.quantity}
                   min={1}
@@ -240,11 +259,15 @@ function GroupCard({
                     update.mutate({ id: item.id, quantity })
                   }
                 />
+                <Text className="font-sans-extrabold text-base">
+                  {formatNaira(item.lineTotal)}
+                </Text>
               </View>
             </View>
           </View>
         ))}
-        <View className="flex-row items-center justify-between border-t border-divider px-3.5 py-1.5">
+
+        <View className="flex-row items-center justify-between border-b border-divider px-3.5 py-1">
           <TextLink
             icon="create-outline"
             label={note ? "Edit note" : "Add a note"}
@@ -259,117 +282,109 @@ function GroupCard({
             onPress={() => nav.openRestaurant(group.vendor.id)}
           />
         </View>
-        {note ? (
-          <Text variant="meta" className="px-3.5 pb-3">
-            {`Note: ${note}`}
-          </Text>
-        ) : null}
+
+        <View className="gap-2.5 p-3.5">
+          {group.coupon ? (
+            <>
+              <View className="h-12 flex-row items-center gap-2.5 rounded-field border-[1.5px] border-input bg-field px-3.5">
+                <Ionicons
+                  name="pricetag-outline"
+                  size={20}
+                  color={colors.hint}
+                />
+                <Text className="flex-1 font-sans-semibold text-[15px]">
+                  {group.coupon.code}
+                </Text>
+                <Pressable
+                  onPress={() => removeCoupon.mutate(group.vendor.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove coupon"
+                  hitSlop={8}
+                >
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={22}
+                    color={colors.success}
+                  />
+                </Pressable>
+              </View>
+              <View className="flex-row items-center gap-2.5 rounded-field border border-success-border bg-success-tint px-3.5 py-2.5">
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={22}
+                  color={colors["success-text"]}
+                />
+                <View className="min-w-0 flex-1">
+                  <Text className="font-sans-bold text-[14px] text-success-text">
+                    {group.coupon.message}
+                  </Text>
+                  <Text className="font-sans-medium text-[13px] text-success-text">
+                    {`You save ${formatNaira(group.discount)}.`}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <DemoFill
+                label={demoValid ? "Fill a valid code" : "Fill a wrong code"}
+                onFill={
+                  process.env.EXPO_PUBLIC_DEMO_MODE === "true"
+                    ? fillCoupon
+                    : undefined
+                }
+              />
+              <View className="flex-row items-start gap-2.5">
+                <View className="flex-1">
+                  <Input
+                    value={code}
+                    onChangeText={(t) => {
+                      setCode(t.toUpperCase());
+                      setCouponError(null);
+                    }}
+                    placeholder="Coupon code"
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    error={couponError ?? undefined}
+                    startAdornment={
+                      <Ionicons
+                        name="pricetag-outline"
+                        size={20}
+                        color={colors.hint}
+                      />
+                    }
+                  />
+                </View>
+                <Button
+                  size="sm"
+                  className="mt-1"
+                  loading={apply.isPending}
+                  onPress={submitCoupon}
+                >
+                  Apply
+                </Button>
+              </View>
+            </>
+          )}
+        </View>
       </Card>
 
-      <View className="gap-2">
-        <Text className="font-sans-semibold text-sm">Coupon code</Text>
-        {group.coupon ? (
-          <>
-            <View className="min-h-12 flex-row items-center gap-2.5 rounded-field border border-success-border bg-success-tint px-3.5">
-              <Ionicons
-                name="checkmark"
-                size={18}
-                color={colors["success-text"]}
-              />
-              <Text className="flex-1 font-sans-bold text-[15px] text-success-text">{`${group.coupon.code} applied`}</Text>
-              <TextLink
-                label="Remove"
-                onPress={() => removeCoupon.mutate(group.vendor.id)}
-              />
-            </View>
-            <Text
-              variant="caption"
-              tone="success"
-              className="font-sans-semibold text-[13px]"
-            >
-              {group.coupon.message}
-            </Text>
-          </>
-        ) : (
-          <>
-            <DemoFill
-              label={demoValid ? "Fill a valid code" : "Fill a wrong code"}
-              onFill={
-                process.env.EXPO_PUBLIC_DEMO_MODE === "true"
-                  ? fillCoupon
-                  : undefined
-              }
-            />
-            <View className="flex-row items-start gap-2.5">
-              <View className="flex-1">
-                <Input
-                  value={code}
-                  onChangeText={(t) => {
-                    setCode(t.toUpperCase());
-                    setCouponError(null);
-                  }}
-                  placeholder="Enter code"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  error={couponError ?? undefined}
-                  startAdornment={
-                    <Ionicons
-                      name="pricetag-outline"
-                      size={20}
-                      color={colors.hint}
-                    />
-                  }
-                />
-              </View>
-              <Button
-                size="sm"
-                className="mt-1"
-                loading={apply.isPending}
-                onPress={submitCoupon}
-              >
-                Apply
-              </Button>
-            </View>
-            {!couponError ? (
-              <Text variant="meta" className="text-[13px]">
-                Have a code from the vendor or Stufood? One code per order.
-              </Text>
-            ) : null}
-          </>
-        )}
-      </View>
-
-      <Card className="gap-3">
+      <View className="gap-2.5 px-1">
         <SummaryRow label="Subtotal" value={formatNaira(group.subtotal)} />
-        <SummaryRow
-          label="Delivery fee (estimate)"
-          value={formatNaira(group.deliveryFee)}
-        />
+        <SummaryRow label="Delivery" value={formatNaira(group.deliveryFee)} />
         {group.coupon ? (
           <SummaryRow
             tone="success"
-            label={`Discount (${group.coupon.code})`}
+            label="Discount"
             value={`-${formatNaira(group.discount)}`}
           />
         ) : null}
-        <View className="-mx-4 -mb-4 flex-row items-center justify-between rounded-b-card bg-tint px-4 py-3.5">
-          <Text variant="heading" className="text-lg">
-            Total
-          </Text>
-          <Text className="font-sans-extrabold text-[22px]">
+        <View className="mt-1 flex-row items-center justify-between border-t border-divider pt-3.5">
+          <Text className="font-sans-extrabold text-xl">Total</Text>
+          <Text className="font-sans-extrabold text-xl">
             {formatNaira(group.total)}
           </Text>
         </View>
-      </Card>
-      <View className="flex-row items-start gap-2 px-1">
-        <Ionicons
-          name="information-circle-outline"
-          size={16}
-          color={colors["muted-foreground"]}
-        />
-        <Text variant="meta" className="flex-1 text-[13px]">
-          The delivery fee is confirmed at checkout, based on your address.
-        </Text>
       </View>
       {showCheckout ? (
         <Button
@@ -484,21 +499,9 @@ export function CartScreen() {
       </ScrollView>
       {single ? (
         <ActionBar>
-          <View className="flex-row items-center gap-4">
-            <View>
-              <Text variant="meta" className="text-xs">
-                Total
-              </Text>
-              <Text className="font-sans-extrabold text-xl">
-                {formatNaira(single.total)}
-              </Text>
-            </View>
-            <View className="flex-1">
-              <Button onPress={() => nav.openCheckout(single.vendor.id)}>
-                Checkout
-              </Button>
-            </View>
-          </View>
+          <Button onPress={() => nav.openCheckout(single.vendor.id)}>
+            {`Checkout · ${formatNaira(single.total)}`}
+          </Button>
         </ActionBar>
       ) : null}
     </View>
