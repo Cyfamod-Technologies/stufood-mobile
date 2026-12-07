@@ -21,7 +21,7 @@ const goBackOrLogin = () => {
 
 // Vendor auth scaffold: 24px side padding (the boards use 24, the shared
 // AuthScreen uses 20), keyboard avoidance, optional back button and a pinned
-// footer. The peach blobs come from the root layout's Backdrop.
+// footer.
 export function AuthPage({ children, back, onBack, footer }: AuthPageProps) {
   return (
     <View className="flex-1">

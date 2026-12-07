@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { Button } from "~/components/ui/button";
+import { HeroBadge } from "~/components/ui/hero-badge";
 import { enableBiometricUnlock } from "~/features/auth/biometrics";
-import { StatusHero } from "~/features/auth/components/status-hero";
 import { StatusLayout } from "~/features/auth/components/status-layout";
 import { setBiometricPrompted } from "~/lib/secure-storage";
 import { notifyInfo } from "~/lib/utils/toast";
@@ -45,18 +45,9 @@ export function EnableFingerprintScreen() {
 
   return (
     <StatusLayout
-      hero={
-        <StatusHero
-          icon="finger-print"
-          size={168}
-          core={88}
-          iconSize={50}
-          halo={124}
-          squircle
-        />
-      }
-      title="Log in faster with your fingerprint"
-      body="Unlock Stufood Vendor with your fingerprint instead of typing your password. You can turn this off any time in settings."
+      hero={<HeroBadge icon="finger-print" size={132} />}
+      title="Log in faster next time"
+      body="Use your fingerprint or Face ID instead of your password. You can turn this off any time in settings."
       footer={
         <>
           <Button onPress={enable} loading={busy}>

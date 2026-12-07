@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Button } from "~/components/ui/button";
-import { StatusHero } from "~/features/auth/components/status-hero";
+import { HeroBadge } from "~/components/ui/hero-badge";
 import { StatusLayout } from "~/features/auth/components/status-layout";
 
 // Shown when an authenticated request is answered with 401 (the session token
@@ -8,18 +8,13 @@ import { StatusLayout } from "~/features/auth/components/status-layout";
 export function SessionExpiredScreen() {
   return (
     <StatusLayout
-      hero={
-        <StatusHero
-          icon="lock-closed-outline"
-          size={148}
-          core={100}
-          iconSize={46}
-        />
-      }
+      hero={<HeroBadge icon="lock-closed-outline" size={140} />}
       title="Session expired"
-      body="For your security we logged you out after a while. Log in again to carry on managing your shop."
+      body="For your safety you were logged out. Sign in again to continue."
       footer={
-        <Button onPress={() => router.replace("/(auth)/login")}>Log in</Button>
+        <Button onPress={() => router.replace("/(auth)/login")}>
+          Sign in again
+        </Button>
       }
     />
   );
