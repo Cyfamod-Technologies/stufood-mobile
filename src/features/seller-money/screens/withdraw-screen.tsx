@@ -1,10 +1,12 @@
 import { useMemo } from "react";
 import { useRouter } from "expo-router";
+import { View } from "react-native";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { EmptyState } from "~/components/ui/empty-state";
+import { QueryErrorState } from "~/components/query-error-state";
+import { Chip } from "~/components/ui/chip";
 import { ListRow } from "~/components/ui/list-row";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -20,6 +22,8 @@ import {
   parseTypedAmount,
   tidyMoney,
 } from "../utils";
+
+const QUICK_AMOUNTS = [5000, 10000, 20000];
 
 function payoutSummary(
   bankName: string | null,
@@ -50,10 +54,11 @@ export function WithdrawScreen() {
     [min, balance, balanceText],
   );
 
-  const { control, handleSubmit, reset } = useForm<WithdrawFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { amount: "", message: "" },
-  });
+  const { control, handleSubmit, reset, setValue } =
+    useForm<WithdrawFormValues>({
+      resolver: zodResolver(schema),
+      defaultValues: { amount: "", message: "" },
+    });
 
   const fill =
     process.env.EXPO_PUBLIC_DEMO_MODE === "true"
@@ -81,14 +86,8 @@ export function WithdrawScreen() {
 
   if (shop.isError) {
     return (
-      <FormScreen title="Withdraw money">
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your balance"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => shop.refetch()}
-        />
+      <FormScreen title="Withdraw">
+        <QueryErrorState what="your balance" onRetry={() => shop.refetch()} />
       </FormScreen>
     );
   }
@@ -101,7 +100,7 @@ export function WithdrawScreen() {
 
   return (
     <FormScreen
-      title="Withdraw money"
+      title="Withdraw"
       demoFill={fill}
       footer={
         <Button
@@ -109,7 +108,7 @@ export function WithdrawScreen() {
           loading={withdraw.isPending}
           disabled={shop.isPending}
         >
-          Send request
+          Confirm withdrawal
         </Button>
       }
     >
@@ -135,6 +134,26 @@ export function WithdrawScreen() {
         placeholder="Enter amount"
         hint={hint}
       />
+
+      <View className="flex-row flex-wrap gap-2">
+        {QUICK_AMOUNTS.map((amount) => (
+          <Chip
+            key={amount}
+            label={formatLike(balanceText, amount)}
+            onPress={() =>
+              setValue("amount", String(amount), { shouldValidate: true })
+            }
+          />
+        ))}
+        {!Number.isNaN(balance) && balance > 0 ? (
+          <Chip
+            label="All"
+            onPress={() =>
+              setValue("amount", String(balance), { shouldValidate: true })
+            }
+          />
+        ) : null}
+      </View>
 
       <FormField
         control={control}
