@@ -64,8 +64,8 @@ const TABS: TabConfig[] = [
   {
     name: "deliveries",
     title: "Deliveries",
-    icon: "bicycle-outline",
-    iconFocused: "bicycle",
+    icon: "cube-outline",
+    iconFocused: "cube",
     roles: ["rider"],
   },
   {
@@ -142,7 +142,9 @@ export default function TabLayout() {
             tabBarLabel: ({ focused }) => (
               <TabBarLabel focused={focused} title={title} />
             ),
-            ...(name === "cart"
+            // `href: null` and a custom `tabBarButton` cannot be combined, so
+            // the raised Cart button is only set while the tab is visible.
+            ...(name === "cart" && roles.includes(role)
               ? { tabBarButton: () => <CartTabButton /> }
               : {}),
           }}

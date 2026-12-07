@@ -239,7 +239,6 @@ export function MenuScreen() {
               />
             )}
             contentContainerStyle={{
-              gap: 12,
               paddingHorizontal: 20,
               paddingBottom: LIST_BOTTOM_PADDING,
             }}

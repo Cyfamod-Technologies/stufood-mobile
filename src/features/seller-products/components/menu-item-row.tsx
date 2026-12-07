@@ -2,7 +2,6 @@ import { memo, useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "~/lib/colors";
-import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import type { SellerProduct } from "../types";
@@ -42,7 +41,7 @@ function MenuItemRowBase({
       : "Available";
 
   return (
-    <Card className="flex-row items-center gap-3 p-3">
+    <View className="flex-row items-center gap-3 border-b border-divider py-3">
       <View className="h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[14px] border border-tint-border bg-tint">
         {showImage ? (
           <Image
@@ -116,7 +115,7 @@ function MenuItemRowBase({
       >
         <Ionicons name="trash-outline" size={20} color={colors.subtle} />
       </Pressable>
-    </Card>
+    </View>
   );
 }
 

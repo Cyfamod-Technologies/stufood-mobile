@@ -55,14 +55,15 @@ export const BANKS = [
   { code: "50515", name: "Moniepoint" },
 ];
 
+// `image` is a key of the bundled demo photos (see ./images).
 export const FOOD_CATEGORIES = [
-  { id: 1, name: "Rice and stews" },
-  { id: 2, name: "Snacks" },
-  { id: 3, name: "Drinks" },
-  { id: 4, name: "Bakery" },
-  { id: 5, name: "Fast food" },
-  { id: 6, name: "Healthy" },
-];
+  { id: 1, name: "Rice", image: "dishes/jollof-rice" },
+  { id: 2, name: "Snacks", image: "dishes/meat-pie" },
+  { id: 3, name: "Drinks", image: "dishes/zobo" },
+  { id: 4, name: "Bakery", image: "dishes/cake-slice" },
+  { id: 5, name: "Fast food", image: "dishes/burger" },
+  { id: 6, name: "Healthy", image: "dishes/salad-bowl" },
+] as const;
 
 export const COUPONS = [
   { code: "WELCOME10", percent: 10, cap: 500 },

@@ -9,6 +9,8 @@ export type DishStatus = "available" | "sold_out" | "scheduled";
 export interface FoodCategory {
   id: number;
   name: string;
+  /** Optional (extension, TODO(backend)): round photo shown on the Home tile. */
+  image?: string | null;
 }
 
 export interface VendorSummary {

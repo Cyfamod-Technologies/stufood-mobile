@@ -48,7 +48,7 @@ export function HistoryList<T>({
   const refreshing = query.isRefetching && !query.isFetchingNextPage;
 
   const body = query.isPending ? (
-    <View className="overflow-hidden rounded-card border border-card-border bg-card">
+    <View>
       {[0, 1, 2].map((i) => (
         <View
           key={i}

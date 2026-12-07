@@ -273,10 +273,7 @@ export function AddFoodScreen() {
 
       {step === 1 ? (
         <>
-          <PhotoPicker uploads={uploads} />
-          <Text variant="caption">
-            Add up to 5 photos. The first is the cover.
-          </Text>
+          <PhotoPicker uploads={uploads} label="" size="xl" />
         </>
       ) : null}
 
