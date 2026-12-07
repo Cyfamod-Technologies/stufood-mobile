@@ -1,9 +1,9 @@
 import { Image, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 import type { Tracking } from "../types";
 
-// Map card above the steps. The bundled illustration (demo) stands in for a real
+// Full-width map above the steps. The bundled illustration (demo) stands in for a real
 // map: the kitchen pin and the home pin are drawn on the picture itself and the
 // rider is a dot placed by its fractional position, which the tracking poll
 // moves along the route.
@@ -19,8 +19,8 @@ export function TrackMap({ tracking }: { tracking: Tracking }) {
           ? "Map showing your rider on the way"
           : "Map of the delivery route"
       }
-      style={[SHADOWS.field, { aspectRatio: 900 / 576 }]}
-      className="w-full overflow-hidden rounded-card border border-border bg-tint-deep"
+      style={{ aspectRatio: 900 / 650 }}
+      className="w-full overflow-hidden bg-tint-deep"
     >
       <Image
         source={{ uri: tracking.mapImage }}

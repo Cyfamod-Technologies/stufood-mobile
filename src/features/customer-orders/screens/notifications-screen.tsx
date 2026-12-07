@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
 import { BackButton } from "~/components/ui/back-button";
-import { Card } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -30,6 +29,25 @@ const ICONS: Record<
   info: "notifications-outline",
 };
 
+// Tile colours: green for good news, red for a no, amber for a timeout and the
+// brand tint for the rest. Icon and title always say the same thing.
+const TONES: Record<
+  AppNotification["kind"],
+  {
+    tile: string;
+    icon: "brand-text" | "success-text" | "destructive-text" | "warning-text";
+  }
+> = {
+  on_the_way: { tile: "bg-tint", icon: "brand-text" },
+  confirmed: { tile: "bg-success-tint", icon: "success-text" },
+  delivered: { tile: "bg-success-tint", icon: "success-text" },
+  cancelled: { tile: "bg-destructive-tint", icon: "destructive-text" },
+  message: { tile: "bg-tint", icon: "brand-text" },
+  assigned: { tile: "bg-tint", icon: "brand-text" },
+  approved: { tile: "bg-success-tint", icon: "success-text" },
+  info: { tile: "bg-tint", icon: "brand-text" },
+};
+
 export function NotificationRows({
   items,
   onOpen,
@@ -39,49 +57,52 @@ export function NotificationRows({
 }) {
   const colors = useThemeColors();
   return (
-    <Card className="overflow-hidden p-0">
-      {items.map((item, index) => (
-        <Pressable
-          key={item.id}
-          disabled={!onOpen}
-          onPress={() => onOpen?.(item)}
-          accessibilityRole={onOpen ? "button" : undefined}
-          className={cn(
-            "flex-row items-start gap-3 px-3.5 py-3",
-            index < items.length - 1 && "border-b border-divider",
-          )}
-        >
-          <View
-            className={cn(
-              "mt-4 h-2 w-2 rounded-full",
-              item.unread ? "bg-primary" : "bg-transparent",
+    <View>
+      {items.map((item) => {
+        const tone = TONES[item.kind];
+        return (
+          <Pressable
+            key={item.id}
+            disabled={!onOpen}
+            onPress={() => onOpen?.(item)}
+            accessibilityRole={onOpen ? "button" : undefined}
+            accessibilityLabel={`${item.unread ? "Unread. " : ""}${item.title}. ${item.body}`}
+            className="flex-row items-start gap-3 border-b border-divider py-3"
+          >
+            {item.vendorLogo ? (
+              <ShopLogo uri={item.vendorLogo} name={item.title} size={40} />
+            ) : (
+              <View
+                className={cn(
+                  "h-10 w-10 items-center justify-center rounded-tile",
+                  tone.tile,
+                )}
+              >
+                <Ionicons
+                  name={ICONS[item.kind]}
+                  size={22}
+                  color={colors[tone.icon]}
+                />
+              </View>
             )}
-          />
-          {item.vendorLogo ? (
-            <ShopLogo uri={item.vendorLogo} name={item.title} size={40} />
-          ) : (
-            <View className="h-10 w-10 items-center justify-center rounded-tile bg-tint">
-              <Ionicons
-                name={ICONS[item.kind]}
-                size={20}
-                color={colors["brand-text"]}
-              />
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="font-sans-bold text-[15px] leading-5">
+                {item.title}
+              </Text>
+              <Text variant="meta" numberOfLines={3} className="leading-[18px]">
+                {item.body}
+              </Text>
+              <Text variant="caption" className="mt-0.5">
+                {item.ago === "now" ? "Just now" : `${item.ago} ago`}
+              </Text>
             </View>
-          )}
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="font-sans-extrabold text-[15px] leading-5">
-              {item.title}
-            </Text>
-            <Text variant="meta" numberOfLines={3}>
-              {item.body}
-            </Text>
-          </View>
-          <Text variant="caption" className="text-xs">
-            {item.ago}
-          </Text>
-        </Pressable>
-      ))}
-    </Card>
+            {item.unread ? (
+              <View className="mt-1.5 h-2 w-2 rounded-full bg-primary" />
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -124,12 +145,18 @@ export function NotificationsScreen() {
         <View className="w-11" />
       </View>
       {query.isLoading ? (
-        <Skeleton className="h-48 rounded-card" />
+        <View className="gap-3">
+          <Skeleton className="h-16 rounded-card" />
+          <Skeleton className="h-16 rounded-card" />
+          <Skeleton className="h-16 rounded-card" />
+        </View>
       ) : query.isError ? (
         <EmptyState
+          kind="error"
           icon="cloud-offline-outline"
           title="Couldn't load notifications"
-          actionLabel="Try again"
+          message="Check your connection and try again."
+          actionLabel="Retry"
           onAction={() => void query.refetch()}
         />
       ) : items.length === 0 ? (

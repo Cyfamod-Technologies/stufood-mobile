@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DemoFill } from "~/components/demo-fill";
 import { ShopLogo } from "~/components/shop-logo";
 import { BackButton } from "~/components/ui/back-button";
+import { ChatBubble } from "~/components/ui/chat-bubble";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -94,53 +95,27 @@ export function ChatScreen() {
           </>
         ) : chat.isError || !thread ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load the chat"
-            actionLabel="Try again"
+            message="Check your connection and try again."
+            actionLabel="Retry"
             onAction={() => void chat.refetch()}
           />
         ) : thread.messages.length === 0 ? (
           <EmptyState
             icon="chatbubble-ellipses-outline"
-            title="Say hello"
-            message={`Ask ${thread.vendor.name} anything about order #${thread.orderCode}.`}
+            title="No messages yet"
+            message="Say hi if you need to change anything about your order."
           />
         ) : (
           thread.messages.map((message) => (
-            <View
+            <ChatBubble
               key={message.id}
-              className={cn(
-                "max-w-[82%] gap-1",
-                message.mine ? "items-end self-end" : "items-start self-start",
-              )}
-            >
-              <View
-                className={cn(
-                  "rounded-[18px] px-3.5 py-2.5",
-                  message.mine
-                    ? "rounded-br-md border border-tint-border bg-tint"
-                    : "rounded-bl-md border border-border bg-card",
-                )}
-              >
-                <Text className="font-sans-medium text-[15px] leading-[21px]">
-                  {message.text}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                {!message.mine && thread ? (
-                  <ShopLogo
-                    uri={thread.vendor.logo}
-                    name={thread.vendor.name}
-                    size={24}
-                  />
-                ) : null}
-                <Text variant="caption" className="text-[11px]">
-                  {message.mine
-                    ? formatClock(message.createdAt)
-                    : `${thread?.vendor.name} · ${formatClock(message.createdAt)}`}
-                </Text>
-              </View>
-            </View>
+              mine={message.mine}
+              text={message.text}
+              time={formatClock(message.createdAt)}
+            />
           ))
         )}
       </ScrollView>
