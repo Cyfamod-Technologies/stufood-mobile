@@ -10,7 +10,7 @@ interface ToggleProps {
 }
 
 // Orange on-state switch used for Published, Cash on delivery, etc. Drawn to
-// the board spec: 48x28 pill track (off `control`, on `primary`) with a 22px
+// the board spec: 52x32 pill track (off `control`, on `primary`) with a 26px
 // white thumb inset 3px; the touch area is padded to 44px.
 export function Toggle({ value, onValueChange, disabled, label }: ToggleProps) {
   return (
@@ -25,12 +25,12 @@ export function Toggle({ value, onValueChange, disabled, label }: ToggleProps) {
     >
       <View
         className={cn(
-          "h-7 w-12 justify-center rounded-pill px-[3px]",
+          "h-8 w-[52px] justify-center rounded-pill px-[3px]",
           value ? "items-end bg-primary" : "items-start bg-control",
         )}
       >
         <View
-          className="h-[22px] w-[22px] rounded-full bg-white"
+          className="h-[26px] w-[26px] rounded-full bg-white"
           style={SHADOWS.thumb}
         />
       </View>

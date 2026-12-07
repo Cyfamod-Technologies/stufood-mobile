@@ -21,7 +21,8 @@ interface OptionCardProps {
 }
 
 // Selectable card from the onboarding boards (school, food types, vehicle):
-// white with a hairline border; selected = 1.5px brand border and tint fill.
+// card surface with a hairline border; selected = 1.5px brand border and tint
+// fill.
 export function OptionCard({
   title,
   subtitle,
@@ -38,12 +39,10 @@ export function OptionCard({
       onPress={onPress}
       accessibilityRole={control === "check" ? "checkbox" : "radio"}
       accessibilityState={{ selected, checked: selected }}
-      style={SHADOWS.field}
+      style={SHADOWS.card}
       className={cn(
-        "min-h-16 flex-row items-center gap-3.5 rounded-card border px-4 py-3 active:opacity-90",
-        selected
-          ? "border-[1.5px] border-primary bg-tint"
-          : "border-border bg-card",
+        "min-h-16 flex-row items-center gap-3.5 rounded-card border-[1.5px] px-4 py-3 active:opacity-90",
+        selected ? "border-primary bg-tint" : "border-card-border bg-card",
       )}
     >
       {leading ??
@@ -80,19 +79,17 @@ export function OptionCard({
       {control === "radio" ? (
         <View
           className={cn(
-            "h-6 w-6 items-center justify-center rounded-full border-[1.5px]",
-            selected ? "border-primary" : "border-control",
+            "h-6 w-6 rounded-full bg-field",
+            selected
+              ? "border-[7px] border-primary"
+              : "border-[1.5px] border-border-strong",
           )}
-        >
-          {selected ? (
-            <View className="h-3 w-3 rounded-full bg-primary" />
-          ) : null}
-        </View>
+        />
       ) : control === "check" ? (
         <View
           className={cn(
-            "h-6 w-6 items-center justify-center rounded-full",
-            selected ? "bg-primary" : "border-[1.5px] border-control",
+            "h-6 w-6 items-center justify-center rounded-checkbox",
+            selected ? "bg-primary" : "border-[1.5px] border-border-strong",
           )}
         >
           {selected ? (

@@ -1,6 +1,5 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { SHADOWS } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { Text } from "~/components/ui/text";
 
@@ -13,8 +12,10 @@ interface OtpInputProps {
   onComplete?: (value: string) => void;
 }
 
-// One hidden TextInput drives N display boxes, so paste, autofill
-// (`one-time-code`) and the number pad all work as a single field.
+// One hidden TextInput drives N display boxes (56px tall, 14px radius, 22px
+// bold digit), so paste, autofill (`one-time-code`) and the number pad all work
+// as a single field. Active box = brand border + 4px tint-deep ring; filled
+// boxes use the strong border; an error turns every box destructive.
 export function OtpInput({
   value,
   onChange,
@@ -39,16 +40,23 @@ export function OtpInput({
           return (
             <View
               key={i}
-              style={SHADOWS.field}
               className={cn(
-                "h-14 flex-1 items-center justify-center rounded-field border bg-field",
+                "h-14 flex-1 items-center justify-center rounded-field border-[1.5px]",
                 error
-                  ? "border-destructive"
+                  ? "border-destructive bg-destructive-tint"
                   : active
-                    ? "border-primary"
-                    : "border-border",
+                    ? "border-primary bg-field"
+                    : value[i]
+                      ? "border-border-strong bg-field"
+                      : "border-border bg-field",
               )}
             >
+              {active && !error ? (
+                <View
+                  pointerEvents="none"
+                  className="absolute -inset-1 rounded-[18px] border-4 border-tint-deep"
+                />
+              ) : null}
               <Text variant="title">{value[i] ?? ""}</Text>
             </View>
           );

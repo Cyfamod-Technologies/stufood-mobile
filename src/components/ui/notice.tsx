@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
@@ -46,16 +46,22 @@ interface NoticeProps {
   tone?: NoticeTone;
   title?: string;
   children?: ReactNode;
+  /** Trailing text action ("Retry", "Restart"). */
+  actionLabel?: string;
+  onAction?: () => void;
   className?: string;
 }
 
-// Inline banner for form-level feedback (wrong password, account under review,
-// "we sent you a code", session expired…): 16px radius, 1.5px tinted border,
-// 12/14px padding, 14/20 semibold text.
+// Inline banner for form-level and screen-level feedback (wrong password,
+// "closed right now", payment failed, offline, update ready…): 14px radius,
+// 1px tinted border, 12/14px padding, 14/18 bold title over 13/18 text, and an
+// optional trailing action.
 export function Notice({
   tone = "info",
   title,
   children,
+  actionLabel,
+  onAction,
   className,
 }: NoticeProps) {
   const colors = useThemeColors();
@@ -65,27 +71,44 @@ export function Notice({
     <View
       accessibilityRole="alert"
       className={cn(
-        "flex-row gap-3 rounded-2xl border-[1.5px] px-3.5 py-3",
+        "flex-row items-start gap-3 rounded-field border px-3.5 py-3",
         t.box,
         className,
       )}
     >
-      <Ionicons name={t.icon} size={20} color={colors[t.color]} />
+      <Ionicons name={t.icon} size={22} color={colors[t.color]} />
       <View className="flex-1 gap-0.5">
         {title ? (
-          <Text variant="label" className={t.text}>
+          <Text variant="label" className={cn("font-sans-bold", t.text)}>
             {title}
           </Text>
         ) : null}
         {children ? (
           <Text
             variant="caption"
-            className={cn("font-sans-semibold text-sm leading-5", t.text)}
+            className={cn(
+              title
+                ? "font-sans-medium text-meta"
+                : "font-sans-semibold text-label",
+              t.text,
+            )}
           >
             {children}
           </Text>
         ) : null}
       </View>
+      {actionLabel ? (
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="button"
+          hitSlop={10}
+          className="min-h-[22px] justify-center"
+        >
+          <Text className={cn("font-sans-bold text-meta", t.text)}>
+            {actionLabel}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

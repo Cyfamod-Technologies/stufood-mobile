@@ -11,8 +11,8 @@ interface StarRatingProps {
   gap?: number;
 }
 
-// Five stars: the active ones are filled brand orange, the rest are outlined
-// (never a grey fill). With `onChange` each star is a 44px touch target.
+// Five stars: the active ones are filled amber (`star`), the rest are outlined
+// in the strong border colour (never a grey fill). With `onChange` each star is a 44px touch target.
 export function StarRating({
   value,
   onChange,
@@ -34,7 +34,7 @@ export function StarRating({
           <Ionicons
             name={active ? "star" : "star-outline"}
             size={size}
-            color={active ? colors.primary : colors.subtle}
+            color={active ? colors.star : colors["border-strong"]}
           />
         );
         return onChange ? (

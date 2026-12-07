@@ -13,7 +13,8 @@ interface QuantityStepperProps {
 }
 
 // Round − / + buttons around the count (Cart, Dish): the minus is a white
-// outlined circle, the plus a brand tint circle. 44px touch targets.
+// outlined circle (1.5px strong border), the plus a solid orange circle with a
+// white sign. 36px circles inside 44px touch targets.
 export function QuantityStepper({
   value,
   onChange,
@@ -33,7 +34,7 @@ export function QuantityStepper({
         className="h-11 w-11 items-center justify-center"
       >
         <View
-          className="h-9 w-9 items-center justify-center rounded-full border border-border-strong bg-field"
+          className="h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-field"
           style={{ opacity: disabled || value <= min ? 0.45 : 1 }}
         >
           <Ionicons name="remove" size={18} color={colors.foreground} />
@@ -41,7 +42,7 @@ export function QuantityStepper({
       </Pressable>
       <Text
         accessibilityLabel={`Quantity ${value}`}
-        className="min-w-6 text-center font-sans-bold text-base"
+        className="min-w-6 text-center font-sans-bold text-heading"
       >
         {value}
       </Text>
@@ -53,10 +54,10 @@ export function QuantityStepper({
         className="h-11 w-11 items-center justify-center"
       >
         <View
-          className="h-9 w-9 items-center justify-center rounded-full border border-tint-border bg-tint"
+          className="h-9 w-9 items-center justify-center rounded-full bg-primary"
           style={{ opacity: disabled || value >= max ? 0.45 : 1 }}
         >
-          <Ionicons name="add" size={18} color={colors["brand-text"]} />
+          <Ionicons name="add" size={18} color={colors["primary-foreground"]} />
         </View>
       </Pressable>
     </View>

@@ -3,21 +3,25 @@ import { Pressable, Text, ActivityIndicator, View } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "~/lib/utils/helpers";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { MOTION } from "~/lib/design-tokens";
 
 // Pill buttons. The default (primary) button is 56px tall with white 19px bold
-// text and an orange glow; outline is white with the field shadow (17px bold);
-// soft is the brand tint; sm is 44px (15px bold) and keeps the touch target.
+// text and an orange glow; outline is white with a 1.5px strong border (17px
+// bold); soft is the brand tint; sm is 44px (15px bold) and keeps the touch
+// target. `dark` is the inverse pill (ink on light, cream on dark). Disabled
+// buttons use the neutral track fill with muted text, not a faded colour.
 const buttonVariants = cva(
-  "flex-row items-center justify-center gap-2 rounded-pill active:opacity-90",
+  "flex-row items-center justify-center gap-2 rounded-pill",
   {
     variants: {
       variant: {
-        default: "bg-primary",
-        outline: "border border-border bg-field",
-        ghost: "bg-transparent",
-        destructive: "bg-destructive",
-        secondary: "bg-secondary",
-        soft: "border border-tint-border bg-tint",
+        default: "bg-primary active:bg-primary-pressed",
+        outline: "border-[1.5px] border-border-strong bg-field active:bg-muted",
+        ghost: "bg-transparent active:bg-tint",
+        destructive: "bg-destructive-solid active:opacity-90",
+        secondary: "bg-secondary active:bg-muted",
+        soft: "bg-tint active:bg-tint-deep",
+        dark: "bg-inverse active:opacity-90",
       },
       size: {
         default: "min-h-button px-6",
@@ -42,11 +46,12 @@ const buttonTextVariants = cva("font-sans-bold", {
       destructive: "text-destructive-foreground",
       secondary: "text-secondary-foreground",
       soft: "text-brand-text",
+      dark: "text-inverse-foreground",
     },
     size: {
-      default: "text-[19px]",
-      sm: "text-[15px]",
-      lg: "text-[19px]",
+      default: "text-button",
+      sm: "text-[15px] leading-5",
+      lg: "text-button",
       icon: "text-base",
     },
   },
@@ -57,6 +62,7 @@ const buttonTextVariants = cva("font-sans-bold", {
     { variant: "secondary", size: ["default", "lg"], className: "text-[17px]" },
     { variant: "ghost", size: ["default", "lg"], className: "text-[17px]" },
     { variant: "soft", size: ["default", "lg"], className: "text-[17px]" },
+    { variant: "dark", size: ["default", "lg"], className: "text-[17px]" },
   ],
   defaultVariants: {
     variant: "default",
@@ -85,6 +91,7 @@ const VARIANT_COLOR_KEY = {
   destructive: "destructive-foreground",
   secondary: "secondary-foreground",
   soft: "brand-text",
+  dark: "inverse-foreground",
 } as const satisfies Record<
   NonNullable<ButtonVariantProps["variant"]>,
   keyof ReturnType<typeof useThemeColors>
@@ -104,8 +111,11 @@ export function Button({
   const colors = useThemeColors();
   const spinnerColor = colors[VARIANT_COLOR_KEY[variant ?? "default"]];
   const inactive = disabled || loading;
-  const glows = (variant ?? "default") === "default" && size !== "icon";
-  const lifts = variant === "outline";
+  // `disabled` swaps to the neutral track fill; `loading` keeps the variant's
+  // own colours so the spinner reads on them.
+  const dimmed = Boolean(disabled) && !loading;
+  const glows =
+    (variant ?? "default") === "default" && size !== "icon" && !dimmed;
 
   return (
     <Pressable
@@ -114,17 +124,16 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [
-        glows && !inactive
-          ? SHADOWS.button
-          : lifts && !inactive
-            ? SHADOWS.field
-            : undefined,
-        // A small press-down so taps feel physical.
-        pressed && !inactive ? { transform: [{ scale: 0.97 }] } : undefined,
+        glows && !pressed ? SHADOWS.button : undefined,
+        // A small press-down so taps feel physical (the glow dims with it).
+        pressed && !inactive
+          ? { transform: [{ scale: MOTION.pressScale }] }
+          : undefined,
       ]}
       className={cn(
         buttonVariants({ variant, size }),
-        inactive && "opacity-50",
+        dimmed && "border-0 bg-secondary active:bg-secondary",
+        loading && "opacity-90",
         className,
       )}
     >
@@ -137,6 +146,7 @@ export function Button({
             <Text
               className={cn(
                 buttonTextVariants({ variant, size }),
+                dimmed && "text-muted-foreground",
                 textClassName,
               )}
             >

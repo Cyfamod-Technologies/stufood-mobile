@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, Pressable, LayoutAnimation } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { cn } from "~/lib/utils/helpers";
-import { colors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
 // ─── AccordionItem (self-contained) ──────────────────────────────────────────
 
@@ -14,12 +14,16 @@ interface AccordionItemProps {
   className?: string;
 }
 
+// A 52px row with a `divider` hairline: the chevron points down while open
+// (foreground) and right while closed (`subtle`). Put items inside a
+// <Card className="px-4 py-1"> (the Accordion wrapper does not draw a surface).
 export function AccordionItem({
   trigger,
   children,
   defaultOpen = false,
   className,
 }: AccordionItemProps) {
+  const colors = useThemeColors();
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const toggle = () => {
@@ -28,20 +32,22 @@ export function AccordionItem({
   };
 
   return (
-    <View className={cn("border-b border-border last:border-b-0", className)}>
+    <View className={cn("border-b border-divider last:border-b-0", className)}>
       <Pressable
         onPress={toggle}
-        className="flex-row items-center justify-between p-2 active:opacity-70"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        className="min-h-[52px] flex-row items-center justify-between gap-3 py-2 active:opacity-70"
       >
         <View className="flex-1">{trigger}</View>
         <Ionicons
-          name={isOpen ? "chevron-up" : "chevron-down"}
-          size={16}
-          color={colors["muted-foreground"]}
+          name={isOpen ? "chevron-down" : "chevron-forward"}
+          size={20}
+          color={isOpen ? colors.foreground : colors.subtle}
         />
       </Pressable>
 
-      {isOpen && <View className="px-4 pb-4">{children}</View>}
+      {isOpen && <View className="pb-4">{children}</View>}
     </View>
   );
 }

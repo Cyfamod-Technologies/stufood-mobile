@@ -9,6 +9,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  FadeIn,
+  FadeOut,
   Keyframe,
   LinearTransition,
   runOnJS,
@@ -27,12 +29,13 @@ import {
   type ToastVariant,
 } from "~/lib/stores/toast-store";
 import { cn } from "~/lib/utils/helpers";
+import { MOTION } from "~/lib/design-tokens";
 import { Text } from "~/components/ui/text";
 
 // In-app notification (toast). Floating card pinned to the top of the screen,
 // under the status bar / notch, 16px from each side. Use it through
 // `notifySuccess / notifyError / notifyInfo / notifyWarning`
-// (src/lib/utils/toast.ts); see "Notifications (toasts)" in docs/DESIGN.md.
+// (src/lib/utils/toast.ts); see "Notifications (toasts)" in docs/DESIGN.md and docs/design-system.md.
 
 const GUTTER = 16;
 const TOP_GAP = 8;
@@ -79,16 +82,17 @@ const VARIANTS: Record<
 };
 
 // Slide down from just above the resting spot while fading in; leave the same
-// way up. Content animation only; nothing here touches navigation.
+// way up. Content animation only; nothing here touches navigation. With
+// "Reduce motion" on, both are a plain 200ms fade.
 const ENTER = new Keyframe({
   0: { opacity: 0, transform: [{ translateY: -28 }, { scale: 0.96 }] },
   100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
-}).duration(260);
+}).duration(MOTION.standard);
 
 const EXIT = new Keyframe({
   0: { opacity: 1, transform: [{ translateY: 0 }] },
   100: { opacity: 0, transform: [{ translateY: -18 }] },
-}).duration(180);
+}).duration(MOTION.fast);
 
 const SWIPE_UP_DISTANCE = 36;
 const SWIPE_SIDE_DISTANCE = 80;
@@ -203,8 +207,8 @@ const ToastCard = memo(function ToastCard({
 
   return (
     <Animated.View
-      entering={reducedMotion ? undefined : ENTER}
-      exiting={reducedMotion ? undefined : EXIT}
+      entering={reducedMotion ? FadeIn.duration(MOTION.reduced) : ENTER}
+      exiting={reducedMotion ? FadeOut.duration(MOTION.reduced) : EXIT}
       layout={reducedMotion ? undefined : LinearTransition.duration(220)}
     >
       <GestureDetector gesture={pan}>
@@ -212,7 +216,7 @@ const ToastCard = memo(function ToastCard({
           {/* Shadow lives on the outer view; the inner one clips the accent. */}
           <View
             style={SHADOWS.toast}
-            className="rounded-2xl border border-border-strong bg-card"
+            className="rounded-2xl border border-card-border bg-card"
           >
             <View className="overflow-hidden rounded-2xl">
               <View

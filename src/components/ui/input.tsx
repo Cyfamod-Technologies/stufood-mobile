@@ -9,12 +9,14 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { cn } from "~/lib/utils/helpers";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
-// Design-system field: white surface, 1px border, 14px radius, 52px tall, soft
-// shadow. Focus swaps the border to the brand orange (1.5px); error to
-// destructive-text (1.5px). Locked fields use the soft fill and no shadow.
-const FIELD_BOX = "rounded-field border border-border bg-field";
+// Design-system field: white surface, 1.5px `input` border, 14px radius, 52px
+// tall. Focus swaps the border to the brand orange and adds a 4px `tint-deep`
+// ring; error swaps to the destructive border with a `destructive-tint` ring.
+// Locked fields use the soft `muted` fill. The border is always 1.5px so
+// nothing shifts when the state changes.
+const FIELD_BOX = "rounded-field border-[1.5px] border-input bg-field";
 
 /** Box styles shared with non-Input rows (e.g. SwitchRow). */
 export const inputVariants = cva(
@@ -36,14 +38,14 @@ export const inputVariants = cva(
   },
 );
 
-const inputContainerVariants = cva("flex-row border px-4", {
+const inputContainerVariants = cva("flex-row border-[1.5px] px-4", {
   variants: {
     variant: {
-      default: "rounded-field border-border bg-field",
+      default: "rounded-field border-input bg-field",
       ghost: "rounded-field border-transparent bg-muted",
       underline:
         "rounded-none border-0 border-b border-border bg-transparent px-0",
-      auth: "rounded-field border-border bg-field",
+      auth: "rounded-field border-input bg-field",
     },
     multiline: {
       true: "items-start py-3",
@@ -117,30 +119,46 @@ export function Input({
 
   const stateClass = error
     ? isUnderline
-      ? "border-b-destructive-text"
-      : "border-[1.5px] border-destructive-text"
+      ? "border-b-destructive"
+      : "border-destructive"
     : focused
       ? isUnderline
         ? "border-b-primary"
-        : "border-[1.5px] border-primary"
+        : "border-primary"
       : null;
+  // The focus / error ring is a 4px band just outside the field.
+  const ringClass = isUnderline
+    ? null
+    : error
+      ? "border-destructive-tint"
+      : focused
+        ? "border-tint-deep"
+        : null;
 
   return (
     <View className={cn("gap-1.5", containerClassName)}>
       {label && (
-        <Text className="font-sans-semibold text-sm leading-[18px] text-foreground">
+        <Text className="font-sans-semibold text-label text-foreground">
           {label}
         </Text>
       )}
       <View
-        style={isUnderline || locked ? undefined : SHADOWS.field}
         className={cn(
           inputContainerVariants({ variant, multiline: Boolean(multiline) }),
           stateClass,
-          locked && "bg-muted",
+          locked && "border-transparent bg-muted",
           (endAdornment || verified || startAdornment) && "gap-2.5",
         )}
       >
+        {ringClass ? (
+          <View
+            pointerEvents="none"
+            className={cn(
+              "absolute -inset-1 rounded-[18px] border-4",
+              ringClass,
+            )}
+          />
+        ) : null}
         {startAdornment}
         <TextInput
           multiline={multiline}
@@ -179,9 +197,16 @@ export function Input({
         {endAdornment}
       </View>
       {error ? (
-        <Text className="font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
-          {error}
-        </Text>
+        <View className="flex-row items-center gap-1">
+          <Ionicons
+            name="alert-circle"
+            size={14}
+            color={colors["destructive-text"]}
+          />
+          <Text className="flex-1 font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
+            {error}
+          </Text>
+        </View>
       ) : hint ? (
         <Text className="font-sans-medium text-[13px] leading-[18px] text-muted-foreground">
           {hint}
