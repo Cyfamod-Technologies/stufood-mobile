@@ -4,6 +4,7 @@ const TOKEN_KEY = "app_auth_token";
 const BIOMETRIC_ENABLED_KEY = "app_biometric_enabled";
 const BIOMETRIC_PROMPTED_KEY = "app_biometric_prompted";
 const REMEMBER_ME_KEY = "app_remember_me";
+const ONBOARDING_SEEN_KEY = "app_onboarding_seen";
 
 export async function saveToken(token: string): Promise<void> {
   await SecureStore.setItemAsync(TOKEN_KEY, token);
@@ -61,4 +62,13 @@ export async function getRememberMe(): Promise<boolean> {
 
 export async function setRememberMe(remember: boolean): Promise<void> {
   await writeFlag(REMEMBER_ME_KEY, remember);
+}
+
+/** Whether the vendor intro slides were already shown (or skipped). */
+export async function wasOnboardingSeen(): Promise<boolean> {
+  return (await readFlag(ONBOARDING_SEEN_KEY)) === true;
+}
+
+export async function setOnboardingSeen(seen: boolean): Promise<void> {
+  await writeFlag(ONBOARDING_SEEN_KEY, seen);
 }

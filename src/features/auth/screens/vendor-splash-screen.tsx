@@ -4,33 +4,37 @@ import { router } from "expo-router";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
-  withRepeat,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
-import { LogoWordmark } from "~/components/logo";
-import { Text } from "~/components/ui/text";
+import { LogoMark, LogoWordmark } from "~/components/logo";
+import { MOTION } from "~/lib/design-tokens";
 import AuthService from "~/features/auth/api";
 import { isBiometricAvailable } from "~/features/auth/biometrics";
-import { BrandMark, VendorChip } from "~/features/auth/components/brand-mark";
+import { VendorChip } from "~/features/auth/components/brand-mark";
 import { useAuthStore } from "~/hooks/use-auth-store";
 import {
   deleteToken,
   getRememberMe,
   getToken,
   isBiometricEnabled,
+  wasOnboardingSeen,
 } from "~/lib/secure-storage";
 import { useThemeStore } from "~/lib/stores/theme-store";
 
-const SPLASH_MS = 1100;
-const BAR_WIDTH = 120;
-const BAR_FILL = 46;
+const SPLASH_MS = 1800;
 
-type Destination = () => void;
+type Destination = () => void | Promise<void>;
 
 // Decides where to go once the splash has been shown.
 async function resolveDestination(): Promise<Destination> {
-  const toWelcome: Destination = () => router.replace("/(auth)/welcome");
+  // First launch: three intro slides, then Welcome.
+  const toWelcome: Destination = async () => {
+    const seen = await wasOnboardingSeen().catch(() => true);
+    router.replace(seen ? "/(auth)/welcome" : "/(auth)/onboarding");
+  };
 
   const token = await getToken();
   if (!token) return toWelcome;
@@ -57,20 +61,32 @@ async function resolveDestination(): Promise<Destination> {
   return () => router.replace("/(tabs)");
 }
 
-// Splash board: "s." tile, wordmark, VENDOR chip, tagline and a progress bar.
-// Doubles as the app's entry route: it routes to Welcome, the fingerprint
-// unlock or straight into the tabs.
+// Splash: a dark tile with the Stufood mark scales in, then the wordmark and
+// the VENDOR pill fade up (150 / 300 ms apart). "Reduce motion" skips the
+// movement and fades everything in over 200 ms. Doubles as the app's entry
+// route: it routes to the intro slides, Welcome, the fingerprint unlock or
+// straight into the tabs.
 export function VendorSplashScreen() {
   const isDark = useThemeStore((s) => s.theme) === "dark";
-  const progress = useSharedValue(0);
+  const reduced = useReducedMotion();
+  const tile = useSharedValue(0);
+  const word = useSharedValue(0);
+  const pill = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withRepeat(
-      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-  }, [progress]);
+    const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
+    if (reduced) {
+      const fade = { duration: MOTION.reduced };
+      tile.value = withTiming(1, fade);
+      word.value = withDelay(80, withTiming(1, fade));
+      pill.value = withDelay(160, withTiming(1, fade));
+      return;
+    }
+    const run = { duration: MOTION.expressive, easing: ease };
+    tile.value = withTiming(1, run);
+    word.value = withDelay(300, withTiming(1, run));
+    pill.value = withDelay(600, withTiming(1, run));
+  }, [reduced, tile, word, pill]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,56 +94,45 @@ export function VendorSplashScreen() {
       resolveDestination(),
       new Promise<void>((resolve) => setTimeout(resolve, SPLASH_MS)),
     ]).then(([go]) => {
-      if (!cancelled) go();
+      if (!cancelled) void go();
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const barStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * (BAR_WIDTH - BAR_FILL) }],
+  const tileStyle = useAnimatedStyle(() => ({
+    opacity: tile.value,
+    transform: reduced ? [] : [{ scale: 0.8 + 0.2 * tile.value }],
+  }));
+  const wordStyle = useAnimatedStyle(() => ({
+    opacity: word.value,
+    transform: reduced ? [] : [{ translateY: (1 - word.value) * 10 }],
+  }));
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: pill.value,
+    transform: reduced ? [] : [{ translateY: (1 - pill.value) * 10 }],
   }));
 
   return (
     <View className="flex-1 items-center justify-center">
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-
-      <View
-        pointerEvents="none"
-        className="absolute inset-0 items-center justify-center overflow-hidden"
-      >
-        <View className="bg-tint/50 absolute h-[520px] w-[520px] rounded-full" />
-        <View className="bg-tint/80 absolute h-[400px] w-[400px] rounded-full" />
-        <View className="bg-tint-border/60 absolute h-[280px] w-[280px] rounded-full" />
-        <View className="absolute -bottom-[110px] -left-[90px] h-60 w-60 rounded-full bg-primary" />
-        <View className="absolute right-[60px] top-[150px] h-3.5 w-3.5 rounded-full bg-primary" />
-        <View className="absolute left-[46px] top-[120px] h-2.5 w-2.5 rounded-full bg-tint-border" />
-        <View className="absolute bottom-[200px] right-11 h-2.5 w-2.5 rounded-full bg-tint-border" />
-      </View>
-
-      <View className="-mt-10 items-center gap-[18px]">
-        <BrandMark size={120} glow />
-        <View className="items-center gap-2">
+      <View className="items-center gap-3">
+        <Animated.View style={tileStyle}>
+          <LogoMark
+            size={132}
+            tile="dark"
+            onDark={isDark}
+            glow
+            accessibilityLabel="Stufood"
+          />
+        </Animated.View>
+        <Animated.View style={wordStyle}>
           <LogoWordmark size={44} />
+        </Animated.View>
+        <Animated.View style={pillStyle}>
           <VendorChip large />
-        </View>
-      </View>
-
-      <Text
-        tone="muted"
-        className="absolute bottom-[170px] font-sans-semibold text-base leading-6"
-      >
-        Your shop, in your pocket.
-      </Text>
-      <View
-        className="absolute bottom-[130px] h-[5px] overflow-hidden rounded-full bg-secondary"
-        style={{ width: BAR_WIDTH }}
-      >
-        <Animated.View
-          className="h-[5px] rounded-full bg-primary"
-          style={[{ width: BAR_FILL }, barStyle]}
-        />
+        </Animated.View>
       </View>
     </View>
   );
