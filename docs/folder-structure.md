@@ -120,6 +120,7 @@ Domain feature modules, one folder per domain. The template ships `auth` and
 | `customer-food`       | home, search, vendor menu, dish; `useFoodNav`; dish, vendor and search components |
 | `customer-cart`       | cart, checkout, delivery addresses, order placed; cart and checkout hooks         |
 | `customer-orders`     | orders list, tracking with map, chat, rating sheet, notifications (both roles)    |
+| `customer-plate`      | Build your plate: builder, review, request screens, draft store, mock + live API  |
 | `customer-account`    | profile, appearance, addresses and profile API, address form, demo tools          |
 | `rider-onboarding`    | rider application steps (profile, vehicle, documents, payout) and under review    |
 | `rider-deliveries`    | rider home, deliveries, delivery detail and confirm, earnings                     |
@@ -127,6 +128,23 @@ Domain feature modules, one folder per domain. The template ships `auth` and
 
 Each has `api.ts`, `hooks.ts`, `types.ts`, `screens/` and (where it has forms)
 `schemas.ts`; the route files under `src/routes/customer` only re-export screens.
+
+### Vendor features
+
+| Folder                                                      | Holds                                                                                                                 |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `seller-dashboard`                                          | Home: sales card, counters, needs-attention list, quick actions                                                       |
+| `seller-orders`                                             | orders list, order detail, status sheet (cancelling asks for a reason)                                                |
+| `seller-products`                                           | Menu (dishes), five-step Add dish with handling tags, delete                                                          |
+| `seller-plates`                                             | plate requests and "Build your own": types, mock store, `api.ts`, hooks, reason sheet, request and plate-item screens |
+| `seller-money`                                              | Money tabs (earnings, payments, withdrawals), withdraw                                                                |
+| `seller-account`                                            | More, shop settings, banners, verification, payout details, appearance                                                |
+| `seller-messages`, `seller-notifications`, `seller-support` | chat, notifications, support tickets                                                                                  |
+
+`seller-plates` is behind `isPlateRequestsEnabled` (`config.ts`): on in demo
+mode or with `EXPO_PUBLIC_ENABLE_PLATE_REQUESTS="true"`, off otherwise. It runs
+on the in-memory `mock-store.ts` until the backend has the routes listed in
+`api.ts`; flip `PLATE_API_SOURCE` to `"remote"` then.
 
 ### Demo data
 
