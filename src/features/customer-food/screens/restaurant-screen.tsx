@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, Share, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
-import { ActionBar } from "~/components/ui/action-bar";
+import { Badge } from "~/components/ui/badge";
 import { BackButton } from "~/components/ui/back-button";
-import { Chip } from "~/components/ui/chip";
+import { CartBar } from "~/components/ui/cart-bar";
+import { DeliveryPill } from "~/components/ui/delivery-pill";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Notice } from "~/components/ui/notice";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
@@ -14,15 +15,19 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
 import { useCart } from "~/features/customer-cart/hooks";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { cn } from "~/lib/utils/helpers";
 import { formatNaira, itemsLabel } from "~/lib/utils/format";
 import { DishRow } from "../components/dish-row";
-import { ModePills, RatingLine } from "../components/vendor-row";
+import { MODE_LABEL } from "../components/vendor-row";
 import { useMenu, useToggleVendorFavourite } from "../hooks";
 import { useFoodNav } from "../navigation";
 
-// Vendor board: back, name and heart, cover with the logo tile, rating line and
-// Delivery / Pickup pills, section chips (Meals, Sides, Drinks), the dishes and
-// a pinned "View cart" bar once the cart has something from this vendor.
+const COVER = 230;
+
+// Restaurant board: a full-width cover with back, heart and share floating on
+// it, the logo tile and name overlapping its edge, rating line and mode
+// badges, the delivery pill, underline section tabs, the dishes, and floating
+// at the bottom the cart bar. States: loading skeleton, error with Retry, closed.
 export function RestaurantScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -40,111 +45,176 @@ export function RestaurantScreen() {
   const group = cart.data?.groups.find((g) => g.vendor.id === vendorId);
   const count = group?.items.length ?? 0;
 
+  const overlay = vendor && count > 0 && group && (
+    <View
+      pointerEvents="box-none"
+      className="absolute left-5 right-5 gap-3"
+      style={{ bottom: Math.max(insets.bottom, 12) + 12 }}
+    >
+      <CartBar
+        summary={`${itemsLabel(count)} · ${formatNaira(group.subtotal)}`}
+        onPress={nav.openCart}
+      />
+    </View>
+  );
+
   return (
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-transparent"
         contentContainerStyle={{
-          paddingTop: insets.top + 12,
-          paddingBottom: count > 0 ? 110 : 32,
-          gap: 14,
+          paddingBottom: count > 0 ? 190 : 32,
         }}
       >
-        <View className="flex-row items-center gap-3 px-5">
-          <BackButton />
-          <Text
-            variant="headerTitle"
-            numberOfLines={1}
-            className="flex-1 text-center"
-          >
-            {vendor?.name ?? ""}
-          </Text>
-          {vendor ? (
-            <RoundIconButton
-              icon={vendor.isFavourite ? "heart" : "heart-outline"}
-              label={
-                vendor.isFavourite
-                  ? "Remove from favourites"
-                  : "Add to favourites"
-              }
-              onPress={() => favourite.mutate(vendor.id)}
-            />
-          ) : (
-            <View className="w-11" />
-          )}
-        </View>
-
         {menu.isLoading ? (
-          <View className="gap-3 px-5">
-            <Skeleton className="h-28 rounded-card" />
-            <Skeleton className="h-20 rounded-card" />
-            <Skeleton className="h-24 rounded-card" />
-            <Skeleton className="h-24 rounded-card" />
+          <View className="gap-3">
+            <Skeleton className="rounded-none" style={{ height: COVER }} />
+            <View className="gap-3 px-5">
+              <Skeleton className="h-7 w-3/5 rounded-md" />
+              <Skeleton className="h-4 w-2/5 rounded-md" />
+              <Skeleton className="h-14 rounded-pill" />
+              {[0, 1, 2].map((i) => (
+                <View key={i} className="flex-row gap-3">
+                  <Skeleton className="h-20 w-20 rounded-[14px]" />
+                  <View className="flex-1 gap-2">
+                    <Skeleton className="h-4 w-3/4 rounded-md" />
+                    <Skeleton className="h-3 w-full rounded-md" />
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
         ) : menu.isError || !vendor ? (
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="Couldn't load this menu"
-            message="Check your connection and try again."
-            actionLabel="Try again"
-            onAction={() => void menu.refetch()}
-          />
+          <View style={{ paddingTop: insets.top + 12 }}>
+            <View className="px-5">
+              <BackButton />
+            </View>
+            <EmptyState
+              kind="error"
+              icon="cloud-offline-outline"
+              title="Could not load this menu"
+              message="Check your connection and try again."
+              actionLabel="Retry"
+              onAction={() => void menu.refetch()}
+            />
+          </View>
         ) : (
           <>
-            <View className="px-5">
-              <View className="h-28 overflow-hidden rounded-card bg-tint-deep">
-                {vendor.cover ? (
-                  <Image
-                    source={{ uri: vendor.cover }}
-                    resizeMode="cover"
-                    style={{ width: "100%", height: "100%" }}
+            <View style={{ height: COVER }} className="bg-tint-deep">
+              {vendor.cover ? (
+                <Image
+                  source={{ uri: vendor.cover }}
+                  resizeMode="cover"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    opacity: vendor.isOpen ? 1 : 0.55,
+                  }}
+                />
+              ) : null}
+              <View
+                className="absolute left-5 right-5 flex-row items-center justify-between"
+                style={{ top: insets.top + 8 }}
+              >
+                <BackButton />
+                <View className="flex-row gap-2">
+                  <RoundIconButton
+                    icon={vendor.isFavourite ? "heart" : "heart-outline"}
+                    label={
+                      vendor.isFavourite
+                        ? "Remove from favourites"
+                        : "Add to favourites"
+                    }
+                    onPress={() => favourite.mutate(vendor.id)}
                   />
-                ) : null}
-              </View>
-              <View className="-mt-9 flex-row items-end gap-3.5 px-3.5">
-                <View
-                  style={SHADOWS.field}
-                  className="rounded-[22px] border-2 border-card bg-card"
-                >
-                  <ShopLogo uri={vendor.logo} name={vendor.name} size={72} />
-                </View>
-                <View className="min-w-0 flex-1 gap-1.5 pb-1 pt-10">
-                  <RatingLine
-                    rating={vendor.rating}
-                    minutes={vendor.prepMinutes}
-                    extra={vendor.school}
+                  <RoundIconButton
+                    icon="share-outline"
+                    label="Share"
+                    onPress={() =>
+                      void Share.share({ message: vendor.name }).catch(
+                        () => undefined,
+                      )
+                    }
                   />
-                  <ModePills modes={vendor.modes} />
                 </View>
               </View>
             </View>
 
-            {!vendor.isOpen ? (
-              <View className="px-5">
-                <Notice tone="warning" title="Closed right now">
-                  {vendor.opensLabel ?? "Check back later"}. You can browse the
-                  menu, but ordering is paused.
-                </Notice>
+            <View className="-mt-[34px] gap-1 px-5">
+              <View
+                style={SHADOWS.thumb}
+                className="h-[68px] w-[68px] items-center justify-center rounded-[20px] border border-card-border bg-card"
+              >
+                <ShopLogo uri={vendor.logo} name={vendor.name} size={56} />
               </View>
-            ) : null}
+              <Text
+                accessibilityRole="header"
+                className="mt-2.5 font-sans-bold text-[24px] leading-[30px]"
+              >
+                {vendor.name}
+              </Text>
+              <View className="flex-row flex-wrap items-center gap-1.5">
+                <Ionicons name="star" size={16} color={colors.star} />
+                <Text className="font-sans-bold text-label">
+                  {vendor.rating.toFixed(1)}
+                </Text>
+                <Text variant="meta">{`(${vendor.reviewCount.toLocaleString("en-NG")}) · ${vendor.categories.slice(0, 2).join(" · ")}`}</Text>
+                {vendor.modes
+                  .filter((m) => m !== "dine_in")
+                  .map((m) => (
+                    <Badge key={m} label={MODE_LABEL[m]} variant="neutral" />
+                  ))}
+              </View>
+            </View>
+
+            <View className="gap-3 px-5 pt-3">
+              {vendor.isOpen ? (
+                <DeliveryPill
+                  title={`Delivery time: ${Math.max(5, vendor.etaMinutes - 10)}-${vendor.etaMinutes + 5} min`}
+                  subtitle={`Fee ${formatNaira(vendor.deliveryFee)}${vendor.minOrder ? ` · Min order ${formatNaira(vendor.minOrder)}` : ""}`}
+                />
+              ) : (
+                <Notice tone="info" title="Closed right now">
+                  {`${vendor.opensLabel ?? "Check back later"}. Browse the menu for later.`}
+                </Notice>
+              )}
+            </View>
 
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-              className="grow-0"
+              contentContainerStyle={{ gap: 22, paddingHorizontal: 20 }}
+              className="mt-3.5 grow-0 border-b border-divider"
             >
-              {sections.map((s) => (
-                <Chip
-                  key={s.id}
-                  label={s.name}
-                  selected={active?.id === s.id}
-                  onPress={() => setSection(s.id)}
-                />
-              ))}
+              {sections.map((s) => {
+                const on = active?.id === s.id;
+                return (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => setSection(s.id)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    className={cn(
+                      "min-h-11 justify-center border-b-[3px] pb-0.5",
+                      on ? "border-primary" : "border-transparent",
+                    )}
+                  >
+                    <Text
+                      className={cn(
+                        "text-[15px]",
+                        on
+                          ? "font-sans-bold"
+                          : "font-sans-medium text-muted-foreground",
+                      )}
+                    >
+                      {s.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
 
-            <View className="gap-3 px-5">
+            <View className="px-5">
               {active?.dishes.map((dish) => (
                 <DishRow
                   key={dish.id}
@@ -157,36 +227,7 @@ export function RestaurantScreen() {
           </>
         )}
       </ScrollView>
-
-      {count > 0 && group ? (
-        <View
-          pointerEvents="box-none"
-          className="absolute bottom-0 left-0 right-0"
-        >
-          <ActionBar>
-            <Pressable
-              onPress={nav.openCart}
-              accessibilityRole="button"
-              style={SHADOWS.button}
-              className="min-h-button flex-row items-center justify-between rounded-pill bg-primary px-6 active:opacity-90"
-            >
-              <View className="flex-row items-center gap-2.5">
-                <Ionicons
-                  name="bag-outline"
-                  size={20}
-                  color={colors["primary-foreground"]}
-                />
-                <Text className="font-sans-bold text-[17px] text-primary-foreground">
-                  {`View cart · ${itemsLabel(count)}`}
-                </Text>
-              </View>
-              <Text className="font-sans-extrabold text-[17px] text-primary-foreground">
-                {formatNaira(group.subtotal)}
-              </Text>
-            </Pressable>
-          </ActionBar>
-        </View>
-      ) : null}
+      {overlay || null}
     </View>
   );
 }
