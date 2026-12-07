@@ -39,6 +39,8 @@ export interface DemoVendor {
   opensLabel: string | null;
   modes: FulfilmentMode[];
   categories: string[];
+  /** Offer badge on the Home card, e.g. "10% off: WELCOME10". */
+  offer?: string | null;
   phone: string;
   address: string;
 }

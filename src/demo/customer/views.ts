@@ -44,6 +44,7 @@ export function vendorView(db: DemoCustomerDb, v: DemoVendor): VendorSummary {
     school: db.school,
     modes: v.modes,
     categories: v.categories,
+    offer: v.offer ?? null,
     isFavourite: db.favouriteVendors.has(v.id),
   };
 }

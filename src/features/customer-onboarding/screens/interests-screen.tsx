@@ -18,7 +18,7 @@ import { SetupHeader } from "../components/setup-header";
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const ICONS: Record<string, IconName> = {
-  "Rice and stews": "restaurant-outline",
+  Rice: "restaurant-outline",
   Snacks: "ice-cream-outline",
   Drinks: "beer-outline",
   Bakery: "cafe-outline",
