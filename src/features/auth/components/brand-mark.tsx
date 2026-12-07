@@ -1,6 +1,7 @@
 import { View } from "react-native";
-import { SHADOWS } from "~/lib/colors";
+import { LogoMark, LogoWordmark } from "~/components/logo";
 import { Text } from "~/components/ui/text";
+import { isVendorApp } from "~/lib/config/features";
 
 interface BrandMarkProps {
   size?: number;
@@ -8,32 +9,16 @@ interface BrandMarkProps {
   glow?: boolean;
 }
 
-// The Stuqet "s." tile from the vendor boards: orange rounded square, white
-// "s." Radius is ~28% of the size (16/40, 18/52, 34/120).
+// The Stufood cart mark on a rounded tile, matching each app's icon: white
+// tile in the customer app, dark tile in the vendor app.
 export function BrandMark({ size = 40, glow }: BrandMarkProps) {
   return (
-    <View
-      accessible
-      accessibilityRole="image"
+    <LogoMark
+      size={size}
+      tile={isVendorApp ? "dark" : "white"}
+      glow={glow}
       accessibilityLabel="Stufood"
-      className="items-center justify-center bg-primary"
-      style={[
-        { width: size, height: size, borderRadius: size * 0.3 },
-        glow ? SHADOWS.button : undefined,
-      ]}
-    >
-      <Text
-        allowFontScaling={false}
-        className="font-logo text-primary-foreground"
-        style={{
-          fontSize: size * 0.72,
-          lineHeight: size * 0.9,
-          marginTop: -size * 0.04,
-        }}
-      >
-        s.
-      </Text>
-    </View>
+    />
   );
 }
 
@@ -66,17 +51,17 @@ export function VendorChip({ large }: VendorChipProps) {
   );
 }
 
-// Welcome-screen lockup: tile + "stuqet" wordmark + VENDOR chip.
+// Welcome-screen lockup: tile + "Stufood" wordmark + VENDOR chip.
 export function VendorLockup() {
   return (
-    <View className="flex-row items-center gap-2.5">
-      <BrandMark size={40} />
-      <Text
-        className="font-logo-extrabold text-[26px] leading-7"
-        style={{ letterSpacing: -0.5 }}
-      >
-        stufood
-      </Text>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Stufood Vendor logo"
+      className="flex-row items-center gap-2.5"
+    >
+      <LogoMark size={40} tile="dark" />
+      <LogoWordmark size={26} />
       <VendorChip />
     </View>
   );

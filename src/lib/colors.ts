@@ -209,15 +209,17 @@ export const SHADOWS = {
   },
 } as const;
 
-// Brand-mark art (Logo.dc board): fixed in both themes, so they live here as
-// constants rather than theme variables. Only the tile/glyph pairs the logo
-// needs are listed; screens never use these directly.
+// Brand-mark art (the Stufood cart logo, assets/brand/logo/): fixed in both
+// themes, so they live here as constants rather than theme variables. `ink`
+// and `accent` are the logo's own black and orange; screens never use these
+// directly.
 export const LOGO_COLORS = {
   brand: brandColors.primary,
   onBrand: "#FFFFFF",
   white: "#FFFFFF",
-  ink: "#1B130C",
+  ink: "#1A1A1A",
   inkOnDark: "#1E1812",
+  accent: "#F7931E",
 } as const;
 
 // Default export kept for any direct usages outside Tailwind/NativeWind vars.

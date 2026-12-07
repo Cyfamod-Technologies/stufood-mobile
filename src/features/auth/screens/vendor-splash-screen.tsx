@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { LogoWordmark } from "~/components/logo";
 import { Text } from "~/components/ui/text";
 import AuthService from "~/features/auth/api";
 import { isBiometricAvailable } from "~/features/auth/biometrics";
@@ -108,12 +109,7 @@ export function VendorSplashScreen() {
       <View className="-mt-10 items-center gap-[18px]">
         <BrandMark size={120} glow />
         <View className="items-center gap-2">
-          <Text
-            className="font-logo-extrabold text-[44px] leading-[48px]"
-            style={{ letterSpacing: -1.5 }}
-          >
-            stufood
-          </Text>
+          <LogoWordmark size={44} />
           <VendorChip large />
         </View>
       </View>
