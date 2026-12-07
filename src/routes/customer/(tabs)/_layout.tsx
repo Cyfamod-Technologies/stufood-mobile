@@ -64,8 +64,8 @@ const TABS: TabConfig[] = [
   {
     name: "deliveries",
     title: "Deliveries",
-    icon: "bicycle-outline",
-    iconFocused: "bicycle",
+    icon: "cube-outline",
+    iconFocused: "cube",
     roles: ["rider"],
   },
   {

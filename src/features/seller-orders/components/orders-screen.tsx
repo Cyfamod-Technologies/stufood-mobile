@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactElement,
-} from "react";
+import { useCallback, useMemo, useState, type ReactElement } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -15,6 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors } from "~/lib/colors";
 import { EmptyState } from "~/components/ui/empty-state";
+import { Chip } from "~/components/ui/chip";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { ScreenHeader } from "~/components/ui/screen-header";
 import { QueryErrorState } from "~/components/query-error-state";
@@ -24,13 +19,10 @@ import {
   PlateRequestCardSkeleton,
 } from "~/features/seller-plates/components/plate-request-card";
 import { useNeedsResponse } from "~/features/seller-plates/hooks";
-import { DELIVERY_FILTERS } from "../constants";
+import { DELIVERY_FILTERS, PAYMENT_FILTERS } from "../constants";
 import { useOrders } from "../hooks";
 import type { DeliveryStatus, OrderSummary, PaymentStatus } from "../types";
-import { FilterChips } from "./filter-chips";
 import { OrderCard, OrderCardSkeleton } from "./order-card";
-import { OrderSearchField } from "./order-search-field";
-import { PaymentFilterSheet } from "./payment-filter-sheet";
 
 // "needs_response" is the plate-request chip: it is not an order status, so it
 // never reaches the orders API.
@@ -42,21 +34,8 @@ function parseStatusParam(value: string | undefined): FilterValue {
   return match ? (match.value as DeliveryStatus) : "";
 }
 
-// Orders tab: status chips map to the API's delivery_status filter, the filter
-// sheet to payment_status. The API has no search, so the search box filters the
-// loaded pages client-side (by code or total) and keeps loading pages while a
-// search is active, up to SEARCH_MAX_PAGES.
-const SEARCH_MAX_PAGES = 20;
-
-function matchesSearch(order: OrderSummary, term: string): boolean {
-  const needle = term.trim().replace(/^#/, "").toLowerCase();
-  if (!needle) return true;
-  if (order.code.toLowerCase().includes(needle)) return true;
-  const digits = needle.replace(/[^0-9.]/g, "");
-  return (
-    digits.length > 0 && order.total.replace(/[^0-9.]/g, "").includes(digits)
-  );
-}
+// Orders tab (board): wrapped chips, the status ones map to the API's
+// delivery_status filter and Paid / Unpaid to payment_status.
 
 export function OrdersScreen() {
   const router = useRouter();
@@ -70,8 +49,6 @@ export function OrdersScreen() {
   );
   const plates = useNeedsResponse();
   const [payment, setPayment] = useState<PaymentStatus | "">("");
-  const [search, setSearch] = useState("");
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [pulling, setPulling] = useState(false);
 
   // Re-apply the filter whenever Home links here again (adjusted during render
@@ -95,24 +72,10 @@ export function OrdersScreen() {
   );
   const { fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = query;
 
-  const searching = search.trim().length > 0;
-  const pageCount = query.data?.pages.length ?? 0;
-  const orders = useMemo(() => {
-    const all = query.data?.pages.flatMap((page) => page.orders) ?? [];
-    return searching ? all.filter((o) => matchesSearch(o, search)) : all;
-  }, [query.data, search, searching]);
-
-  // While searching, pull in the remaining pages so matches are not missed.
-  useEffect(() => {
-    if (
-      searching &&
-      hasNextPage &&
-      !isFetchingNextPage &&
-      pageCount < SEARCH_MAX_PAGES
-    ) {
-      fetchNextPage();
-    }
-  }, [searching, hasNextPage, isFetchingNextPage, pageCount, fetchNextPage]);
+  const orders = useMemo(
+    () => query.data?.pages.flatMap((page) => page.orders) ?? [],
+    [query.data],
+  );
 
   const openOrder = useCallback(
     (order: OrderSummary) =>
@@ -142,7 +105,7 @@ export function OrdersScreen() {
     ? []
     : onlyPlates
       ? plates.pending
-      : delivery === "" && payment === "" && !searching
+      : delivery === "" && payment === ""
         ? (plates.data ?? [])
         : [];
   const filterOptions = useMemo(
@@ -174,21 +137,28 @@ export function OrdersScreen() {
           />
         }
       />
-      <View className="flex-row items-center gap-2.5">
-        <OrderSearchField value={search} onChangeText={setSearch} />
-        <RoundIconButton
-          icon="options-outline"
-          label="Filters"
-          dot={payment !== ""}
-          onPress={() => setSheetOpen(true)}
-        />
+      <View
+        accessibilityLabel="Filter orders"
+        className="flex-row flex-wrap gap-2"
+      >
+        {filterOptions.map((option) => (
+          <Chip
+            key={option.value || "all"}
+            label={option.label}
+            icon={"icon" in option ? option.icon : undefined}
+            selected={option.value === delivery}
+            onPress={() => setDelivery(option.value)}
+          />
+        ))}
+        {PAYMENT_FILTERS.filter((f) => f.value).map((f) => (
+          <Chip
+            key={f.value}
+            label={f.label}
+            selected={payment === f.value}
+            onPress={() => setPayment(payment === f.value ? "" : f.value)}
+          />
+        ))}
       </View>
-      <FilterChips
-        accessibilityLabel="Filter orders by delivery status"
-        options={filterOptions}
-        value={delivery}
-        onChange={setDelivery}
-      />
       {plates.isPending && isPlateRequestsEnabled && !query.isPending ? (
         <PlateRequestCardSkeleton />
       ) : null}
@@ -221,21 +191,20 @@ export function OrdersScreen() {
   } else if (query.isError) {
     empty = <QueryErrorState what="your orders" onRetry={() => refetch()} />;
   } else {
-    const filtered = delivery !== "" || payment !== "" || searching;
+    const filtered = delivery !== "" || payment !== "";
     empty = (
       <EmptyState
         icon="receipt-outline"
         title={filtered ? "No matching orders" : "No orders yet"}
         message={
           filtered
-            ? "Try another status or search, or clear the filters."
+            ? "Try another status, or clear the filters."
             : "New orders show up here with a sound."
         }
         actionLabel={filtered ? "Clear filters" : undefined}
         onAction={() => {
           setDelivery("");
           setPayment("");
-          setSearch("");
         }}
       />
     );
@@ -252,8 +221,7 @@ export function OrdersScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={empty ?? undefined}
         ListFooterComponent={
-          isFetchingNextPage ||
-          (searching && hasNextPage && pageCount < SEARCH_MAX_PAGES) ? (
+          isFetchingNextPage ? (
             <View className="py-4">
               <ActivityIndicator color={colors["brand-text"]} />
             </View>
@@ -276,12 +244,6 @@ export function OrdersScreen() {
           />
         }
         keyboardShouldPersistTaps="handled"
-      />
-      <PaymentFilterSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        value={payment}
-        onApply={setPayment}
       />
     </View>
   );

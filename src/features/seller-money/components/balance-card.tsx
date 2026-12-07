@@ -1,10 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { BalanceCard as BalanceSurface } from "~/components/ui/balance-card";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useCountUp } from "~/components/ui/motion";
 import { Text } from "~/components/ui/text";
-import { useThemeColors } from "~/lib/colors";
 import { formatLike, parseMoney, tidyMoney } from "../utils";
 
 interface BalanceCardProps {
@@ -26,7 +24,6 @@ export function BalanceCard({
   onRetry,
   onWithdraw,
 }: BalanceCardProps) {
-  const colors = useThemeColors();
   const target = balance ? parseMoney(balance) : 0;
   const shown = useCountUp(Number.isFinite(target) ? target : 0);
   // Count up, then show the API's own string once it lands.
@@ -57,13 +54,7 @@ export function BalanceCard({
             size="sm"
             onPress={onWithdraw}
             disabled={unavailable}
-            icon={
-              <Ionicons
-                name="arrow-up"
-                size={20}
-                color={colors["primary-foreground"]}
-              />
-            }
+            className="self-start px-8"
           >
             Withdraw
           </Button>
