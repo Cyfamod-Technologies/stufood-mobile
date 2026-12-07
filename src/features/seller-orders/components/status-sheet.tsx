@@ -24,11 +24,7 @@ export function StatusSheet({
   onSave,
 }: StatusSheetProps) {
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="Update delivery status"
-    >
+    <BottomSheet visible={visible} onClose={onClose} title="Update status">
       {/* Mounted only while the modal is open, so the selection restarts at
           the order's current status each time. */}
       <StatusSheetBody current={current} onClose={onClose} onSave={onSave} />
@@ -83,7 +79,7 @@ function StatusSheetBody({
       <Text variant="caption" className="text-[13px] leading-[18px]">
         Delivered and cancelled orders are locked and cannot be changed again.
       </Text>
-      <Button onPress={save}>Save status</Button>
+      <Button onPress={save}>Confirm</Button>
     </>
   );
 }

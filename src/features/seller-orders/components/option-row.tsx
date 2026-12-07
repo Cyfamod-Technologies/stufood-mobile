@@ -26,25 +26,20 @@ export function OptionRow({
       accessibilityState={{ selected, disabled }}
       accessibilityLabel={label}
       className={cn(
-        "min-h-[52px] flex-row items-center gap-3.5 px-1 py-1.5",
-        !last && "border-b border-border",
+        "min-h-[48px] flex-row items-center gap-3 py-1.5",
         disabled && "opacity-50",
       )}
     >
       <View
+        pointerEvents="none"
         className={cn(
-          "h-[22px] w-[22px] items-center justify-center rounded-full border-2",
-          selected ? "border-primary" : "border-hint",
+          "h-6 w-6 rounded-full bg-field",
+          selected
+            ? "border-[7px] border-primary"
+            : "border-[1.5px] border-border-strong",
         )}
-      >
-        {selected ? <View className="h-3 w-3 rounded-full bg-primary" /> : null}
-      </View>
-      <Text
-        className={cn(
-          "flex-1 text-base",
-          selected ? "font-sans-extrabold" : "font-sans-semibold",
-        )}
-      >
+      />
+      <Text className={cn("flex-1 text-base", "font-sans-semibold")}>
         {label}
       </Text>
     </Pressable>

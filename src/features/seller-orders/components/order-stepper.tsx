@@ -60,7 +60,7 @@ export function OrderStepper({ status }: { status: DeliveryStatus }) {
               className={cn(
                 "text-center text-[11px] leading-[13px]",
                 active
-                  ? "font-sans-extrabold"
+                  ? "font-sans-bold"
                   : "font-sans-semibold text-muted-foreground",
               )}
             >

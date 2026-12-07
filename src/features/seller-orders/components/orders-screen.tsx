@@ -17,6 +17,7 @@ import { useThemeColors } from "~/lib/colors";
 import { EmptyState } from "~/components/ui/empty-state";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { ScreenHeader } from "~/components/ui/screen-header";
+import { QueryErrorState } from "~/components/query-error-state";
 import { DELIVERY_FILTERS } from "../constants";
 import { useOrders } from "../hooks";
 import type { DeliveryStatus, OrderSummary, PaymentStatus } from "../types";
@@ -117,7 +118,16 @@ export function OrdersScreen() {
 
   const header = (
     <View className="gap-4 pb-2">
-      <ScreenHeader title="Orders" />
+      <ScreenHeader
+        title="Orders"
+        right={
+          <RoundIconButton
+            icon="notifications-outline"
+            label="Notifications"
+            onPress={() => router.push("/notifications")}
+          />
+        }
+      />
       <View className="flex-row items-center gap-2.5">
         <OrderSearchField value={search} onChangeText={setSearch} />
         <RoundIconButton
@@ -146,15 +156,7 @@ export function OrdersScreen() {
       </View>
     );
   } else if (query.isError) {
-    empty = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load orders"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => refetch()}
-      />
-    );
+    empty = <QueryErrorState what="your orders" onRetry={() => refetch()} />;
   } else {
     const filtered = delivery !== "" || payment !== "" || searching;
     empty = (
@@ -164,7 +166,7 @@ export function OrdersScreen() {
         message={
           filtered
             ? "Try another status or search, or clear the filters."
-            : "New orders from your customers will show up here."
+            : "New orders show up here with a sound."
         }
         actionLabel={filtered ? "Clear filters" : undefined}
         onAction={() => {

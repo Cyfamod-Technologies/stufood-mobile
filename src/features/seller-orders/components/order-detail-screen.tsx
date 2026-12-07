@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, RefreshControl, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -6,7 +7,6 @@ import { Screen } from "~/components/screen";
 import { ActionBar } from "~/components/ui/action-bar";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { EmptyState } from "~/components/ui/empty-state";
 import { Notice } from "~/components/ui/notice";
 import { ScreenHeader } from "~/components/ui/screen-header";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -50,7 +50,7 @@ function TotalRow({
       <Text
         className={
           strong
-            ? "font-sans-extrabold text-[17px]"
+            ? "font-sans-bold text-[17px]"
             : "font-sans-medium text-[15px] text-muted-foreground"
         }
       >
@@ -58,9 +58,7 @@ function TotalRow({
       </Text>
       <Text
         className={
-          strong
-            ? "font-sans-extrabold text-xl"
-            : "font-sans-extrabold text-[15px]"
+          strong ? "font-sans-bold text-xl" : "font-sans-bold text-[15px]"
         }
       >
         {value}
@@ -89,7 +87,7 @@ function ItemRow({ item }: { item: OrderItem }) {
           {detail}
         </Text>
       </View>
-      <Text className="font-sans-extrabold text-[15px]">{item.price}</Text>
+      <Text className="font-sans-bold text-[15px]">{item.price}</Text>
     </View>
   );
 }
@@ -110,10 +108,9 @@ function CustomerCard({ order }: { order: OrderDetail }) {
   return (
     <Card className="gap-2.5 px-4 py-3.5">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 font-sans-extrabold text-[17px]">
+        <Text className="flex-1 font-sans-bold text-[17px]">
           {customer.name}
         </Text>
-        <DeliveryStatusBadge status={order.deliveryStatus} />
       </View>
       {customer.address ? (
         <View className="flex-row items-start gap-2.5">
@@ -155,10 +152,10 @@ function CustomerCard({ order }: { order: OrderDetail }) {
 function DetailSkeleton() {
   return (
     <View className="gap-3.5">
-      <Skeleton className="h-24 rounded-2xl" />
-      <Skeleton className="h-32 rounded-2xl" />
-      <Skeleton className="h-56 rounded-2xl" />
-      <Skeleton className="h-28 rounded-2xl" />
+      <Skeleton className="h-24 rounded-card" />
+      <Skeleton className="h-32 rounded-card" />
+      <Skeleton className="h-56 rounded-card" />
+      <Skeleton className="h-28 rounded-card" />
     </View>
   );
 }
@@ -208,20 +205,24 @@ export function OrderDetailScreen() {
     query.refetch().finally(() => setPulling(false));
   };
 
-  const header = <ScreenHeader back title="Order details" />;
+  const header = (
+    <ScreenHeader
+      back
+      title={order ? `#${order.code}` : "Order details"}
+      right={
+        order ? (
+          <DeliveryStatusBadge status={order.deliveryStatus} />
+        ) : undefined
+      }
+    />
+  );
 
   let body;
   if (query.isPending) {
     body = <DetailSkeleton />;
   } else if (query.isError || !order) {
     body = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load this order"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => query.refetch()}
-      />
+      <QueryErrorState what="this order" onRetry={() => query.refetch()} />
     );
   } else {
     const showMarkPaid = canMarkAsPaid(
@@ -230,13 +231,8 @@ export function OrderDetailScreen() {
     );
     body = (
       <>
-        <Text
-          variant="label"
-          tone="muted"
-          className="text-center font-sans-bold"
-          accessibilityRole="header"
-        >
-          #{order.code} · {formatOrderDate(order.date)}
+        <Text variant="meta" className="-mt-2 text-center">
+          Placed {formatOrderDate(order.date)}
         </Text>
 
         {order.deliveryStatus === "cancelled" ? (
