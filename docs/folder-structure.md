@@ -94,8 +94,10 @@ Shared, app-specific components used across screens — e.g. `logo`,
 `debug-overlay`, and `screen` (a reusable safe-area scroll container).
 
 - **`ui/`** — reusable UI primitives (`button`, `input`, `card`, `badge`,
-  `avatar`, `checkbox`, `select`, `accordion`, `segmented-control`, `skeleton`).
-  Prefer these before building new UI.
+  `avatar`, `checkbox`, `radio`, `select`, `accordion`, `segmented-control`,
+  `skeleton`, `dialog`, `tab-bar`, `cart-bar`, `status-timeline`...). The full
+  list is in [design-system.md](./design-system.md). Prefer these before
+  building new UI.
 - **`forms/`** — form field components used with React Hook Form: `form-field`
   (a typed `Controller` + `Input` wrapper) and `date-time-field`.
 
