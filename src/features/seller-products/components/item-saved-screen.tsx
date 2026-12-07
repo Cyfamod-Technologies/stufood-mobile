@@ -8,11 +8,11 @@ export function ItemSavedScreen() {
 
   return (
     <SavedScreen
-      message="Your item goes live once it has been approved and your shop is verified. You can check its status on your menu."
-      primaryLabel="View menu"
-      onPrimary={() => router.dismissTo("/menu")}
-      secondaryLabel="Add another food item"
-      onSecondary={() => router.replace("/menu/add-food")}
+      message="Your dish goes live once it has been approved and your shop is verified. You can check its status on your menu."
+      primaryLabel="Add another"
+      onPrimary={() => router.replace("/menu/add-food")}
+      secondaryLabel="View menu"
+      onSecondary={() => router.dismissTo("/menu")}
     />
   );
 }

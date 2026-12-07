@@ -50,6 +50,7 @@ export function foodSample(): FoodFormValues {
       time_from: "11:00",
       time_to: "16:00",
       sold_out: false,
+      handling_tags: ["hot"],
     },
     {
       name: "Peppered snail",
@@ -67,6 +68,7 @@ export function foodSample(): FoodFormValues {
       time_from: "",
       time_to: "",
       sold_out: false,
+      handling_tags: ["hot"],
     },
   ]);
 }

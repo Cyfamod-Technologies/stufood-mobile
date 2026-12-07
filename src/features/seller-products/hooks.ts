@@ -177,3 +177,17 @@ export function useCreateProduct() {
     },
   });
 }
+
+/** Deletes a dish from the menu, then refreshes the list and the count. */
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: SellerProductService.remove,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.seller.products.all,
+      }),
+    onError: reportError,
+  });
+}

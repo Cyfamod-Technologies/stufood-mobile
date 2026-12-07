@@ -166,7 +166,7 @@ export function OptionSelectField({
                   <Text
                     className={cn(
                       "flex-1 text-base leading-[22px]",
-                      isSelected ? "font-sans-extrabold" : "font-sans-semibold",
+                      isSelected ? "font-sans-bold" : "font-sans-semibold",
                     )}
                   >
                     {item.rowLabel ?? item.label}

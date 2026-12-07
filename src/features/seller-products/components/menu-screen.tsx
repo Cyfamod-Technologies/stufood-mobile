@@ -10,12 +10,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors } from "~/lib/colors";
+import { QueryErrorState } from "~/components/query-error-state";
 import { Button } from "~/components/ui/button";
+import { Chip } from "~/components/ui/chip";
+import { Dialog } from "~/components/ui/dialog";
 import { EmptyState } from "~/components/ui/empty-state";
+import { ScreenHeader } from "~/components/ui/screen-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { MENU_LABELS } from "../constants";
 import {
   useChangeProductStatus,
+  useDeleteProduct,
   useDebouncedValue,
   useMenuCount,
   useMenuItems,
@@ -27,8 +32,6 @@ import {
   menuSummary,
   type FoodFilter,
 } from "../utils";
-import { Chip } from "./chip";
-import { ListHeader } from "./list-header";
 import { MenuItemRow } from "./menu-item-row";
 import { SearchField } from "./search-field";
 
@@ -46,6 +49,8 @@ export function MenuScreen() {
   // params yet), see utils.ts.
   const [foodFilter, setFoodFilter] = useState<FoodFilter>("all");
   const [refreshing, setRefreshing] = useState(false);
+  const [deleting, setDeleting] = useState<SellerProduct | null>(null);
+  const remove = useDeleteProduct();
 
   const list = useMenuItems(search);
   const count = useMenuCount();
@@ -82,25 +87,24 @@ export function MenuScreen() {
 
   const goToForm = () => router.push("/menu/add-food");
 
+  const confirmDelete = () => {
+    if (!deleting) return;
+    remove.mutate(deleting.id, { onSettled: () => setDeleting(null) });
+  };
+
   const renderEmpty = () => {
     if (list.isLoading) {
       return (
         <View className="gap-4" accessibilityLabel="Loading your menu">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[84px] rounded-[20px]" />
+            <Skeleton key={i} className="h-[88px] rounded-card" />
           ))}
         </View>
       );
     }
     if (list.isError) {
       return (
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your menu"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => void list.refetch()}
-        />
+        <QueryErrorState what="your menu" onRetry={() => void list.refetch()} />
       );
     }
     // A client-side filter over partial data: keep loading before giving up.
@@ -115,8 +119,8 @@ export function MenuScreen() {
       return (
         <EmptyState
           icon="search-outline"
-          title="No results"
-          message={`Nothing on your menu matches “${search}”.`}
+          title="No dishes match"
+          message="Try another word."
         />
       );
     }
@@ -132,9 +136,9 @@ export function MenuScreen() {
     return (
       <EmptyState
         icon="restaurant-outline"
-        title="Your menu is empty"
-        message="Add your first food item and it will show up here."
-        actionLabel="Add food item"
+        title="No dishes yet"
+        message="Add your first dish to start taking orders."
+        actionLabel="Add dish"
         onAction={goToForm}
       />
     );
@@ -167,7 +171,7 @@ export function MenuScreen() {
   return (
     <View className="flex-1">
       <View className="gap-4 px-5 pb-4" style={{ paddingTop: insets.top + 12 }}>
-        <ListHeader title="Menu" subtitle={menuSummary(count.data)} />
+        <ScreenHeader title="Menu" subtitle={menuSummary(count.data)} />
 
         <SearchField
           value={searchText}
@@ -200,11 +204,12 @@ export function MenuScreen() {
           <MenuItemRow
             product={item}
             onTogglePublished={onTogglePublished}
+            onDelete={setDeleting}
             busy={isPending && variables?.id === item.id}
           />
         )}
         contentContainerStyle={{
-          gap: 16,
+          gap: 12,
           paddingHorizontal: 20,
           paddingBottom: LIST_BOTTOM_PADDING,
         }}
@@ -231,8 +236,23 @@ export function MenuScreen() {
         }
         className="absolute bottom-5 right-5 min-h-[60px] pl-[18px] pr-6"
       >
-        Add food
+        Add dish
       </Button>
+
+      <Dialog
+        visible={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Delete this dish?"
+        message={`${deleting?.name ?? "This dish"} will be removed from your menu. This cannot be undone.`}
+        icon="trash-outline"
+        tone="error"
+        destructive
+        primaryLabel="Delete"
+        onPrimary={confirmDelete}
+        primaryLoading={remove.isPending}
+        secondaryLabel="Keep dish"
+        onSecondary={() => setDeleting(null)}
+      />
     </View>
   );
 }

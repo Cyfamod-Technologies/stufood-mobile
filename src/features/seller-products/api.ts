@@ -39,6 +39,11 @@ const SellerProductService = {
     return data.message;
   },
 
+  /** GET /seller/product/delete/{id}: removes the item from the menu. */
+  remove: async (id: number): Promise<void> => {
+    await axiosPrivate.get(`/seller/product/delete/${id}`);
+  },
+
   /** Published switch. At the package limit this also fails for unpublish. */
   changeStatus: async ({ id, status }: ChangeStatusInput): Promise<void> => {
     await axiosPrivate.post("/seller/product/change-status", {
