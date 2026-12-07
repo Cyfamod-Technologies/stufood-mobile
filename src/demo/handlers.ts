@@ -102,12 +102,7 @@ export function tokenFor(set: DemoDataSet): string {
 export function dataSetFromToken(token: string | null): DemoDataSet | null {
   if (!token?.startsWith(SESSION_PREFIX)) return null;
   const set = token.slice(SESSION_PREFIX.length);
-  return set === "product" ||
-    set === "food" ||
-    set === "service" ||
-    set === "fresh"
-    ? set
-    : null;
+  return set === "food" || set === "fresh" ? set : null;
 }
 
 const asString = (value: unknown): string =>
@@ -513,7 +508,7 @@ on("POST", /^\/seller\/orders\/update-payment-status$/, (request) => {
 });
 
 // ---------------------------------------------------------------------------
-// Catalogue
+// Menu
 // ---------------------------------------------------------------------------
 
 const DAY_NAMES = [
@@ -568,7 +563,6 @@ function listingRow(listing: DemoListing, now: Date) {
     name: listing.name,
     listing_type: listing.listingType,
     food_meta: listing.foodMeta ?? [],
-    service_meta: listing.serviceMeta ?? [],
     food_availability: availabilityOf(listing, now),
     thumbnail_img: listing.thumbnail,
     price: naira(listing.unitPrice),
@@ -603,7 +597,6 @@ on("GET", /^\/seller\/products\/categories$/, () =>
 on("POST", /^\/seller\/products\/add$/, (request) => {
   const db = dbOf(request);
   const { body } = request;
-  const type = asString(body.listing_type) as DemoListing["listingType"];
   const name = asString(body.name).trim();
 
   const errors: Record<string, string[]> = {};
@@ -629,7 +622,7 @@ on("POST", /^\/seller\/products\/add$/, (request) => {
 
   db.listings.push({
     id: db.next.listing++,
-    listingType: type,
+    listingType: "food",
     name,
     categoryIds,
     unitPrice: asNumber(body.unit_price),
@@ -641,21 +634,17 @@ on("POST", /^\/seller\/products\/add$/, (request) => {
     approved: true,
     description: asString(body.description),
     foodMeta: (body.food_meta as FoodMeta | undefined) ?? null,
-    serviceMeta:
-      (body.service_meta as DemoListing["serviceMeta"] | undefined) ?? null,
   });
 
-  const label =
-    type === "food" ? "Food" : type === "service" ? "Service" : "Product";
-  return message(`${label} has been inserted successfully`);
+  return message("Food has been inserted successfully");
 });
 
 on("POST", /^\/seller\/product\/change-status$/, (request) => {
   const db = dbOf(request);
   const listing = db.listings.find((l) => l.id === asNumber(request.body.id));
-  if (!listing) return refuse("Product not found");
+  if (!listing) return refuse("Food item not found");
   listing.published = asNumber(request.body.status) === 1;
-  return message("Product status has been updated");
+  return message("Food item status has been updated");
 });
 
 // ---------------------------------------------------------------------------

@@ -117,7 +117,7 @@ export function AddFoodScreen() {
     if (blockedByPhotos) return;
     setServerNotice([]);
     createFood(buildFoodPayload(values, uploads.uploadedIds), {
-      onSuccess: () => router.replace("/catalogue/saved"),
+      onSuccess: () => router.replace("/menu/saved"),
       onError: (error) => {
         const errors = getValidationErrors(error);
         if (!errors) return;

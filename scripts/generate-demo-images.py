@@ -805,7 +805,6 @@ def placeholder(path):
 def main():
     shop_logo(OUT / "shop" / "logo.png")
     monogram_logo(OUT / "shop" / "logo-kitchen.png", "#C4521B", "#8F3410", "MN", "pot")
-    monogram_logo(OUT / "shop" / "logo-fixit.png", "#2F6FEB", "#1F4FB5", "FI", "wrench")
 
     id_card(OUT / "documents" / "student-id.jpg")
     cac_certificate(OUT / "documents" / "cac-certificate.jpg")

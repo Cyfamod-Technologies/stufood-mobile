@@ -45,21 +45,6 @@ const unitField = z
 export const wholeNumber = (message: string) =>
   z.string().trim().regex(/^\d+$/, message);
 
-export const productSchema = z.object({
-  name: nameField("product"),
-  category_id: categoryField,
-  unit_price: priceField,
-  current_stock: z
-    .string()
-    .trim()
-    .min(1, "Enter the quantity")
-    .regex(/^\d+$/, "Quantity must be a whole number"),
-  unit: unitField,
-  cash_on_delivery: z.boolean(),
-});
-
-export type ProductFormValues = z.infer<typeof productSchema>;
-
 const deliveryOption = z.enum(["delivery", "pickup", "dine_in"]);
 const day = z.enum([
   "monday",
@@ -183,13 +168,4 @@ export const FOOD_DEFAULT_VALUES: FoodFormValues = {
   time_from: "",
   time_to: "",
   sold_out: false,
-};
-
-export const PRODUCT_DEFAULT_VALUES: ProductFormValues = {
-  name: "",
-  category_id: "",
-  unit_price: "",
-  current_stock: "",
-  unit: "",
-  cash_on_delivery: true,
 };

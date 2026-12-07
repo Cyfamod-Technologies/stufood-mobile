@@ -1,37 +1,17 @@
 import type * as ImagePicker from "expo-image-picker";
-import { demoControl } from "./control";
 import { demoImage, type DemoImageKey } from "./images";
 
 export type DemoPhotoPurpose = "listing" | "logo" | "banner" | "document";
 
-const POOLS: Record<string, DemoImageKey[]> = {
-  product: [
-    "products/sneakers",
-    "products/backpack",
-    "products/speaker",
-    "products/hoodie",
-    "products/notebooks",
-    "products/water-bottle",
-    "products/desk-lamp",
-    "products/power-bank",
-  ],
-  food: [
-    "food/suya",
-    "food/shawarma",
-    "food/puff-puff",
-    "food/smoothie",
-    "food/meat-pie",
-    "food/jollof-rice",
-  ],
-  service: [
-    "services/photography",
-    "services/printing",
-    "services/laundry",
-    "services/tailoring",
-    "services/tutoring",
-    "services/laptop-repair",
-  ],
-};
+/** Photos the listing picker cycles through (food only). */
+const LISTING_PHOTOS: DemoImageKey[] = [
+  "food/suya",
+  "food/shawarma",
+  "food/puff-puff",
+  "food/smoothie",
+  "food/meat-pie",
+  "food/jollof-rice",
+];
 
 const LOGOS: DemoImageKey[] = ["shop/logo", "people/seller", "people/grace"];
 const BANNERS: DemoImageKey[] = [
@@ -67,13 +47,8 @@ function poolFor(purpose: DemoPhotoPurpose): [DemoImageKey[], string] {
       return [BANNERS, "banner"];
     case "document":
       return [DOCUMENTS, "document"];
-    default: {
-      const kind =
-        demoControl.dataSet === "food" || demoControl.dataSet === "service"
-          ? demoControl.dataSet
-          : "product";
-      return [POOLS[kind], `listing-${kind}`];
-    }
+    default:
+      return [LISTING_PHOTOS, "listing"];
   }
 }
 

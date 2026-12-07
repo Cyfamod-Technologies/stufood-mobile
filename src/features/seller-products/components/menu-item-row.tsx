@@ -10,20 +10,23 @@ import { Toggle } from "~/components/ui/toggle";
 import type { SellerProduct } from "../types";
 import { availabilityLine, formatListPrice, rowBadge } from "../utils";
 
-interface ProductRowProps {
+interface MenuItemRowProps {
   product: SellerProduct;
   onTogglePublished: (product: SellerProduct, next: boolean) => void;
   /** True while this row's publish request is in flight. */
   busy?: boolean;
 }
 
-// One catalogue row: thumbnail, name, price + stock/approval badge, and the
-// Published switch. Food rows add the availability line.
-function ProductRowBase({ product, onTogglePublished, busy }: ProductRowProps) {
+// One menu row: thumbnail, name, price + stock/approval badge, the
+// availability line and the Published switch.
+function MenuItemRowBase({
+  product,
+  onTogglePublished,
+  busy,
+}: MenuItemRowProps) {
   const colors = useThemeColors();
   const [imageFailed, setImageFailed] = useState(false);
   const badge = rowBadge(product);
-  const isFood = product.listing_type === "food";
   const showImage = Boolean(product.thumbnail_img) && !imageFailed;
 
   return (
@@ -42,7 +45,7 @@ function ProductRowBase({ product, onTogglePublished, busy }: ProductRowProps) {
           />
         ) : (
           <Ionicons
-            name={isFood ? "restaurant-outline" : "image-outline"}
+            name="restaurant-outline"
             size={25}
             color={colors["brand-text"]}
           />
@@ -83,11 +86,9 @@ function ProductRowBase({ product, onTogglePublished, busy }: ProductRowProps) {
             )}
           />
         </View>
-        {isFood ? (
-          <Text tone="muted" className="font-sans-medium text-[13px] leading-4">
-            {availabilityLine(product)}
-          </Text>
-        ) : null}
+        <Text tone="muted" className="font-sans-medium text-[13px] leading-4">
+          {availabilityLine(product)}
+        </Text>
       </View>
 
       <View className="items-end gap-2">
@@ -105,4 +106,4 @@ function ProductRowBase({ product, onTogglePublished, busy }: ProductRowProps) {
   );
 }
 
-export const ProductRow = memo(ProductRowBase);
+export const MenuItemRow = memo(MenuItemRowBase);

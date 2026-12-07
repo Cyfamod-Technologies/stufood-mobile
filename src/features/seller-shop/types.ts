@@ -1,7 +1,3 @@
-/** Business category of a shop. The API does not return it yet (see the vendor
- * API audit), so `ShopInfo.business_category` is optional. */
-export type ShopType = "product" | "food" | "service";
-
 /** `data` of GET /seller/shop/info (ShopDetailsCollection). */
 export interface ShopInfo {
   id: number;
@@ -33,12 +29,10 @@ export interface ShopInfo {
   bank_acc_name: string | null;
   bank_acc_no: string | null;
   bank_routing_no: string | null;
-  /** Number of products (all types). */
+  /** Number of listings (the food items on the menu). */
   products: number;
   /** Delivered orders. */
   orders: number;
   /** Formatted money string of paid sales. */
   sales: string;
-  /** Not returned yet — needs a backend change. */
-  business_category?: ShopType;
 }

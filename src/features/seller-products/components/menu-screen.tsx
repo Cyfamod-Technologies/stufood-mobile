@@ -13,53 +13,60 @@ import { useThemeColors } from "~/lib/colors";
 import { Button } from "~/components/ui/button";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Skeleton } from "~/components/ui/skeleton";
-import { Chip } from "~/features/seller-products/components/chip";
-import { ListHeader } from "~/features/seller-products/components/list-header";
-import { useChangeProductStatus } from "~/features/seller-products/hooks";
-import type { SellerProduct } from "~/features/seller-products/types";
-import { useSellerServices } from "../hooks";
+import { MENU_LABELS } from "../constants";
 import {
-  SERVICE_FILTERS,
-  matchesServiceFilter,
-  servicesSummary,
-  type ServiceFilter,
+  useChangeProductStatus,
+  useDebouncedValue,
+  useMenuCount,
+  useMenuItems,
+} from "../hooks";
+import type { SellerProduct } from "../types";
+import {
+  FOOD_FILTERS,
+  matchesFoodFilter,
+  menuSummary,
+  type FoodFilter,
 } from "../utils";
-import { ServiceRow } from "./service-row";
+import { Chip } from "./chip";
+import { ListHeader } from "./list-header";
+import { MenuItemRow } from "./menu-item-row";
+import { SearchField } from "./search-field";
 
 // Space under the list so the last row clears the floating Add button.
 const LIST_BOTTOM_PADDING = 112;
 
-export function ServicesScreen() {
+export function MenuScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
-  // TODO(backend): runs on the loaded pages only (no server filter yet).
-  const [filter, setFilter] = useState<ServiceFilter>("all");
+
+  const [searchText, setSearchText] = useState("");
+  const search = useDebouncedValue(searchText.trim());
+  // TODO(backend): this filter runs on the loaded pages only (no server
+  // params yet), see utils.ts.
+  const [foodFilter, setFoodFilter] = useState<FoodFilter>("all");
   const [refreshing, setRefreshing] = useState(false);
 
-  const list = useSellerServices();
+  const list = useMenuItems(search);
+  const count = useMenuCount();
   const {
     mutate: changeStatus,
     isPending,
     variables,
   } = useChangeProductStatus();
 
-  const total = list.data?.pages[0]?.meta?.total;
-  const filtersActive = filter !== "all";
+  const filtersActive = foodFilter !== "all";
 
-  const items = useMemo(
-    () =>
-      (list.data?.pages.flatMap((page) => page.data) ?? []).filter((service) =>
-        matchesServiceFilter(service, filter),
-      ),
-    [list.data, filter],
-  );
+  const items = useMemo(() => {
+    const all = list.data?.pages.flatMap((page) => page.data) ?? [];
+    return all.filter((p) => matchesFoodFilter(p, foodFilter));
+  }, [list.data, foodFilter]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await list.refetch();
+    await Promise.all([list.refetch(), count.refetch()]);
     setRefreshing(false);
-  }, [list]);
+  }, [list, count]);
 
   const onEndReached = () => {
     if (list.hasNextPage && !list.isFetchingNextPage && !list.isError) {
@@ -68,17 +75,17 @@ export function ServicesScreen() {
   };
 
   const onTogglePublished = useCallback(
-    (service: SellerProduct, next: boolean) =>
-      changeStatus({ id: service.id, status: next }),
+    (product: SellerProduct, next: boolean) =>
+      changeStatus({ id: product.id, status: next }),
     [changeStatus],
   );
 
-  const goToForm = () => router.push("/services/add");
+  const goToForm = () => router.push("/menu/add-food");
 
   const renderEmpty = () => {
     if (list.isLoading) {
       return (
-        <View className="gap-4" accessibilityLabel="Loading your services">
+        <View className="gap-4" accessibilityLabel="Loading your menu">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-[84px] rounded-[20px]" />
           ))}
@@ -89,7 +96,7 @@ export function ServicesScreen() {
       return (
         <EmptyState
           icon="cloud-offline-outline"
-          title="Couldn't load your services"
+          title="Couldn't load your menu"
           message="Check your connection and try again."
           actionLabel="Try again"
           onAction={() => void list.refetch()}
@@ -104,21 +111,30 @@ export function ServicesScreen() {
         </View>
       );
     }
+    if (search) {
+      return (
+        <EmptyState
+          icon="search-outline"
+          title="No results"
+          message={`Nothing on your menu matches “${search}”.`}
+        />
+      );
+    }
     if (filtersActive) {
       return (
         <EmptyState
           icon="funnel-outline"
           title="Nothing here"
-          message="No services match this filter."
+          message={`No ${MENU_LABELS.plural} match this filter.`}
         />
       );
     }
     return (
       <EmptyState
-        icon="construct-outline"
-        title="No services yet"
-        message="Add your first service and it will show up here."
-        actionLabel="Add service"
+        icon="restaurant-outline"
+        title="Your menu is empty"
+        message="Add your first food item and it will show up here."
+        actionLabel="Add food item"
         onAction={goToForm}
       />
     );
@@ -151,7 +167,13 @@ export function ServicesScreen() {
   return (
     <View className="flex-1">
       <View className="gap-4 px-5 pb-4" style={{ paddingTop: insets.top + 12 }}>
-        <ListHeader title="Services" subtitle={servicesSummary(total)} />
+        <ListHeader title="Menu" subtitle={menuSummary(count.data)} />
+
+        <SearchField
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder={MENU_LABELS.search}
+        />
 
         <ScrollView
           horizontal
@@ -160,12 +182,12 @@ export function ServicesScreen() {
           contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
           accessibilityRole="tablist"
         >
-          {SERVICE_FILTERS.map((option) => (
+          {FOOD_FILTERS.map((option) => (
             <Chip
               key={option.value}
               label={option.label}
-              selected={filter === option.value}
-              onPress={() => setFilter(option.value)}
+              selected={foodFilter === option.value}
+              onPress={() => setFoodFilter(option.value)}
             />
           ))}
         </ScrollView>
@@ -175,8 +197,8 @@ export function ServicesScreen() {
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <ServiceRow
-            service={item}
+          <MenuItemRow
+            product={item}
             onTogglePublished={onTogglePublished}
             busy={isPending && variables?.id === item.id}
           />
@@ -190,6 +212,8 @@ export function ServicesScreen() {
         ListFooterComponent={renderFooter}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.5}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -207,7 +231,7 @@ export function ServicesScreen() {
         }
         className="absolute bottom-5 right-5 min-h-[60px] pl-[18px] pr-6"
       >
-        Add
+        Add food
       </Button>
     </View>
   );

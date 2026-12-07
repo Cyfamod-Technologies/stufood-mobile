@@ -1,8 +1,4 @@
-import type {
-  FoodFormValues,
-  ProductFormValues,
-} from "~/features/seller-products/schemas";
-import type { ServiceFormValues } from "~/features/seller-services/schemas";
+import type { FoodFormValues } from "~/features/seller-products/schemas";
 import type {
   PayoutValues,
   ShopProfileValues,
@@ -27,43 +23,6 @@ function cycle<T>(name: string, variants: T[]): T {
   const index = counters[name] ?? 0;
   counters[name] = index + 1;
   return variants[index % variants.length];
-}
-
-export function productSample(): ProductFormValues {
-  const index = counters.product ?? 0;
-  queueDemoPhotos(
-    ...([
-      ["products/backpack", "products/notebooks"],
-      ["products/speaker", "products/power-bank"],
-      ["products/notebooks", "products/desk-lamp"],
-    ][index % 3] as DemoImageKey[]),
-  );
-  return cycle<ProductFormValues>("product", [
-    {
-      name: "Laptop sleeve 15 inch",
-      category_id: "22",
-      unit_price: "6500",
-      current_stock: "25",
-      unit: "Pcs",
-      cash_on_delivery: true,
-    },
-    {
-      name: "Mechanical keyboard",
-      category_id: "12",
-      unit_price: "28000",
-      current_stock: "7",
-      unit: "Pc",
-      cash_on_delivery: true,
-    },
-    {
-      name: "Scientific calculator",
-      category_id: "32",
-      unit_price: "7500",
-      current_stock: "40",
-      unit: "Pcs",
-      cash_on_delivery: false,
-    },
-  ]);
 }
 
 export function foodSample(): FoodFormValues {
@@ -112,54 +71,17 @@ export function foodSample(): FoodFormValues {
   ]);
 }
 
-export function serviceSample(): ServiceFormValues {
-  const index = counters.service ?? 0;
-  queueDemoPhotos(
-    ...([
-      ["services/laptop-repair", "services/printing"],
-      ["services/tutoring", "services/photography"],
-    ][index % 2] as DemoImageKey[]),
-  );
-  return cycle<ServiceFormValues>("service", [
-    {
-      name: "Phone screen replacement",
-      service_type: "repair_maintenance",
-      category_id: "61",
-      description:
-        "Same-day screen replacement for iPhone and Android phones, with a 30-day warranty.",
-      pricing_type: "fixed_price",
-      unit_price: "15000",
-      slot_mode: "limited",
-      current_stock: "10",
-      location: "Shop 12, Akoka Plaza, Lagos",
-      service_area: "Akoka and Yaba",
-    },
-    {
-      name: "CV writing and review",
-      service_type: "consultation",
-      category_id: "62",
-      description: "A one-hour session to write or polish your CV.",
-      pricing_type: "hourly_rate",
-      unit_price: "4000",
-      slot_mode: "unlimited",
-      current_stock: "",
-      location: "Online",
-      service_area: "Anywhere in Nigeria",
-    },
-  ]);
-}
-
 export function shopProfileSample(): ShopProfileValues {
   return cycle<ShopProfileValues>("shop", [
     {
-      name: "Campus Mart Express",
+      name: "Mama Ngozi's Kitchen Express",
       phone: "0803 123 4567",
       address: "Block B, Shop 4, Yaba Tech Plaza, Lagos",
     },
     {
-      name: "Campus Mart",
-      phone: "08031234567",
-      address: "Shop 12, Akoka Plaza, Akoka, Lagos",
+      name: "Mama Ngozi's Kitchen",
+      phone: "08052345678",
+      address: "14 Moremi Road, Akoka, Lagos",
     },
   ]);
 }
@@ -242,9 +164,9 @@ export function verificationSample(
 }
 
 export const authSample = {
-  /** Sign-in with the products and food demo shop. */
-  email: "shop@campusmart.com",
-  phone: "0803 123 4567",
+  /** Sign-in with the food demo shop. */
+  email: "kitchen@mamangozi.com",
+  phone: "0805 234 5678",
   password: DEMO_PASSWORD,
   resetCode: DEMO_RESET_CODE,
   newPassword: "NewPass@123",
