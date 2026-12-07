@@ -194,7 +194,6 @@ export function RiderHomeScreen() {
                 <DeliveryCard
                   key={item.id}
                   item={item}
-                  showPickup
                   onPress={() =>
                     router.push({
                       pathname: "/(tabs)/home/delivery/[id]",
