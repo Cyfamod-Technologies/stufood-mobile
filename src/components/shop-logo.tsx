@@ -3,7 +3,7 @@ import { Image, View } from "react-native";
 import { Text } from "~/components/ui/text";
 import { getInitials } from "~/lib/utils/helpers";
 
-export type ShopLogoSize = 24 | 40 | 56 | 72;
+export type ShopLogoSize = 24 | 40 | 48 | 56 | 72;
 
 interface ShopLogoProps {
   /** Shop logo URL. Initials are shown when missing, loading or failed. */
@@ -23,6 +23,7 @@ interface ShopLogoProps {
 const INITIALS_SIZE: Record<ShopLogoSize, number> = {
   24: 9,
   40: 15,
+  48: 18,
   56: 21,
   72: 27,
 };

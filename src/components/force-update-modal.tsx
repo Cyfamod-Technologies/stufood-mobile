@@ -1,16 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  Linking,
-  Modal,
-  Platform,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Linking, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
-import { Ionicons } from "@expo/vector-icons";
-import { useThemeColors } from "~/lib/colors";
+import { Dialog } from "~/components/ui/dialog";
 import { useGetAppVersionConfig } from "~/features/app-version/hooks";
 
 // ─── Store URLs ───────────────────────────────────────────────────────────────
@@ -57,7 +49,6 @@ function isVersionOlder(a: string, b: string): boolean {
  * simply never appears until the endpoint is wired up.
  */
 export function ForceUpdateModal() {
-  const colors = useThemeColors();
   const { data: appVersionConfig, isLoading } = useGetAppVersionConfig();
 
   const currentVersion = Constants.expoConfig?.version ?? "0.0.0";
@@ -113,63 +104,19 @@ export function ForceUpdateModal() {
   if (!needsUpdate || !visible) return null;
 
   return (
-    <Modal
+    <Dialog
       visible
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={canDismiss ? handleDismiss : undefined}
-    >
-      <View className="flex-1 items-center justify-center bg-black/60 px-6">
-        <View className="w-full max-w-sm rounded-2xl border border-border bg-card p-7">
-          {/* Icon */}
-          <View className="mb-5 items-center">
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-muted">
-              <Ionicons
-                name="rocket-outline"
-                size={32}
-                color={colors.primary}
-              />
-            </View>
-          </View>
-
-          {/* Title */}
-          <Text className="mb-2 text-center text-xl font-bold text-foreground">
-            New Update Available
-          </Text>
-
-          {/* Body */}
-          <Text className="mb-7 text-center text-sm leading-5 text-muted-foreground">
-            A new version of {APP_NAME} is available on the{" "}
-            {Platform.OS === "ios" ? "App Store" : "Play Store"}. Please update
-            to enjoy the latest features and improvements.
-          </Text>
-
-          {/* Update Now */}
-          <TouchableOpacity
-            onPress={handleUpdate}
-            activeOpacity={0.85}
-            className="mb-3 w-full items-center rounded-xl bg-primary py-3.5"
-          >
-            <Text className="text-sm font-bold text-primary-foreground">
-              Update Now
-            </Text>
-          </TouchableOpacity>
-
-          {/* Later (hidden once dismiss budget is exhausted) */}
-          {canDismiss && (
-            <TouchableOpacity
-              onPress={handleDismiss}
-              activeOpacity={0.7}
-              className="w-full items-center rounded-xl border border-border py-3.5"
-            >
-              <Text className="text-sm font-semibold text-muted-foreground">
-                Later
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-    </Modal>
+      icon="rocket-outline"
+      tone="brand"
+      title="New Update Available"
+      message={`A new version of ${APP_NAME} is available on the ${
+        Platform.OS === "ios" ? "App Store" : "Play Store"
+      }. Please update to enjoy the latest features and improvements.`}
+      primaryLabel="Update Now"
+      onPrimary={handleUpdate}
+      secondaryLabel={canDismiss ? "Later" : undefined}
+      onSecondary={handleDismiss}
+      onClose={canDismiss ? handleDismiss : undefined}
+    />
   );
 }

@@ -8,6 +8,7 @@ import {
   type Path,
 } from "react-hook-form";
 import { Input } from "~/components/ui/input";
+import { useThemeColors } from "~/lib/colors";
 
 /**
  * Supported field types. Each maps to sensible TextInput defaults
@@ -74,6 +75,7 @@ export function FormField<T extends FieldValues>({
   type = "text",
   ...inputProps
 }: FormFieldProps<T>) {
+  const colors = useThemeColors();
   const [showPassword, setShowPassword] = useState(false);
   const preset = FIELD_PRESETS[type];
   const isPassword = type === "password";
@@ -106,7 +108,7 @@ export function FormField<T extends FieldValues>({
                 <Ionicons
                   name={showPassword ? "eye-off-outline" : "eye-outline"}
                   size={20}
-                  color="#71717a"
+                  color={colors["muted-foreground"]}
                 />
               </Pressable>
             ) : (
