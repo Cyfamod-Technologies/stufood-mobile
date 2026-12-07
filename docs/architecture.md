@@ -8,6 +8,74 @@ TanStack Query, HTTP with Axios, light client state with Zustand, and forms with
 React Hook Form + Zod. Crash/perf reporting uses Sentry and over-the-air updates
 use Expo Updates.
 
+## Platform scope
+
+Stufood is a **food** platform. In the mobile apps:
+
+- **Customers** browse, order and track food only. **Vendors** run a food shop
+  only: menu (dishes and Build your own), orders, money and payouts. Neither app
+  lists, sells, searches, carts or manages products, and there are no product
+  or service shop types. The vendor app has one layout: Home, Orders, Menu,
+  Money, More.
+- Non-food **products** are sold only on the Stufood website and its seller
+  dashboard. Those orders are delivered by the same riders, so products appear
+  **only in the rider's screens** (assignments, deliveries, delivery detail),
+  never in the customer or vendor apps. Tracking a product order is a website
+  feature.
+- **Riders** therefore handle two kinds of delivery and must be told exactly
+  what they are picking up.
+
+### Rider delivery item
+
+Every delivery carries what is being carried, so the rider can handle it
+properly. All fields are proposed extensions of the `delivery-boy/*` responses
+(`TODO(backend)`, like the other extension fields in `rider-deliveries/types.ts`).
+
+| Field           | Values                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `item_type`     | `food` or `product`                                                                                             |
+| `package_count` | Number of bags, boxes or containers                                                                             |
+| `size`          | `small`, `medium`, `large`                                                                                      |
+| `items`         | Names and quantities                                                                                            |
+| `handling_tags` | Any of `hot`, `cold`, `liquid`, `upright`, `fragile`, `heavy`, `bulky`, `dry`, each with a one-line instruction |
+| `handling_note` | Optional sender note, up to 140 characters                                                                      |
+
+Where the values come from:
+
+- **Food:** the vendor sets handling tags on each dish (and plate item) in the
+  vendor app, pre-filled from the category (hot meals: Hot; soup, stew and
+  drinks: Liquid and Upright). A plate request merges its items' tags.
+- **Product:** the website seller sets the tags, size and note in the seller
+  dashboard.
+
+How the rider app uses them:
+
+- Delivery cards and assignment alerts show the item type, package count and
+  top tags ("New delivery · Food · Hot · 2 bags").
+- Delivery detail opens with a **"What you're picking up"** card (type, count,
+  size, items, every tag with its instruction, sender note) above the stops.
+- **Mark as picked up** opens a checkpoint sheet: confirm the package count and
+  that the handling notes were read. While On the way, a handling strip stays
+  pinned under the header.
+- Several active deliveries list food first (time-sensitive) and products
+  after. A Large or Heavy item for a rider on a bicycle or on foot shows a
+  "may not fit your vehicle" warning.
+
+### Current code versus this scope
+
+Built: the vendor app is food only (no `ShopType`, one tab bar of Home, Orders,
+Menu, Money, More) and riders see the item type badge, package count and top two
+handling tags on delivery cards, the "What you're picking up" card at the top of
+the delivery detail, and the pickup checkpoint sheet before "Mark as picked up".
+The item fields are demo-only until the backend sends them (`TODO(backend)` in
+`rider-deliveries/types.ts` and `api.ts`).
+
+Not built yet: handling tags per dish in the vendor Add food form, the pinned
+handling strip while On the way, the "may not fit your vehicle" warning, the
+food-first ordering of several active deliveries and the time-sensitive
+indicator. The vendor category picker also still lists whatever tree the API
+returns (`TODO(backend)` in `seller-products/types.ts`).
+
 ## Routing
 
 Routing is file-based via **Expo Router 58** (`main: "expo-router/entry"`).
@@ -16,8 +84,7 @@ Typed routes are enabled (`experiments.typedRoutes`).
 ### Two apps, one codebase
 
 One project builds 2 apps: **customer** (customers and riders) and **vendor**.
-The customer app sells **food only**; product e-commerce is the website
-(see the stuqet-docs `platform-scope.md`).
+Both deal with **food only**; see [Platform scope](#platform-scope).
 Each has its own self-contained route tree — `src/routes/customer` and
 `src/routes/vendor` — while components, hooks, features, `lib`, providers, theme
 and styles are shared by both.
