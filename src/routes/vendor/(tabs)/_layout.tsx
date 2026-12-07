@@ -5,65 +5,48 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { Text } from "~/components/ui/text";
-import { useShopType } from "~/features/seller-shop/hooks";
-import type { ShopType } from "~/features/seller-shop/types";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
 interface TabConfig {
-  name: "index" | "orders" | "catalogue" | "services" | "money" | "more";
+  name: "index" | "orders" | "menu" | "money" | "more";
   title: string;
   icon: IoniconName;
   iconFocused: IoniconName;
-  /** Shop types that get this tab; the rest hide it (`href: null`). */
-  shops: ShopType[];
 }
 
-// Product and food shops get five tabs, service shops three (HomeService
-// board). Every route stays registered so deep links keep working; the tabs
-// that do not apply are only hidden from the bar.
+// One layout for every vendor (the platform is food only): Home, Orders, Menu,
+// Money, More.
 const TABS: TabConfig[] = [
   {
     name: "index",
     title: "Home",
     icon: "home-outline",
     iconFocused: "home",
-    shops: ["product", "food", "service"],
   },
   {
     name: "orders",
     title: "Orders",
     icon: "receipt-outline",
     iconFocused: "receipt",
-    shops: ["product", "food"],
   },
   {
-    name: "catalogue",
-    title: "Catalogue",
-    icon: "cube-outline",
-    iconFocused: "cube",
-    shops: ["product", "food"],
-  },
-  {
-    name: "services",
-    title: "Services",
-    icon: "construct-outline",
-    iconFocused: "construct",
-    shops: ["service"],
+    name: "menu",
+    title: "Menu",
+    icon: "restaurant-outline",
+    iconFocused: "restaurant",
   },
   {
     name: "money",
     title: "Money",
     icon: "wallet-outline",
     iconFocused: "wallet",
-    shops: ["product", "food"],
   },
   {
     name: "more",
     title: "More",
     icon: "ellipsis-horizontal",
     iconFocused: "ellipsis-horizontal",
-    shops: ["product", "food", "service"],
   },
 ];
 
@@ -71,8 +54,7 @@ const TABS: TabConfig[] = [
  * forms, order details, withdraw, the More sub-screens and support. Keyed by
  * tab, then by the second path segment. */
 const FORM_SCREENS: Record<string, readonly string[]> = {
-  catalogue: ["add-product", "add-food", "saved"],
-  services: ["add", "saved"],
+  menu: ["add-food", "saved"],
   orders: ["[id]"],
   money: ["withdraw", "withdraw-done"],
   more: [
@@ -94,7 +76,6 @@ const BAR_MIN_BOTTOM = 14;
 export default function TabLayout() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const shopType = useShopType();
   const segments: string[] = useSegments();
   const hideBar = FORM_SCREENS[segments[1] ?? ""]?.includes(segments[2] ?? "");
   const bottom = Math.max(insets.bottom, BAR_MIN_BOTTOM);
@@ -123,14 +104,13 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
       }}
     >
-      {TABS.map(({ name, title, icon, iconFocused, shops }) => (
+      {TABS.map(({ name, title, icon, iconFocused }) => (
         <Tabs.Screen
           key={name}
           name={name}
           options={{
             title,
             tabBarAccessibilityLabel: title,
-            ...(shops.includes(shopType) ? {} : { href: null }),
             tabBarIcon: ({ focused }) => (
               <View
                 className={cn(

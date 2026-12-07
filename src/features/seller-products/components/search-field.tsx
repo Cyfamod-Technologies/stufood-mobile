@@ -8,7 +8,7 @@ interface SearchFieldProps {
   placeholder: string;
 }
 
-// The catalogue search box: 48px tall (the form fields are 52), 14px radius,
+// The menu search box: 48px tall (the form fields are 52), 14px radius,
 // search icon inside on the left, clear button on the right while typing.
 export function SearchField({
   value,

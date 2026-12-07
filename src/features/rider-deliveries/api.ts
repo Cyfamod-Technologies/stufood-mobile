@@ -14,6 +14,10 @@ import type {
 //  - dashboard-summary: `today_earning`, `today_collection`, `yesterday_earning`
 //  - the delivery lists: `pickup_name`, `pickup_logo`, `dropoff_area`, `amount`,
 //    `date_label` (vendor and drop-off are not in the product order resource)
+//  - the delivery lists and details: `item_type`, `package_count`,
+//    `handling_tags`; the details also `size`, `items`, `handling_note`
+//    (the rider must be told what is being carried, see
+//    docs/architecture.md "Rider delivery item")
 //  - purchase-history-details/{id}: the `pickup` and `dropoff` stops
 //  - earning/{id}, collection/{id}: numeric `earning_amount`, `collection_amount`
 //  - change-delivery-status also takes `delivery_boy_id` (as it does today)

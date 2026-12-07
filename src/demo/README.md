@@ -30,13 +30,14 @@ data and images. Keep that pattern when you add a new call site.
 Every account uses the password `Demo@1234`. On the login screen tap a chip to
 fill it in.
 
-| Chip            | Email                   | What it shows                                                      |
-| --------------- | ----------------------- | ------------------------------------------------------------------ |
-| Products + food | `shop@campusmart.com`   | Campus Mart: products and food, five tabs                          |
-| Food shop       | `kitchen@mamangozi.com` | Mama Ngozi's Kitchen: food only                                    |
-| Service shop    | `hello@campusfixit.com` | Campus Fix-It: services, three tabs                                |
-| Under review    | `review@stuqet.com`     | Under-review screen; approved on the 2nd check, then an empty shop |
-| Suspended       | `suspended@stuqet.com`  | Suspended screen                                                   |
+| Chip         | Email                   | What it shows                                                      |
+| ------------ | ----------------------- | ------------------------------------------------------------------ |
+| Food shop    | `kitchen@mamangozi.com` | Mama Ngozi's Kitchen: a food shop, five tabs (Home to More)        |
+| Under review | `review@stuqet.com`     | Under-review screen; approved on the 2nd check, then an empty shop |
+| Suspended    | `suspended@stuqet.com`  | Suspended screen                                                   |
+
+The platform is food only, so there is a single shop. Non-food products exist
+only on the website and in the rider demo (see `rider/`).
 
 Phone sign-in works with the numbers in `data/accounts.ts`. A wrong password or
 unknown email shows the real error states. Forgot password: any account email
@@ -44,18 +45,18 @@ works and the code is `123456` (the reset screen has a fill chip).
 
 ## What is in the data
 
-| Area              | Data                                                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shop              | `data/shops.ts` (logo, banners, bank details, verification state)                                                                                                                  |
-| Catalogue         | `data/catalogue.ts`: 14 products + 8 food (Campus Mart), 12 food (kitchen), 7 services; published/unpublished, out of stock, awaiting approval, scheduled, sold out, limited stock |
-| Categories        | `data/categories.ts`: one tree shared by products, food and services                                                                                                               |
-| Orders            | `data/orders.ts`: 24 / 12 / 6 orders in every delivery status, paid and unpaid, COD, card and bank transfer                                                                        |
-| Messages          | `data/messages.ts`: 5 / 2 / 2 chats; the customer answers 4 seconds after you send                                                                                                 |
-| Notifications     | `data/notifications.ts`: orders, products, payouts, verification, some unread                                                                                                      |
-| Money             | `data/money.ts`: 12 payments, 11 withdrawals (one pending), commissions at 10%                                                                                                     |
-| Support tickets   | `data/support.ts`: pending, open and solved; support replies 6 seconds after you                                                                                                   |
-| Verification form | `data/verification.ts`: text, file, select, multi-select and radio fields                                                                                                          |
-| Images            | `images/`: real photos plus drawn logos and documents (see below)                                                                                                                  |
+| Area              | Data                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Shop              | `data/shops.ts` (logo, banners, bank details, verification state)                                                |
+| Menu              | `data/catalogue.ts`: 13 food items; published/unpublished, awaiting approval, scheduled, sold out, limited stock |
+| Categories        | `data/categories.ts`: the food category tree                                                                     |
+| Orders            | `data/orders.ts`: 12 orders in every delivery status, paid and unpaid, COD, card and bank transfer               |
+| Messages          | `data/messages.ts`: 2 chats; the customer answers 4 seconds after you send                                       |
+| Notifications     | `data/notifications.ts`: orders, menu, payouts, verification, some unread                                        |
+| Money             | `data/money.ts`: 12 payments, 11 withdrawals (one pending), commissions at 10%                                   |
+| Support tickets   | `data/support.ts`: pending, open and solved; support replies 6 seconds after you                                 |
+| Verification form | `data/verification.ts`: text, file, select, multi-select and radio fields                                        |
+| Images            | `images/`: real photos plus drawn logos and documents (see below)                                                |
 
 Dates are relative to when the app starts, so orders and chats always look
 recent.
@@ -63,7 +64,7 @@ recent.
 ## Forms
 
 Every form shows a dashed **Fill with sample data** chip in demo mode (add
-product, add food, add service, shop settings, payout details, withdraw,
+food, shop settings, payout details, withdraw,
 verification, support ticket, forgot and reset password). Sample values live in
 `samples.ts`; tapping again loads the next variant.
 
@@ -86,9 +87,9 @@ connection" switch that makes every request fail.
 
 ## Images
 
-Products, food, services, people (avatars) and the shop banners and placeholder
+Food, people (avatars) and the shop banners and placeholder
 are real photographs from Unsplash (free commercial use, no attribution needed).
-The products use the same photos as the website. Only the shop logos and the
+Only the shop logos and the
 sample documents (student ID, CAC certificate, support screenshot) are drawn:
 `scripts/generate-demo-images.py` redraws just those with Pillow and rewrites
 `images/index.ts`; it never touches the photos:
@@ -98,7 +99,7 @@ npm run demo:images
 ```
 
 To change a photo, replace the file with another of the same name, size and
-extension (food, products, services 640x640, people 480x480, banners 960x403).
+extension (food 640x640, people 480x480, banners 960x403).
 
 ## Not covered
 

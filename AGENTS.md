@@ -12,8 +12,10 @@ ships auth, a tab shell, a themed UI kit, networking, and OTA/force update
 handling.
 
 One project ships **2 apps — customer and vendor** — from a single `src/`.
-The **customer app is for food only**; the product (non-food) e-commerce
-storefront is the **website**, not a mobile app.
+**Both apps are food only.** Customers and vendors never deal with products;
+non-food products are sold on the **website**, and only riders see those
+deliveries (with item type and handling tags). See
+[docs/architecture.md](docs/architecture.md#platform-scope).
 `src/routes/customer` and `src/routes/vendor` each hold a full Expo Router route
 tree for that audience; everything else in `src/` (components, features, hooks,
 lib, providers, types) is shared by both. Which one builds/runs is controlled by
@@ -133,4 +135,5 @@ follow it; the rules that matter most:
 - [docs/setup.md](docs/setup.md) — env vars, scripts, EAS, CI secrets
 - [docs/local-builds.md](docs/local-builds.md) — local Android APK/AAB builds and versioning
 - [docs/optimistic-updates.md](docs/optimistic-updates.md) — mutation pattern
+- [docs/redesign/](docs/redesign/) — the Claude Design redesign prompt and the proposed "Build your plate" feature spec (proposals, not built)
 - [docs/releases/RELEASE_TEMPLATE.md](docs/releases/RELEASE_TEMPLATE.md) — release record format, versioning, and the never-edit-a-committed-record rule

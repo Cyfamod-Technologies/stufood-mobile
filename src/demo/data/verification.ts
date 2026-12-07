@@ -18,11 +18,11 @@ export const VERIFICATION_FORM = [
     type: "multi_select",
     label: "What do you sell?",
     options: JSON.stringify([
-      "Electronics",
-      "Fashion",
-      "School supplies",
-      "Food and drinks",
-      "Services",
+      "Rice and main dishes",
+      "Soups and swallow",
+      "Grills and suya",
+      "Snacks and pastries",
+      "Drinks and smoothies",
     ]),
   },
   {

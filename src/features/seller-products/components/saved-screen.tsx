@@ -12,8 +12,8 @@ interface SavedScreenProps {
   onSecondary: () => void;
 }
 
-// "Saved" confirmation shared by the item and service forms. Unlike a form
-// screen, its buttons sit directly on the page (no white action bar).
+// "Saved" confirmation for a new food item. Unlike a form screen, its
+// buttons sit directly on the page (no white action bar).
 export function SavedScreen({
   message,
   primaryLabel,

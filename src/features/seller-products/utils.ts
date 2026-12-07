@@ -1,6 +1,6 @@
 import { DAYS, LOW_STOCK_THRESHOLD } from "./constants";
 import { normaliseNumber } from "./schemas";
-import type { FoodFormValues, ProductFormValues } from "./schemas";
+import type { FoodFormValues } from "./schemas";
 import type {
   CategoryNode,
   CategoryOption,
@@ -75,17 +75,14 @@ export function rowBadge(product: SellerProduct): RowBadge {
   if (product.approved === false) {
     return { label: "Awaiting approval", tone: "warning" };
   }
-  if (product.listing_type === "food") {
-    const meta = foodMetaOf(product);
-    if (meta?.manual_override === "sold_out") {
-      return { label: "Sold out", tone: "destructive" };
-    }
-    if (meta?.stock_mode === "unlimited") {
-      return { label: "Unlimited", tone: "success" };
-    }
-    return stockBadge(product.current_stock, "Sold out");
+  const meta = foodMetaOf(product);
+  if (meta?.manual_override === "sold_out") {
+    return { label: "Sold out", tone: "destructive" };
   }
-  return stockBadge(product.current_stock, "Out of stock");
+  if (meta?.stock_mode === "unlimited") {
+    return { label: "Unlimited", tone: "success" };
+  }
+  return stockBadge(product.current_stock, "Sold out");
 }
 
 /** "Scheduled, 12:00 to 15:00" / "Always available" (food rows only). */
@@ -105,15 +102,7 @@ export function availabilityLine(product: SellerProduct): string {
 // filter the pages loaded so far, so counts and results are partial.
 // ---------------------------------------------------------------------------
 
-export type ProductFilter = "all" | "published" | "unpublished" | "featured";
 export type FoodFilter = "all" | "always" | "scheduled" | "sold_out";
-
-export const PRODUCT_FILTERS: { value: ProductFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "published", label: "Published" },
-  { value: "unpublished", label: "Unpublished" },
-  { value: "featured", label: "Featured" },
-];
 
 export const FOOD_FILTERS: { value: FoodFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -121,22 +110,6 @@ export const FOOD_FILTERS: { value: FoodFilter; label: string }[] = [
   { value: "scheduled", label: "Scheduled" },
   { value: "sold_out", label: "Sold out" },
 ];
-
-export function matchesProductFilter(
-  product: SellerProduct,
-  filter: ProductFilter,
-): boolean {
-  switch (filter) {
-    case "published":
-      return product.status;
-    case "unpublished":
-      return !product.status;
-    case "featured":
-      return product.featured;
-    default:
-      return true;
-  }
-}
 
 export function matchesFoodFilter(
   product: SellerProduct,
@@ -154,19 +127,10 @@ export function matchesFoodFilter(
   }
 }
 
-/** "42 products, 24 food items" from whichever totals are known. */
-export function catalogueSummary(
-  products: number | undefined,
-  food: number | undefined,
-): string | undefined {
-  const parts: string[] = [];
-  if (products !== undefined) {
-    parts.push(`${products} ${products === 1 ? "product" : "products"}`);
-  }
-  if (food !== undefined) {
-    parts.push(`${food} ${food === 1 ? "food item" : "food items"}`);
-  }
-  return parts.length ? parts.join(", ") : undefined;
+/** "24 food items" once the total is known. */
+export function menuSummary(food: number | undefined): string | undefined {
+  if (food === undefined) return undefined;
+  return `${food} ${food === 1 ? "food item" : "food items"}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -189,27 +153,6 @@ function photoFields(photoIds: number[]) {
   return photoIds.length > 0
     ? { photos: photoIds.join(","), thumbnail_img: String(photoIds[0]) }
     : {};
-}
-
-export function buildProductPayload(
-  values: ProductFormValues,
-  photoIds: number[],
-): CreateProductPayload {
-  const categoryId = Number(values.category_id);
-  return {
-    listing_type: "product",
-    name: values.name.trim(),
-    category_ids: [categoryId],
-    category_id: categoryId,
-    unit_price: Number(normaliseNumber(values.unit_price)),
-    unit: values.unit.trim(),
-    current_stock: Number(values.current_stock),
-    ...photoFields(photoIds),
-    // Hidden fields: the non-food path throws on a missing `tags` / `button`.
-    tags: ["[]"],
-    button: "publish",
-    cash_on_delivery: values.cash_on_delivery ? 1 : 0,
-  };
 }
 
 export function buildFoodPayload(

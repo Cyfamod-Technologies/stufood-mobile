@@ -162,7 +162,7 @@ export function VendorWelcomeScreen() {
           tone="muted"
           className="mb-[18px] font-sans-medium text-[17px] leading-6"
         >
-          Manage orders, products and payouts for your Stufood shop.
+          Manage your menu, orders and payouts for your Stufood shop.
         </Text>
 
         <Button onPress={openWebRegistration}>Create a shop</Button>

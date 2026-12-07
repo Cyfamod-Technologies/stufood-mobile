@@ -63,7 +63,7 @@ export function unwrapNotifications(
 
 function categoryOf(type: string): NotificationCategory {
   if (type.endsWith("OrderNotification")) return "orders";
-  if (type.endsWith("ShopProductNotification")) return "products";
+  if (type.endsWith("ShopProductNotification")) return "menu";
   if (type.endsWith("PayoutNotification")) return "payouts";
   return "shop";
 }
@@ -116,13 +116,13 @@ export function toNotification(
     };
   }
 
-  if (category === "products") {
+  if (category === "menu") {
     const name = text(data.name);
     return {
       ...base,
-      title: name || "Product update",
-      message: message || (status ? `Status: ${status}` : "Product update"),
-      icon: "cube-outline",
+      title: name || "Menu update",
+      message: message || (status ? `Status: ${status}` : "Menu update"),
+      icon: "restaurant-outline",
       orderId: null,
     };
   }
