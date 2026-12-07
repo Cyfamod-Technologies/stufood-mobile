@@ -1,19 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "~/components/ui/avatar";
+import { Badge } from "~/components/ui/badge";
 import { Card } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
-import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { SectionHeader } from "~/components/ui/section-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
-import {
-  useRiderNotifications,
-  useRiderProfile,
-} from "~/features/rider-account/hooks";
+import { Toggle } from "~/components/ui/toggle";
+import { useRiderProfile } from "~/features/rider-account/hooks";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { DeliveryCard } from "../components/delivery-card";
 import { useSeenAssignments } from "../seen-store";
@@ -81,19 +79,21 @@ function AssignmentAlert({ item }: { item: DeliveryItem }) {
   );
 }
 
-// Rider Home board: avatar, greeting and bell; the dark "Earned today" card;
+// Rider Home board: avatar, greeting and the Online switch; the dark "Earned today" card;
 // four counters (Assigned, Picked up, On the way, Done); cash collected today;
 // and the active deliveries. A rider whose application is pending is sent to
 // the "under review" screen instead.
 export function RiderHomeScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // TODO(backend): persist availability (PATCH /delivery-boy/availability); for
+  // now it only lives for the session.
+  const [online, setOnline] = useState(true);
   const profile = useRiderProfile();
   const dashboard = useDashboard();
   const assigned = useDeliveries("assigned");
   const picked = useDeliveries("picked_up");
   const onTheWay = useDeliveries("on_the_way");
-  const notifications = useRiderNotifications();
 
   const pending = profile.data?.status === "pending";
   useEffect(() => {
@@ -115,7 +115,6 @@ export function RiderHomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const loading = dashboard.isLoading || assigned.isLoading;
-  const unread = (notifications.data ?? []).some((n) => n.unread);
   const refresh = () => {
     void dashboard.refetch();
     void assigned.refetch();
@@ -157,11 +156,14 @@ export function RiderHomeScreen() {
             {profile.data?.name.split(" ")[0] ?? ""}
           </Text>
         </View>
-        <RoundIconButton
-          icon="notifications-outline"
-          label="Notifications"
-          dot={unread}
-          onPress={() => router.push("/(tabs)/home/notifications")}
+        <Badge
+          label={online ? "Online" : "Offline"}
+          variant={online ? "success" : "neutral"}
+        />
+        <Toggle
+          value={online}
+          onValueChange={setOnline}
+          label="Available for deliveries"
         />
       </View>
 

@@ -3,7 +3,6 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ShopLogo } from "~/components/shop-logo";
 import { ActionBar } from "~/components/ui/action-bar";
 import { BackButton } from "~/components/ui/back-button";
 import { Button } from "~/components/ui/button";
@@ -24,40 +23,42 @@ import { useCheckout, usePlaceOrder } from "../hooks";
 import { useCheckoutStore } from "../store";
 import type { PaymentChoice } from "../types";
 
-function PayRow({
+function PayTile({
+  icon,
   title,
   subtitle,
   selected,
-  last,
   onPress,
 }: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
   title: string;
   subtitle: string;
   selected: boolean;
-  last?: boolean;
   onPress: () => void;
 }) {
+  const colors = useThemeColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       className={cn(
-        "min-h-16 flex-row items-center gap-3 px-4 py-3 active:bg-muted",
-        !last && "border-b border-divider",
+        "min-h-[104px] flex-1 justify-between gap-3 rounded-card border p-3.5 active:opacity-90",
+        selected
+          ? "border-[1.5px] border-primary bg-tint"
+          : "border-card-border bg-card",
       )}
     >
-      <View className="min-w-0 flex-1">
-        <Text className="font-sans-bold text-base">{title}</Text>
-        <Text variant="meta">{subtitle}</Text>
-      </View>
-      <View
-        className={cn(
-          "h-6 w-6 items-center justify-center rounded-full border-[1.5px]",
-          selected ? "border-primary" : "border-control",
-        )}
-      >
-        {selected ? <View className="h-3 w-3 rounded-full bg-primary" /> : null}
+      <Ionicons
+        name={icon}
+        size={22}
+        color={selected ? colors["brand-text"] : colors["muted-foreground"]}
+      />
+      <View>
+        <Text className="font-sans-bold text-[15px] leading-5">{title}</Text>
+        <Text variant="meta" className="text-[13px]">
+          {subtitle}
+        </Text>
       </View>
     </Pressable>
   );
@@ -134,33 +135,6 @@ export function CheckoutScreen() {
           />
         ) : (
           <>
-            <Card className="flex-row items-center gap-3 p-3.5">
-              <ShopLogo
-                uri={data.vendor.logo}
-                name={data.vendor.name}
-                size={40}
-              />
-              <View className="min-w-0 flex-1">
-                <Text variant="meta" className="text-xs">
-                  Order from
-                </Text>
-                <Text
-                  variant="heading"
-                  numberOfLines={1}
-                  className="text-base leading-[22px]"
-                >
-                  {data.vendor.name}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => nav.openCart()}
-                accessibilityRole="button"
-                className="min-h-11 justify-center"
-              >
-                <Text className="font-sans-bold text-[13px] text-brand-text underline">{`${itemsLabel(data.itemCount)} · Edit`}</Text>
-              </Pressable>
-            </Card>
-
             <SegmentedControl
               options={data.modes.map((m) => ({
                 label: MODE_LABEL[m],
@@ -173,13 +147,11 @@ export function CheckoutScreen() {
             {delivery ? (
               data.address ? (
                 <Card className="flex-row items-center gap-3 p-3.5">
-                  <View className="h-10 w-10 items-center justify-center rounded-tile bg-tint">
-                    <Ionicons
-                      name="location-outline"
-                      size={20}
-                      color={colors["brand-text"]}
-                    />
-                  </View>
+                  <Ionicons
+                    name="location-outline"
+                    size={22}
+                    color={colors["brand-text"]}
+                  />
                   <View className="min-w-0 flex-1">
                     <Text
                       variant="heading"
@@ -189,7 +161,7 @@ export function CheckoutScreen() {
                       {data.address.label}
                     </Text>
                     <Text variant="meta" numberOfLines={2}>
-                      {data.address.address}
+                      {`${data.address.address} · ${phoneValue}`}
                     </Text>
                   </View>
                   <Pressable
@@ -197,7 +169,7 @@ export function CheckoutScreen() {
                     accessibilityRole="button"
                     className="min-h-11 justify-center"
                   >
-                    <Text className="font-sans-bold text-[13px] text-brand-text underline">
+                    <Text className="font-sans-bold text-[14px] text-brand-text">
                       Change
                     </Text>
                   </Pressable>
@@ -220,50 +192,73 @@ export function CheckoutScreen() {
                 </Pressable>
               )
             ) : (
-              <Notice tone="info">
-                {mode === "pickup"
-                  ? `Collect your order from ${data.vendor.name} when it is ready.`
-                  : `Eat at ${data.vendor.name}. We will tell you when your table order is ready.`}
-              </Notice>
+              <>
+                <Notice tone="info">
+                  {mode === "pickup"
+                    ? `Collect your order from ${data.vendor.name} when it is ready.`
+                    : `Eat at ${data.vendor.name}. We will tell you when your table order is ready.`}
+                </Notice>
+                <Input
+                  label="Phone number"
+                  value={phoneValue}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                  placeholder="Phone"
+                  startAdornment={
+                    <Ionicons
+                      name="call-outline"
+                      size={20}
+                      color={colors.hint}
+                    />
+                  }
+                />
+              </>
             )}
 
-            <Input
-              label="Phone number"
-              value={phoneValue}
-              onChangeText={setPhone}
-              keyboardType="phone-pad"
-              placeholder="Phone"
-              startAdornment={
-                <Ionicons name="call-outline" size={20} color={colors.hint} />
-              }
-            />
-
             <View className="gap-2.5">
-              <Text variant="heading" className="text-[19px]">
-                Payment
-              </Text>
-              <Card className="overflow-hidden p-0">
-                <PayRow
+              <Text className="font-sans-bold text-[15px]">Payment</Text>
+              <View className="flex-row gap-3">
+                <PayTile
+                  icon="wallet-outline"
                   title="Pay online"
-                  subtitle="Card or bank transfer"
+                  subtitle="Card or transfer"
                   selected={payment === "online"}
                   onPress={() => setPayment("online")}
                 />
-                <PayRow
+                <PayTile
+                  icon="cash-outline"
                   title={delivery ? "Cash on delivery" : "Pay in person"}
-                  subtitle={
-                    delivery
-                      ? "Pay the rider when it arrives"
-                      : "Pay at the vendor when you collect"
-                  }
+                  subtitle={delivery ? "Pay the rider" : "Pay at the vendor"}
                   selected={payment === "cash"}
-                  last
                   onPress={() => setPayment("cash")}
                 />
-              </Card>
+              </View>
             </View>
 
-            <Card className="gap-2.5">
+            <Card className="gap-1 p-3.5">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="font-sans-medium text-[15px]">
+                  {itemsLabel(data.itemCount)}
+                </Text>
+                <Pressable
+                  onPress={() => nav.openCart()}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text className="font-sans-bold text-[13px] text-brand-text">
+                    Edit
+                  </Text>
+                </Pressable>
+              </View>
+              <View className="flex-row items-center justify-between gap-3">
+                <Text variant="meta" numberOfLines={1} className="flex-1">
+                  {data.vendor.name}
+                </Text>
+                <Text variant="meta">{`${data.vendor.prepMinutes}-${data.vendor.arriveMinutes} min`}</Text>
+              </View>
+            </Card>
+
+            <View className="gap-2.5 px-1">
               <View className="flex-row items-center justify-between">
                 <Text className="font-sans-medium text-[15px]">Subtotal</Text>
                 <Text className="font-sans-bold text-[15px]">
@@ -272,9 +267,7 @@ export function CheckoutScreen() {
               </View>
               {delivery ? (
                 <View className="flex-row items-center justify-between">
-                  <Text className="font-sans-medium text-[15px]">
-                    Delivery fee
-                  </Text>
+                  <Text className="font-sans-medium text-[15px]">Delivery</Text>
                   <Text className="font-sans-bold text-[15px]">
                     {formatNaira(data.deliveryFee)}
                   </Text>
@@ -288,15 +281,13 @@ export function CheckoutScreen() {
                   <Text className="font-sans-bold text-[15px] text-success-text">{`-${formatNaira(data.discount)}`}</Text>
                 </View>
               ) : null}
-              <View className="flex-row items-center justify-between border-t border-divider pt-2.5">
-                <Text variant="heading" className="text-lg">
-                  Total
-                </Text>
+              <View className="mt-1 flex-row items-center justify-between border-t border-divider pt-3.5">
+                <Text className="font-sans-extrabold text-xl">Total</Text>
                 <Text className="font-sans-extrabold text-xl">
                   {formatNaira(data.total)}
                 </Text>
               </View>
-            </Card>
+            </View>
           </>
         )}
       </ScrollView>

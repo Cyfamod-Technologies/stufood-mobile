@@ -12,10 +12,14 @@ interface PhotoPickerProps {
   label?: string;
   error?: string;
   /** Tile edge: 80px (food photos) or 88px. */
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 }
 
-const TILE_SIZES = { md: "h-20 w-20", lg: "h-[88px] w-[88px]" } as const;
+const TILE_SIZES = {
+  md: "h-20 w-20",
+  lg: "h-[88px] w-[88px]",
+  xl: "h-[120px] w-[164px]",
+} as const;
 
 // iOS cannot present the camera or library while the sheet's modal is still
 // dismissing, so give it a moment before launching the picker.
@@ -123,7 +127,7 @@ export function PhotoPicker({
 
   return (
     <View className="gap-2">
-      <Text variant="label">{label}</Text>
+      {label ? <Text variant="label">{label}</Text> : null}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

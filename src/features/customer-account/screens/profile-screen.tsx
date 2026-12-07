@@ -22,7 +22,7 @@ import { DemoTools } from "../components/demo-tools";
 export const APPEARANCE_LABEL: Record<ThemePreference, string> = {
   light: "Light",
   dark: "Dark",
-  system: "Match my phone",
+  system: "System",
 };
 
 // Profile is the last tab of both roles. Customers (board): the account card,
@@ -152,20 +152,24 @@ function CustomerProfile() {
           icon="notifications-outline"
           title="Notifications"
           onPress={() => router.push("/(tabs)/profile/notifications")}
-          last
         />
-      </Card>
-      <Card className="overflow-hidden p-0">
         <AppearanceRow />
         <ListRow
           icon="bicycle-outline"
           title={rider.title}
           subtitle={rider.subtitle}
           onPress={rider.onPress}
-          last
         />
-      </Card>
-      <Card className="overflow-hidden p-0">
+        <ListRow
+          icon="mail-outline"
+          title="Terms"
+          onPress={() => router.push("/(auth)/terms")}
+        />
+        <ListRow
+          icon="shield-checkmark-outline"
+          title="Privacy"
+          onPress={() => router.push("/(auth)/privacy")}
+        />
         <ListRow
           icon="log-out-outline"
           title="Log out"

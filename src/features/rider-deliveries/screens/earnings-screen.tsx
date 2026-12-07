@@ -1,23 +1,56 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
 import { ScreenHeader } from "~/components/ui/screen-header";
-import { SegmentedControl } from "~/components/ui/segmented-control";
 import { Skeleton } from "~/components/ui/skeleton";
+import { StatTile } from "~/components/ui/stat-tile";
 import { Text } from "~/components/ui/text";
-import { cn } from "~/lib/utils/helpers";
 import { formatNaira } from "~/lib/utils/format";
-import { useEarningRows, useEarningSummary } from "../hooks";
+import { useDashboard, useEarningRows, useEarningSummary } from "../hooks";
 
-// Earnings board: Today and Yesterday, then two lists, Earnings (what each
-// delivery paid you) and Cash collected (cash handed over by customers).
+// Earnings board: four tiles (Today, Yesterday, Cash collected today, Total
+// earnings), then History: one flat row per delivery with what it paid you and
+// the cash you collected on it.
 export function EarningsScreen() {
   const insets = useSafeAreaInsets();
-  const [kind, setKind] = useState<"earnings" | "collections">("earnings");
   const summary = useEarningSummary();
-  const rows = useEarningRows(kind);
+  const dashboard = useDashboard();
+  const rows = useEarningRows("earnings");
+  const collections = useEarningRows("collections");
+
+  const collectedByOrder = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const row of collections.data ?? []) {
+      map.set(row.order_code, Number(row.collection_amount) || 0);
+    }
+    return map;
+  }, [collections.data]);
+
+  const data = summary.data;
+  const dash = dashboard.data;
+  const tiles: {
+    label: string;
+    value: string | undefined;
+    icon: React.ComponentProps<typeof StatTile>["icon"];
+  }[] = [
+    { label: "Today", value: data?.today_earning, icon: "wallet-outline" },
+    {
+      label: "Yesterday",
+      value: data?.yesterday_earning,
+      icon: "stats-chart-outline",
+    },
+    {
+      label: "Cash collected today",
+      value: dash?.today_collection,
+      icon: "pricetag-outline",
+    },
+    {
+      label: "Total earnings",
+      value: dash?.total_earning,
+      icon: "shield-checkmark-outline",
+    },
+  ];
 
   return (
     <ScrollView
@@ -30,34 +63,28 @@ export function EarningsScreen() {
       }}
     >
       <ScreenHeader title="Earnings" />
-      <View className="flex-row gap-3">
-        {[
-          { label: "Today", value: summary.data?.today_earning },
-          { label: "Yesterday", value: summary.data?.yesterday_earning },
-        ].map((card) => (
-          <Card key={card.label} className="flex-1 gap-1 p-3.5">
-            <Text variant="meta" className="text-xs">
-              {card.label}
-            </Text>
-            {summary.isLoading ? (
-              <Skeleton className="h-7 rounded-md" />
-            ) : (
-              <Text className="font-sans-extrabold text-2xl">
-                {card.value ?? "—"}
-              </Text>
-            )}
-          </Card>
-        ))}
+      <View className="flex-row flex-wrap gap-3">
+        {tiles.map((tile) =>
+          summary.isLoading || dashboard.isLoading ? (
+            <Skeleton
+              key={tile.label}
+              className="h-[120px] w-[48%] rounded-card"
+            />
+          ) : (
+            <StatTile
+              key={tile.label}
+              label={tile.label}
+              value={tile.value?.replace(/\.00$/, "") ?? "—"}
+              icon={tile.icon}
+              className="w-[48%] grow"
+            />
+          ),
+        )}
       </View>
 
-      <SegmentedControl
-        options={[
-          { label: "Earnings", value: "earnings" },
-          { label: "Cash collected", value: "collections" },
-        ]}
-        value={kind}
-        onChange={(value) => setKind(value as "earnings" | "collections")}
-      />
+      <Text variant="heading" className="mt-2 text-xl">
+        History
+      </Text>
 
       {rows.isLoading ? (
         <Skeleton className="h-48 rounded-card" />
@@ -65,47 +92,36 @@ export function EarningsScreen() {
         <EmptyState
           kind="error"
           icon="cloud-offline-outline"
-          title="Couldn't load this list"
+          title="Couldn't load your history"
           actionLabel="Retry"
           onAction={() => void rows.refetch()}
         />
       ) : rows.data && rows.data.length === 0 ? (
         <EmptyState
           icon="wallet-outline"
-          title={
-            kind === "earnings" ? "No earnings yet" : "No cash collected yet"
-          }
+          title="No earnings yet"
           message="Complete a delivery and it shows up here."
         />
       ) : (
-        <Card className="overflow-hidden p-0">
-          {rows.data?.map((row, index) => (
+        <View>
+          {rows.data?.map((row) => (
             <View
               key={row.id}
-              className={cn(
-                "min-h-16 flex-row items-center justify-between gap-3 px-4 py-3",
-                index < (rows.data?.length ?? 0) - 1 &&
-                  "border-b border-divider",
-              )}
+              className="min-h-16 flex-row items-center justify-between gap-3 border-b border-divider py-3"
             >
               <View className="min-w-0 flex-1">
                 <Text className="font-sans-bold text-[15px]">{`#${row.order_code}`}</Text>
-                <Text variant="meta">
-                  {kind === "collections"
-                    ? `Cash on delivery · ${row.date}`
-                    : row.date}
-                </Text>
+                <Text variant="meta">{row.date}</Text>
               </View>
-              <Text className="font-sans-extrabold text-base">
-                {formatNaira(
-                  kind === "earnings"
-                    ? row.earning_amount
-                    : row.collection_amount,
-                )}
-              </Text>
+              <View className="items-end">
+                <Text className="font-sans-extrabold text-base text-success-text">
+                  {formatNaira(row.earning_amount)}
+                </Text>
+                <Text variant="meta">{`Collected ${formatNaira(collectedByOrder.get(row.order_code) ?? 0)}`}</Text>
+              </View>
             </View>
           ))}
-        </Card>
+        </View>
       )}
     </ScrollView>
   );

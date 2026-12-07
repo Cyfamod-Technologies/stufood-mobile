@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip } from "~/components/ui/chip";
+import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -31,6 +32,7 @@ export function SearchScreen() {
   const [cheap, setCheap] = useState(false);
   const [category, setCategory] = useState<number | null>(null);
   const [openNow, setOpenNow] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const recent = useRecentSearches();
 
   useEffect(() => {
@@ -84,62 +86,94 @@ export function SearchScreen() {
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <Text
-        accessibilityRole="header"
-        className="font-sans-bold text-screen-title tracking-[-0.3px]"
-      >
-        Search
-      </Text>
+      {!active ? (
+        <View className="flex-row items-center justify-between">
+          <Text
+            accessibilityRole="header"
+            className="font-sans-bold text-screen-title tracking-[-0.3px]"
+          >
+            Search
+          </Text>
+          <RoundIconButton
+            icon="options-outline"
+            label="Filters"
+            onPress={() => setShowFilters((v) => !v)}
+          />
+        </View>
+      ) : null}
 
-      <Input
-        value={text}
-        onChangeText={setText}
-        placeholder="Search food or vendors"
-        autoCorrect={false}
-        returnKeyType="search"
-        startAdornment={
-          <Ionicons name="search" size={20} color={colors.hint} />
-        }
-        endAdornment={
-          active ? (
-            <Pressable
-              onPress={clear}
-              accessibilityLabel="Clear search"
-              hitSlop={10}
-            >
-              <Ionicons name="close-circle" size={20} color={colors.subtle} />
-            </Pressable>
-          ) : undefined
-        }
-      />
+      <View className="flex-row gap-2.5">
+        <View className="min-w-0 flex-1">
+          <Input
+            value={text}
+            onChangeText={setText}
+            placeholder="Search food or vendors"
+            autoCorrect={false}
+            returnKeyType="search"
+            startAdornment={
+              <Ionicons name="search" size={20} color={colors.hint} />
+            }
+            endAdornment={
+              active ? (
+                <Pressable
+                  onPress={clear}
+                  accessibilityLabel="Clear search"
+                  hitSlop={10}
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={20}
+                    color={colors.subtle}
+                  />
+                </Pressable>
+              ) : undefined
+            }
+          />
+        </View>
+        <Pressable
+          onPress={() => setShowFilters((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel="Filters"
+          style={{ width: 52, height: 52 }}
+          className="items-center justify-center rounded-field bg-primary active:bg-primary-pressed"
+        >
+          <Ionicons
+            name="options-outline"
+            size={22}
+            color={colors["primary-foreground"]}
+          />
+        </Pressable>
+      </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-        className="grow-0"
-      >
-        <Chip
-          label="Delivery"
-          selected={mode === "delivery"}
-          onPress={() => setMode(mode === "delivery" ? null : "delivery")}
-        />
-        <Chip
-          label="Pickup"
-          selected={mode === "pickup"}
-          onPress={() => setMode(mode === "pickup" ? null : "pickup")}
-        />
-        <Chip
-          label="Under ₦3,000"
-          selected={cheap}
-          onPress={() => setCheap(!cheap)}
-        />
-        <Chip
-          label="Open now"
-          selected={openNow}
-          onPress={() => setOpenNow(!openNow)}
-        />
-      </ScrollView>
+      {active || showFilters ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+          className="grow-0"
+        >
+          <Chip
+            label="Delivery"
+            selected={mode === "delivery"}
+            onPress={() => setMode(mode === "delivery" ? null : "delivery")}
+          />
+          <Chip
+            label="Pickup"
+            selected={mode === "pickup"}
+            onPress={() => setMode(mode === "pickup" ? null : "pickup")}
+          />
+          <Chip
+            label="Under ₦3,000"
+            selected={cheap}
+            onPress={() => setCheap(!cheap)}
+          />
+          <Chip
+            label="Open now"
+            selected={openNow}
+            onPress={() => setOpenNow(!openNow)}
+          />
+        </ScrollView>
+      ) : null}
 
       {!active ? (
         <View className="gap-4">
@@ -180,22 +214,6 @@ export function SearchScreen() {
                   />
                 </Pressable>
               ))}
-            </View>
-          ) : null}
-          {(categories.data ?? []).length > 0 ? (
-            <View className="gap-2.5">
-              <Text className="font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
-                FOOD TYPES
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {(categories.data ?? []).map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.name}
-                    onPress={() => setCategory(c.id)}
-                  />
-                ))}
-              </View>
             </View>
           ) : null}
         </View>

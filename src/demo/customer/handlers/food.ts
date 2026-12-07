@@ -2,6 +2,7 @@ import type { FulfilmentMode } from "~/features/customer-food/types";
 import { COUPONS, FOOD_CATEGORIES, TRENDING_SEARCHES } from "../data/places";
 import { DISHES, VENDORS, dishById, vendorById } from "../data/vendors";
 import { getCustomerDb } from "../db";
+import { customerImage } from "../images";
 import { money, ymd } from "../format";
 import {
   asNumber,
@@ -22,6 +23,13 @@ import {
   vendorView,
 } from "../views";
 
+const categoriesView = () =>
+  FOOD_CATEGORIES.map((c) => ({
+    id: c.id,
+    name: c.name,
+    image: customerImage(c.image),
+  }));
+
 const me = (request: DemoRequest) =>
   getCustomerDb(request.persona as DemoPersona);
 
@@ -33,7 +41,7 @@ on("GET", /^\/food\/home$/, (request) => {
   const open = [...VENDORS].sort((a, b) => Number(b.isOpen) - Number(a.isOpen));
   return ok({
     school: db.school,
-    categories: FOOD_CATEGORIES,
+    categories: categoriesView(),
     popular: DISHES.filter((d) => d.popular).map((d) => dishSummary(db, d)),
     vendors: open.map((v) => vendorView(db, v)),
     favourites: VENDORS.filter((v) => db.favouriteVendors.has(v.id)).map((v) =>
@@ -44,7 +52,7 @@ on("GET", /^\/food\/home$/, (request) => {
   });
 });
 
-on("GET", /^\/food\/categories$/, () => ok({ data: FOOD_CATEGORIES }));
+on("GET", /^\/food\/categories$/, () => ok({ data: categoriesView() }));
 
 on("GET", /^\/food\/vendors\/(\d+)\/menu$/, (request, [id]) => {
   const db = me(request);
