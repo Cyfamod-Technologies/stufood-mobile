@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,16 +9,17 @@ import { FormField } from "~/components/forms/form-field";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { DividerLabel } from "~/components/ui/divider-label";
-import { Input } from "~/components/ui/input";
+import { OtpInput } from "~/components/ui/otp-input";
 import { Select } from "~/components/ui/select";
 import { Text } from "~/components/ui/text";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
-import { SocialRound } from "~/features/auth/components/social-buttons";
+import { PillTabs } from "~/features/auth/components/pill-tabs";
+import { SocialPill } from "~/features/auth/components/social-buttons";
 import { getApiMessage } from "~/features/auth/errors";
+import type { IdentifierMethod } from "~/features/auth/types";
 import { isSocialLoginEnabled } from "~/lib/config/features";
 import { useThemeColors } from "~/lib/colors";
-import { notifyError } from "~/lib/utils/toast";
 import { useConfirmContactCode, useSendContactCode, useSignup } from "../hooks";
 import {
   CODE_LENGTH,
@@ -27,24 +28,34 @@ import {
   type SignupFormValues,
 } from "../schemas";
 
-type Stage = "contact" | "code" | "verified";
+type Stage = "form" | "code";
+
+const RESEND_SECONDS = 42;
 
 const COUNTRY_CODES = ["+234", "+233", "+254", "+27"].map((value) => ({
   label: value,
   value,
 }));
 
-// Create account (boards 1 to 3, email and phone): the contact is verified with
-// a code BEFORE the account is created, so the form moves through three
-// stages: contact (with a Verify button), code (the code field replaces the
-// contact field and checks itself on the 6th digit) and verified.
+const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
+  { label: "Email", value: "email" },
+  { label: "Phone", value: "phone" },
+];
+
+const mmss = (seconds: number) => `00:${String(seconds).padStart(2, "0")}`;
+
+// Create account (Page 1, board 2): the form, then "Verify your email" with six
+// code boxes. The contact is verified BEFORE the account exists: "Create
+// account" sends the code, the sixth digit checks it, and only then is the
+// account created and the role picker opens.
 export function CreateAccountScreen() {
   const colors = useThemeColors();
-  const [stage, setStage] = useState<Stage>("contact");
+  const [stage, setStage] = useState<Stage>("form");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [country, setCountry] = useState("+234");
   const [sampleIndex, setSampleIndex] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
   const sendCode = useSendContactCode();
   const confirmCode = useConfirmContactCode();
@@ -54,7 +65,6 @@ export function CreateAccountScreen() {
     control,
     handleSubmit,
     setValue,
-    trigger,
     getValues,
     formState: { isSubmitting },
   } = useForm<SignupFormValues>({
@@ -72,6 +82,12 @@ export function CreateAccountScreen() {
   const agree = useWatch({ control, name: "agree" });
   const isPhone = method === "phone";
 
+  useEffect(() => {
+    if (stage !== "code" || secondsLeft <= 0) return;
+    const timer = setTimeout(() => setSecondsLeft((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [stage, secondsLeft]);
+
   const contactValue = () => {
     const values = getValues();
     return isPhone
@@ -83,16 +99,9 @@ export function CreateAccountScreen() {
       ? `${country} ${getValues("phone").replace(/^0/, "")}`
       : getValues("email");
 
-  const switchMethod = () => {
-    setValue("method", isPhone ? "email" : "phone");
-    setStage("contact");
-    setCode("");
-    setCodeError(null);
-  };
+  const changeMethod = (next: IdentifierMethod) => setValue("method", next);
 
-  const requestCode = async () => {
-    const valid = await trigger(isPhone ? "phone" : "email");
-    if (!valid) return;
+  const requestCode = () => {
     sendCode.mutate(
       { method, contact: contactValue() },
       {
@@ -100,29 +109,33 @@ export function CreateAccountScreen() {
           setStage("code");
           setCode("");
           setCodeError(null);
+          setSecondsLeft(RESEND_SECONDS);
         },
       },
     );
   };
 
-  const onCodeChange = (text: string) => {
-    const next = text.replace(/\D/g, "").slice(0, CODE_LENGTH);
-    setCode(next);
-    setCodeError(null);
-    // "It checks itself when you enter the 6th digit."
-    if (next.length === CODE_LENGTH) {
-      confirmCode.mutate(
-        { method, contact: contactValue(), code: next },
-        {
-          onSuccess: () => setStage("verified"),
-          onError: (error) =>
-            setCodeError(
-              getApiMessage(error) ??
-                "That code is not right. Check it or ask for a new one.",
-            ),
+  const verify = (digits: string) => {
+    if (digits.length !== CODE_LENGTH || confirmCode.isPending) return;
+    confirmCode.mutate(
+      { method, contact: contactValue(), code: digits },
+      {
+        onSuccess: () => {
+          const values = getValues();
+          signup.mutate({
+            name: values.name,
+            method: values.method,
+            contact: contactValue(),
+            password: values.password,
+          });
         },
-      );
-    }
+        onError: (error) =>
+          setCodeError(
+            getApiMessage(error) ??
+              "That code is not right. Check it or ask for a new one.",
+          ),
+      },
+    );
   };
 
   const fillSample = () => {
@@ -138,36 +151,118 @@ export function CreateAccountScreen() {
     setValue("password", sample.password, { shouldValidate: true });
   };
 
-  const submit = handleSubmit((values) => {
-    if (stage !== "verified") {
-      notifyError({
-        message: `Verify your ${isPhone ? "phone number" : "email"} first`,
-      });
-      return;
-    }
-    signup.mutate({
-      name: values.name,
-      method: values.method,
-      contact: contactValue(),
-      password: values.password,
-    });
-  });
+  const submit = handleSubmit(requestCode);
 
-  const person = (
-    <Ionicons name="person-outline" size={20} color={colors.hint} />
-  );
+  if (stage === "code") {
+    const busy = confirmCode.isPending || signup.isPending;
+    return (
+      <AuthPage
+        back
+        onBack={() => {
+          setStage("form");
+          setCode("");
+          setCodeError(null);
+        }}
+        footer={
+          <Button
+            disabled={code.length < CODE_LENGTH}
+            loading={busy}
+            onPress={() => verify(code)}
+          >
+            Verify
+          </Button>
+        }
+      >
+        <View className="mt-4 gap-5">
+          <AuthHeading
+            size="md"
+            title={isPhone ? "Verify your phone" : "Verify your email"}
+            subtitle={
+              <>
+                We {isPhone ? "texted" : "sent"} a {CODE_LENGTH}-digit code to{" "}
+                {shownContact()}. Enter it to create your account.
+              </>
+            }
+          />
+          <DemoFill
+            label="Fill the code"
+            onFill={
+              process.env.EXPO_PUBLIC_DEMO_MODE === "true"
+                ? () => {
+                    const demo =
+                      // eslint-disable-next-line @typescript-eslint/no-require-imports
+                      require("~/demo/customer") as typeof import("~/demo/customer");
+                    setCode(demo.DEMO_CODE);
+                    verify(demo.DEMO_CODE);
+                  }
+                : undefined
+            }
+          />
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next);
+              setCodeError(null);
+            }}
+            onComplete={verify}
+            error={Boolean(codeError)}
+          />
+          {codeError ? (
+            <Text tone="error" className="font-sans-semibold text-[13px]">
+              {codeError}
+            </Text>
+          ) : null}
+          <View className="flex-row items-center justify-between">
+            {secondsLeft > 0 ? (
+              <Text variant="meta" className="text-[13px]">
+                Resend code in{" "}
+                <Text className="font-sans-bold text-[13px] text-foreground">
+                  {mmss(secondsLeft)}
+                </Text>
+              </Text>
+            ) : (
+              <Pressable
+                onPress={requestCode}
+                disabled={sendCode.isPending}
+                accessibilityRole="button"
+                className="min-h-11 justify-center"
+              >
+                <Text className="font-sans-bold text-[13px] text-brand-text">
+                  Resend code
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={() => {
+                setStage("form");
+                setCode("");
+              }}
+              accessibilityRole="button"
+              className="min-h-11 justify-center"
+            >
+              <Text className="font-sans-bold text-[13px] text-brand-text">
+                {isPhone ? "Change number" : "Change email"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </AuthPage>
+    );
+  }
 
   return (
     <AuthPage back onBack={() => router.replace("/(auth)/welcome")}>
-      <View className="mt-4">
-        <AuthHeading
-          size="md"
-          title="Create an account"
-          subtitle="Join Stufood to order from your campus."
-        />
+      <View className="mt-4 gap-1.5">
+        <Text
+          accessibilityRole="header"
+          className="font-sans-bold text-[24px] leading-[30px]"
+          style={{ letterSpacing: -0.3 }}
+        >
+          Create your account
+        </Text>
       </View>
 
-      <View className="mt-5 gap-3.5">
+      <View className="mt-4 gap-3.5">
         <DemoFill
           onFill={
             process.env.EXPO_PUBLIC_DEMO_MODE === "true"
@@ -180,133 +275,52 @@ export function CreateAccountScreen() {
           control={control}
           name="name"
           label="Full name"
-          placeholder="Full name"
+          placeholder="Ada Okafor"
           autoComplete="name"
-          startAdornment={person}
+          startAdornment={
+            <Ionicons name="person-outline" size={20} color={colors.hint} />
+          }
         />
 
-        {stage === "contact" ? (
+        <PillTabs
+          options={METHOD_OPTIONS}
+          value={method}
+          onChange={changeMethod}
+        />
+
+        {isPhone ? (
           <View className="gap-1.5">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-sans-semibold text-sm leading-[18px]">
-                {isPhone ? "Phone number" : "Email"}
-              </Text>
-              <Pressable
-                onPress={switchMethod}
-                accessibilityRole="button"
-                className="min-h-8 justify-center"
-              >
-                <Text className="font-sans-bold text-xs text-brand-text underline">
-                  {isPhone ? "*Use email instead" : "*Use phone number instead"}
-                </Text>
-              </Pressable>
-            </View>
-            {isPhone ? (
-              <View className="flex-row gap-2.5">
-                <Select
-                  value={country}
-                  onValueChange={setCountry}
-                  options={COUNTRY_CODES}
-                  className="w-[104px]"
-                />
-                <View className="flex-1">
-                  <FormField
-                    control={control}
-                    name="phone"
-                    type="phone"
-                    placeholder="801 234 5678"
-                    endAdornment={
-                      <VerifyPill
-                        onPress={requestCode}
-                        loading={sendCode.isPending}
-                      />
-                    }
-                  />
-                </View>
-              </View>
-            ) : (
-              <FormField
-                control={control}
-                name="email"
-                type="email"
-                placeholder="Email address"
-                startAdornment={
-                  <Ionicons name="mail-outline" size={20} color={colors.hint} />
-                }
-                endAdornment={
-                  <VerifyPill
-                    onPress={requestCode}
-                    loading={sendCode.isPending}
-                  />
-                }
-              />
-            )}
-            <Text variant="meta" className="text-[13px]">
-              {isPhone
-                ? "We will text you a 6-digit code. Verify your number before you create the account."
-                : "Verify your email before you create the account."}
+            <Text className="font-sans-semibold text-sm leading-[18px]">
+              Phone number
             </Text>
+            <View className="flex-row gap-2.5">
+              <Select
+                value={country}
+                onValueChange={setCountry}
+                options={COUNTRY_CODES}
+                className="w-[104px]"
+              />
+              <View className="flex-1">
+                <FormField
+                  control={control}
+                  name="phone"
+                  type="phone"
+                  placeholder="801 234 5678"
+                />
+              </View>
+            </View>
           </View>
         ) : (
-          <View className="gap-1.5">
-            {stage === "code" ? (
-              <DemoFill
-                label="Fill the code"
-                onFill={
-                  process.env.EXPO_PUBLIC_DEMO_MODE === "true"
-                    ? () => {
-                        const demo =
-                          // eslint-disable-next-line @typescript-eslint/no-require-imports
-                          require("~/demo/customer") as typeof import("~/demo/customer");
-                        onCodeChange(demo.DEMO_CODE);
-                      }
-                    : undefined
-                }
-              />
-            ) : null}
-            <Input
-              label="Verification code"
-              value={code}
-              onChangeText={onCodeChange}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              maxLength={CODE_LENGTH}
-              placeholder="6-digit code"
-              editable={stage === "code"}
-              verified={stage === "verified"}
-              error={codeError ?? undefined}
-              startAdornment={
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={20}
-                  color={colors.hint}
-                />
-              }
-            />
-            {stage === "verified" ? (
-              <Text
-                variant="caption"
-                tone="success"
-                className="font-sans-bold text-[13px]"
-              >
-                {isPhone ? "Phone verified" : "Email verified"}
-              </Text>
-            ) : (
-              <Text variant="meta" className="text-[13px]">
-                We {isPhone ? "texted" : "sent"} a 6-digit code to{" "}
-                <Text className="font-sans-bold text-[13px] text-foreground">
-                  {shownContact()}
-                </Text>
-                . It checks itself when you enter the 6th digit.{" "}
-                <Text
-                  onPress={requestCode}
-                  className="font-sans-bold text-[13px] text-brand-text underline"
-                >
-                  Resend code
-                </Text>
-              </Text>
-            )}
-          </View>
+          <FormField
+            control={control}
+            name="email"
+            type="email"
+            label="Email"
+            placeholder="you@school.edu"
+            startAdornment={
+              <Ionicons name="mail-outline" size={20} color={colors.hint} />
+            }
+          />
         )}
 
         <FormField
@@ -314,9 +328,8 @@ export function CreateAccountScreen() {
           name="password"
           type="password"
           label="Password"
-          placeholder="Password"
+          placeholder={`At least ${SIGNUP_PASSWORD_MIN} characters`}
           autoComplete="new-password"
-          hint={`At least ${SIGNUP_PASSWORD_MIN} characters`}
           startAdornment={
             <Ionicons
               name="lock-closed-outline"
@@ -326,15 +339,13 @@ export function CreateAccountScreen() {
           }
         />
 
-        <View className="flex-row items-start gap-2.5">
-          <View className="pt-0.5">
-            <Checkbox
-              checked={agree}
-              onCheckedChange={(value) => setValue("agree", value)}
-            />
-          </View>
+        <View className="flex-row items-center gap-2.5">
+          <Checkbox
+            checked={agree}
+            onCheckedChange={(value) => setValue("agree", value)}
+          />
           <Text className="min-w-0 flex-1 font-sans-medium text-[13px] leading-[18px]">
-            By signing up you agree to our{" "}
+            I agree to the{" "}
             <Text
               onPress={() =>
                 router.push({
@@ -342,16 +353,23 @@ export function CreateAccountScreen() {
                   params: { from: "registration" },
                 })
               }
-              className="font-sans-bold text-[13px] text-brand-text underline"
+              className="font-sans-bold text-[13px] text-brand-text"
             >
-              terms and conditions
+              Terms
+            </Text>{" "}
+            and{" "}
+            <Text
+              onPress={() => router.push("/(auth)/privacy")}
+              className="font-sans-bold text-[13px] text-brand-text"
+            >
+              Privacy Policy
             </Text>
           </Text>
         </View>
 
         <Button
-          disabled={stage !== "verified" || !agree}
-          loading={signup.isPending || isSubmitting}
+          disabled={!agree}
+          loading={sendCode.isPending || isSubmitting}
           onPress={submit}
         >
           Create account
@@ -359,19 +377,15 @@ export function CreateAccountScreen() {
       </View>
 
       {isSocialLoginEnabled ? (
-        <>
-          <View className="mt-5">
-            <DividerLabel label="Or join with" />
-          </View>
-          <View className="mt-3.5 flex-row justify-center gap-4">
-            <SocialRound provider="google" />
-            <SocialRound provider="apple" />
-          </View>
-        </>
+        <View className="mt-3.5 gap-3">
+          <DividerLabel label="Or" />
+          <SocialPill provider="google" />
+          <SocialPill provider="apple" />
+        </View>
       ) : null}
 
-      <View className="mt-auto flex-row flex-wrap items-center justify-center pt-6">
-        <Text tone="muted" className="font-sans-medium text-[15px]">
+      <View className="mt-auto flex-row flex-wrap items-center justify-center pt-5">
+        <Text tone="muted" className="font-sans-medium text-[14px]">
           Already have an account?{" "}
         </Text>
         <Pressable
@@ -379,33 +393,11 @@ export function CreateAccountScreen() {
           accessibilityRole="link"
           className="min-h-11 justify-center"
         >
-          <Text className="font-sans-bold text-[15px] text-brand-text underline">
+          <Text className="font-sans-bold text-[14px] text-brand-text">
             Log in
           </Text>
         </Pressable>
       </View>
     </AuthPage>
-  );
-}
-
-function VerifyPill({
-  onPress,
-  loading,
-}: {
-  onPress: () => void;
-  loading: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={loading}
-      accessibilityRole="button"
-      accessibilityLabel="Verify"
-      className="h-9 items-center justify-center rounded-full bg-primary px-4 active:opacity-90"
-    >
-      <Text className="font-sans-bold text-[15px] text-primary-foreground">
-        {loading ? "Sending..." : "Verify"}
-      </Text>
-    </Pressable>
   );
 }
