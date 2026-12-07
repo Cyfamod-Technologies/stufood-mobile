@@ -1,4 +1,12 @@
 import type { AppNotification } from "~/features/customer-orders/types";
+import {
+  HANDLING_TAGS,
+  ITEM_TYPE_LABEL,
+} from "~/features/rider-deliveries/constants";
+import {
+  packageLabel,
+  topHandlingTags,
+} from "~/features/rider-deliveries/utils";
 import type { RiderProfile } from "~/features/rider-account/types";
 import { customerImage } from "../../customer/images";
 import type { DemoPersona } from "../../customer/types";
@@ -27,6 +35,105 @@ const DROPOFFS = [
   },
 ];
 
+/** What a delivery carries; the demo mixes food and website products. */
+type CarriedFields = Pick<
+  RiderDelivery,
+  | "itemType"
+  | "packageCount"
+  | "size"
+  | "lines"
+  | "handlingTags"
+  | "handlingNote"
+  | "seller"
+>;
+
+const HOT_MEAL: CarriedFields = {
+  itemType: "food",
+  packageCount: 2,
+  size: "medium",
+  lines: [
+    { name: "Jollof rice and chicken", quantity: 2 },
+    { name: "Fried plantain", quantity: 1 },
+  ],
+  handlingTags: ["hot", "liquid", "upright"],
+  handlingNote: "Extra pepper is in the small bag.",
+  seller: null,
+};
+
+const SOUP_AND_SWALLOW: CarriedFields = {
+  itemType: "food",
+  packageCount: 3,
+  size: "large",
+  lines: [
+    { name: "Pounded yam and egusi", quantity: 2 },
+    { name: "Assorted meat", quantity: 1 },
+  ],
+  handlingTags: ["hot", "liquid", "upright"],
+  handlingNote: null,
+  seller: null,
+};
+
+export const DRINKS_OFFER: CarriedFields = {
+  itemType: "food",
+  packageCount: 1,
+  size: "small",
+  lines: [
+    { name: "Chapman", quantity: 2 },
+    { name: "Strawberry smoothie", quantity: 1 },
+  ],
+  handlingTags: ["cold", "liquid", "upright"],
+  handlingNote: null,
+  seller: null,
+};
+
+export const PRODUCT_OFFER: CarriedFields = {
+  itemType: "product",
+  packageCount: 1,
+  size: "small",
+  lines: [
+    { name: "Wireless earbuds", quantity: 1 },
+    { name: "Phone case, orange", quantity: 1 },
+  ],
+  handlingTags: ["fragile", "dry"],
+  handlingNote: "Hand it to the customer, not the hostel porter.",
+  seller: {
+    name: "Campus Mart",
+    address: "Shop 12, Akoka Plaza, Akoka, Lagos",
+    phone: "0803 123 4567",
+  },
+};
+
+const LAMP_AND_BAG: CarriedFields = {
+  itemType: "product",
+  packageCount: 2,
+  size: "large",
+  lines: [
+    { name: "LED desk lamp", quantity: 1 },
+    { name: "Campus backpack (25 litre)", quantity: 1 },
+  ],
+  handlingTags: ["fragile", "heavy", "bulky", "dry"],
+  handlingNote: "The lamp box is the one marked this way up.",
+  seller: {
+    name: "Campus Mart",
+    address: "Shop 12, Akoka Plaza, Akoka, Lagos",
+    phone: "0803 123 4567",
+  },
+};
+
+const BOOKS: CarriedFields = {
+  itemType: "product",
+  packageCount: 1,
+  size: "medium",
+  lines: [{ name: "Engineering textbooks", quantity: 3 }],
+  handlingTags: ["heavy", "dry"],
+  handlingNote: null,
+  seller: {
+    name: "Bookworm Store",
+    address: "Library Road, Akoka, Lagos",
+    phone: "0809 876 5432",
+  },
+};
+
 const minutesAgo = (now: Date, minutes: number) =>
   new Date(now.getTime() - minutes * 60_000);
 
@@ -51,8 +158,22 @@ export function makeDelivery(
     dropoffName: drop.name,
     dropoffAddress: drop.address,
     dropoffPhone: drop.phone,
+    ...HOT_MEAL,
     ...fields,
   };
+}
+
+/** "New delivery · Food · Hot · 2 bags", the title of an assignment alert. */
+export function assignmentTitle(delivery: RiderDelivery): string {
+  const parts = [
+    "New delivery",
+    ITEM_TYPE_LABEL[delivery.itemType],
+    ...topHandlingTags(delivery.handlingTags, 1).map(
+      (tag) => HANDLING_TAGS[tag].label,
+    ),
+    packageLabel(delivery.itemType, delivery.packageCount),
+  ];
+  return parts.join(" · ");
 }
 
 function riderProfile(
@@ -129,6 +250,7 @@ export function buildRiderSeed(
 
   const deliveries: RiderDelivery[] = [
     makeDelivery(now, 31, {
+      ...HOT_MEAL,
       vendorId: 1,
       status: "pending",
       amount: 4500,
@@ -136,6 +258,7 @@ export function buildRiderSeed(
       placedAt: minutesAgo(now, 2),
     }),
     makeDelivery(now, 87, {
+      ...PRODUCT_OFFER,
       vendorId: 2,
       status: "pending",
       amount: 3200,
@@ -143,6 +266,7 @@ export function buildRiderSeed(
       placedAt: minutesAgo(now, 60),
     }),
     makeDelivery(now, 45, {
+      ...DRINKS_OFFER,
       vendorId: 5,
       status: "pending",
       amount: 2500,
@@ -150,6 +274,7 @@ export function buildRiderSeed(
       placedAt: minutesAgo(now, 90),
     }),
     makeDelivery(now, 12, {
+      ...LAMP_AND_BAG,
       vendorId: 3,
       status: "picked_up",
       amount: 8250,
@@ -157,6 +282,7 @@ export function buildRiderSeed(
       placedAt: minutesAgo(now, 35),
     }),
     makeDelivery(now, 1, {
+      ...SOUP_AND_SWALLOW,
       vendorId: 6,
       status: "on_the_way",
       amount: 2800,
@@ -164,6 +290,7 @@ export function buildRiderSeed(
       placedAt: minutesAgo(now, 28),
     }),
     makeDelivery(now, 2, {
+      ...BOOKS,
       vendorId: 3,
       status: "cancelled",
       amount: 2200,
@@ -216,6 +343,8 @@ export function buildRiderSeed(
     const id = 200 + i;
     const when = minutesAgo(now, row.minutes);
     const delivery = makeDelivery(now, id, {
+      // Every fourth finished job was a website product.
+      ...(i % 4 === 3 ? (i % 8 === 3 ? PRODUCT_OFFER : BOOKS) : {}),
       vendorId: row.vendorId,
       status: "delivered",
       amount: row.amount,
@@ -255,6 +384,10 @@ export function buildRiderSeed(
   });
   const codeOf = (id: number) =>
     deliveries.find((d) => d.id === id)?.code ?? "";
+  const alertOf = (id: number) => {
+    const found = deliveries.find((d) => d.id === id);
+    return found ? assignmentTitle(found) : "New delivery assigned";
+  };
 
   return {
     profile: riderProfile(persona, "approved"),
@@ -265,7 +398,7 @@ export function buildRiderSeed(
     notifications: [
       note(
         1,
-        "New delivery assigned",
+        alertOf(31),
         `Order #${codeOf(31)}, ₦4,500 cash`,
         2,
         true,
@@ -274,7 +407,7 @@ export function buildRiderSeed(
       ),
       note(
         2,
-        "New delivery assigned",
+        alertOf(87),
         `Order #${codeOf(87)}, paid online`,
         60,
         true,

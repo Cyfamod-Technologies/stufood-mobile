@@ -32,6 +32,22 @@ export interface DashboardSummary {
   yesterday_earning: string;
 }
 
+/** What is being carried. Riders handle both; customers and vendors only ever
+ * see food. */
+export type DeliveryItemType = "food" | "product";
+
+export type DeliverySize = "small" | "medium" | "large";
+
+/** How the carrier must treat the delivery (see `HANDLING_TAGS`). */
+export type HandlingTag =
+  "hot" | "cold" | "liquid" | "upright" | "fragile" | "heavy" | "bulky" | "dry";
+
+/** One thing in the delivery, "Jollof rice and chicken" x 2. */
+export interface DeliveryLine {
+  name: string;
+  quantity: number;
+}
+
 export interface DeliveryItem {
   id: number;
   code: string;
@@ -49,6 +65,16 @@ export interface DeliveryItem {
   dropoff_area: string;
   /** "Placed 02 Jan 2026" or "02 Jan 2026". */
   date_label: string;
+  /**
+   * extension, TODO(backend): what the rider is picking up. Food comes from
+   * the vendor (tags set per dish, pre-filled from its category); a product
+   * comes from the website seller dashboard.
+   */
+  item_type: DeliveryItemType;
+  /** extension, TODO(backend): number of bags, boxes or containers. */
+  package_count: number;
+  /** extension, TODO(backend): the tags, most important first or in any order. */
+  handling_tags: HandlingTag[];
 }
 
 export interface DeliveryStop {
@@ -65,6 +91,12 @@ export interface DeliveryDetail extends DeliveryItem {
   dropoff: DeliveryStop;
   /** Whether the rider collects cash for this order. */
   cash: boolean;
+  /** extension, TODO(backend) */
+  size: DeliverySize;
+  /** extension, TODO(backend): names and quantities. */
+  items: DeliveryLine[];
+  /** extension, TODO(backend): optional sender note, up to 140 characters. */
+  handling_note: string | null;
 }
 
 export type DeliveryStatusChange = "picked_up" | "on_the_way" | "delivered";

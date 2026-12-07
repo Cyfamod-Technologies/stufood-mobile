@@ -26,7 +26,12 @@ import {
 } from "../customer/router";
 import type { DemoPersona } from "../customer/types";
 import { getRiderDb, type RiderDb, type RiderDelivery } from "./db";
-import { makeDelivery } from "./data/deliveries";
+import {
+  assignmentTitle,
+  DRINKS_OFFER,
+  makeDelivery,
+  PRODUCT_OFFER,
+} from "./data/deliveries";
 
 // Routes follow routes/api.php (`v2/delivery-boy/*`, DeliveryBoyController).
 // Fields and routes marked TODO(backend) are proposals the backend lacks.
@@ -64,10 +69,14 @@ function item(delivery: RiderDelivery): DeliveryItem {
     date,
     cancel_request: delivery.cancelRequested,
     amount: delivery.amount,
-    pickup_name: vendor?.name ?? "",
-    pickup_logo: vendor?.logo ? customerImage(vendor.logo) : null,
+    pickup_name: delivery.seller?.name ?? vendor?.name ?? "",
+    pickup_logo:
+      !delivery.seller && vendor?.logo ? customerImage(vendor.logo) : null,
     dropoff_area: "Riverside University",
     date_label: finished ? date : `Placed ${date}`,
+    item_type: delivery.itemType,
+    package_count: delivery.packageCount,
+    handling_tags: delivery.handlingTags,
   };
 }
 
@@ -76,12 +85,17 @@ function detail(delivery: RiderDelivery): DeliveryDetail {
   return {
     ...item(delivery),
     cash: delivery.cash,
-    pickup: {
-      name: vendor?.name ?? "",
-      address: vendor?.address ?? "",
-      phone: vendor?.phone ?? "",
-      logo: vendor?.logo ? customerImage(vendor.logo) : null,
-    },
+    size: delivery.size,
+    items: delivery.lines,
+    handling_note: delivery.handlingNote,
+    pickup: delivery.seller
+      ? { ...delivery.seller, logo: null }
+      : {
+          name: vendor?.name ?? "",
+          address: vendor?.address ?? "",
+          phone: vendor?.phone ?? "",
+          logo: vendor?.logo ? customerImage(vendor.logo) : null,
+        },
     dropoff: {
       name: delivery.dropoffName,
       address: delivery.dropoffAddress,
@@ -394,6 +408,8 @@ export function assignDemoDelivery(persona: DemoPersona): boolean {
   if (db.profile?.status !== "approved") return false;
   const id = db.next.delivery++;
   const delivery = makeDelivery(new Date(), id, {
+    // Alternate food, cold drinks and a website product.
+    ...(id % 3 === 0 ? PRODUCT_OFFER : id % 3 === 1 ? {} : DRINKS_OFFER),
     vendorId: (id % 6) + 1,
     status: "pending",
     amount: 2500 + (id % 5) * 400,
@@ -402,7 +418,7 @@ export function assignDemoDelivery(persona: DemoPersona): boolean {
   db.deliveries.unshift(delivery);
   db.notifications.unshift({
     id: db.next.notification++,
-    title: "New delivery assigned",
+    title: assignmentTitle(delivery),
     body: delivery.cash
       ? `Order #${delivery.code}, ${money(delivery.amount)} cash`
       : `Order #${delivery.code}, paid online`,
