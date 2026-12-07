@@ -12,78 +12,38 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Notice } from "~/components/ui/notice";
+import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { Skeleton } from "~/components/ui/skeleton";
+import { StatusTimeline } from "~/components/ui/status-timeline";
 import { Text } from "~/components/ui/text";
 import { useFoodNav } from "~/features/customer-food/navigation";
-import { useThemeColors } from "~/lib/colors";
+import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { formatNaira } from "~/lib/utils/format";
 import { TrackMap } from "../components/track-map";
-import { useOrder, useTracking } from "../hooks";
+import { ReviewSheet } from "../components/review-sheet";
+import { statusLabel } from "../components/status-badge";
+import { useOrder, useReorder, useTracking } from "../hooks";
 import type { TrackStep } from "../types";
 
-function StepDot({ state }: { state: TrackStep["state"] }) {
-  const colors = useThemeColors();
-  if (state === "done") {
-    return (
-      <View className="h-6 w-6 items-center justify-center rounded-full bg-success">
-        <Ionicons name="checkmark" size={15} color={colors.card} />
-      </View>
-    );
-  }
-  return (
-    <View
-      className={cn(
-        "h-6 w-6 rounded-full",
-        state === "current"
-          ? "border-[3px] border-primary bg-card"
-          : "bg-secondary",
-      )}
-    />
-  );
+// Timeline steps from the tracking response: the current step is the first one
+// that is not done yet (all done = delivered).
+function timelineOf(steps: TrackStep[]) {
+  const current = steps.findIndex((step) => step.state !== "done");
+  return {
+    steps: steps.map((step) => ({
+      title: step.title,
+      subtitle: step.subtitle ?? undefined,
+    })),
+    current: current === -1 ? steps.length : current,
+  };
 }
 
-function Steps({ steps }: { steps: TrackStep[] }) {
-  return (
-    <Card className="p-4">
-      {steps.map((step, index) => (
-        <View key={step.key} className="flex-row gap-3.5">
-          <View className="items-center">
-            <StepDot state={step.state} />
-            {index < steps.length - 1 ? (
-              <View
-                className={cn(
-                  "my-0.5 w-0.5 flex-1",
-                  step.state === "done" ? "bg-success" : "bg-border",
-                )}
-              />
-            ) : null}
-          </View>
-          <View
-            className={cn(
-              "min-w-0 flex-1 gap-0.5",
-              index < steps.length - 1 ? "pb-4" : "",
-            )}
-          >
-            <Text
-              className={cn(
-                "font-sans-extrabold text-[17px] leading-6",
-                step.state === "todo" && "text-muted-foreground",
-              )}
-            >
-              {step.title}
-            </Text>
-            {step.subtitle ? <Text variant="meta">{step.subtitle}</Text> : null}
-          </View>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-// Track order board: the order number and vendor, the steps (Confirmed, Picked
-// up, On the way, Delivered) with the current one ringed, the rider with a call
-// button, "Message <vendor>" and "Order summary" (a sheet). The tracking
+// Track order board: the map on top with Back floating over it and a white
+// sheet rising from its bottom edge: the status and time left, the timeline
+// (Confirmed, Picked up, On the way, Delivered), the rider with a call button,
+// "Message <vendor>" and "Order summary" (a sheet). Delivered orders offer
+// "Rate your order", cancelled ones show why with "Order again". The tracking
 // request repeats every few seconds, so the steps and the rider dot move.
 export function TrackScreen() {
   const colors = useThemeColors();
@@ -94,152 +54,206 @@ export function TrackScreen() {
   const tracking = useTracking(orderId);
   const order = useOrder(orderId);
   const [summary, setSummary] = useState(false);
+  const [rating, setRating] = useState(false);
+  const reorder = useReorder();
 
   const data = tracking.data;
   const detail = order.data;
+
+  const cancelled = data?.order.status === "cancelled";
+  const delivered = data?.order.status === "delivered";
+  const timeline = data ? timelineOf(data.steps) : null;
 
   return (
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-transparent"
-        contentContainerStyle={{
-          paddingTop: insets.top + 12,
-          paddingBottom: 32,
-          paddingHorizontal: 20,
-          gap: 14,
-        }}
+        contentContainerStyle={{ paddingBottom: 32 }}
       >
-        <View className="flex-row items-center gap-3">
-          <BackButton />
-          <Text variant="headerTitle" className="flex-1 text-center">
-            Track order
-          </Text>
-          <View className="w-11" />
-        </View>
-
         {tracking.isLoading ? (
-          <View className="gap-3">
-            <Skeleton className="h-40 rounded-card" />
+          <View className="gap-3 px-5" style={{ paddingTop: insets.top + 12 }}>
+            <Skeleton className="h-60 rounded-card" />
             <Skeleton className="h-52 rounded-card" />
             <Skeleton className="h-20 rounded-card" />
           </View>
-        ) : tracking.isError || !data ? (
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="Couldn't load this order"
-            message="Check your connection and try again."
-            actionLabel="Try again"
-            onAction={() => void tracking.refetch()}
-          />
+        ) : tracking.isError || !data || !timeline ? (
+          <View style={{ paddingTop: insets.top + 12 }} className="gap-3 px-5">
+            <BackButton />
+            <EmptyState
+              kind="error"
+              icon="cloud-offline-outline"
+              title="Couldn't load this order"
+              message="Check your connection and try again."
+              actionLabel="Retry"
+              onAction={() => void tracking.refetch()}
+            />
+          </View>
         ) : (
           <>
-            <View className="flex-row items-center justify-center gap-2">
-              <ShopLogo
-                uri={data.order.vendor.logo}
-                name={data.order.vendor.name}
-                size={24}
-              />
-              <Text variant="meta" className="font-sans-semibold">
-                {`#${data.order.code} · ${data.order.vendor.name}`}
-              </Text>
+            <View>
+              {cancelled ? (
+                <View
+                  style={{ height: insets.top + 64 }}
+                  className="bg-tint-deep"
+                />
+              ) : (
+                <TrackMap tracking={data} />
+              )}
+              <View className="absolute left-5" style={{ top: insets.top + 8 }}>
+                <BackButton />
+              </View>
             </View>
 
-            {data.order.status === "cancelled" ? (
-              <Notice tone="error" title="This order was cancelled">
-                {data.order.vendor.name} could not make it. Any online payment
-                is refunded.
-              </Notice>
-            ) : (
-              <>
-                <TrackMap tracking={data} />
-                <Steps steps={data.steps} />
-              </>
-            )}
-
-            {data.rider && data.order.status !== "cancelled" ? (
-              <Card className="flex-row items-center gap-3.5 p-3.5">
-                <Avatar
-                  src={data.rider.avatar}
-                  name={data.rider.name}
-                  size="lg"
-                />
-                <View className="min-w-0 flex-1">
-                  <Text variant="heading" className="text-base leading-[22px]">
-                    {data.rider.name}
-                  </Text>
-                  <Text variant="meta">{`Your rider · ${data.rider.vehicle}`}</Text>
-                </View>
-                <Pressable
-                  onPress={() =>
-                    void Linking.openURL(
-                      `tel:${data.rider?.phone.replace(/\s/g, "")}`,
-                    )
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Call ${data.rider.name}`}
-                  className="h-11 w-11 items-center justify-center rounded-full border border-border bg-field"
-                >
-                  <Ionicons
-                    name="call-outline"
-                    size={20}
-                    color={colors.foreground}
+            <View
+              style={SHADOWS.sheet}
+              className="-mt-7 gap-3.5 rounded-t-[28px] bg-background px-5 pb-2 pt-3"
+            >
+              <View className="h-[5px] w-11 self-center rounded-full bg-border-strong" />
+              <View className="flex-row items-center justify-between gap-3">
+                <Text variant="title">
+                  {delivered
+                    ? "Delivered"
+                    : cancelled
+                      ? "Order cancelled"
+                      : statusLabel(data.order.status)}
+                </Text>
+                {delivered ? (
+                  <Badge label="Delivered" variant="success" icon="checkmark" />
+                ) : cancelled ? (
+                  <Badge label="Cancelled" variant="destructive" />
+                ) : data.etaMinutes !== null ? (
+                  <Badge
+                    label={`${data.etaMinutes} min`}
+                    variant="default"
+                    icon="time-outline"
                   />
-                </Pressable>
-              </Card>
-            ) : null}
-
-            <Card className="overflow-hidden p-0">
-              <Pressable
-                onPress={() => nav.openChat(orderId)}
-                accessibilityRole="button"
-                className="min-h-16 flex-row items-center gap-3.5 border-b border-divider px-4 py-2.5 active:bg-muted"
-              >
+                ) : null}
+              </View>
+              <View className="flex-row items-center gap-2">
                 <ShopLogo
                   uri={data.order.vendor.logo}
                   name={data.order.vendor.name}
-                  size={40}
+                  size={24}
                 />
-                <View className="min-w-0 flex-1">
-                  <Text
-                    variant="heading"
-                    numberOfLines={1}
-                    className="text-base leading-[22px]"
+                <Text variant="meta" className="font-sans-semibold">
+                  {`#${data.order.code} · ${data.order.vendor.name}`}
+                </Text>
+              </View>
+
+              {cancelled ? (
+                <>
+                  <Notice
+                    tone="error"
+                    title={`Cancelled by ${data.order.vendor.name}`}
                   >
-                    {`Message ${data.order.vendor.name}`}
-                  </Text>
-                  <Text variant="meta">Ask about your order</Text>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={colors.subtle}
+                    {`You were not charged. Any online payment is refunded.`}
+                  </Notice>
+                  <Button
+                    loading={reorder.isPending}
+                    onPress={() =>
+                      reorder.mutate(orderId, {
+                        onSuccess: () => nav.openCart(),
+                      })
+                    }
+                  >
+                    Order again
+                  </Button>
+                  <Button variant="ghost" onPress={() => nav.openChat(orderId)}>
+                    Help
+                  </Button>
+                </>
+              ) : (
+                <StatusTimeline
+                  steps={timeline.steps}
+                  current={timeline.current}
                 />
-              </Pressable>
-              <Pressable
-                onPress={() => setSummary(true)}
-                accessibilityRole="button"
-                className="min-h-16 flex-row items-center gap-3.5 px-4 py-2.5 active:bg-muted"
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-tile bg-tint">
-                  <Ionicons
-                    name="bag-handle-outline"
-                    size={20}
-                    color={colors["brand-text"]}
+              )}
+
+              {data.rider && !cancelled ? (
+                <Card className="flex-row items-center gap-3.5 p-3.5">
+                  <Avatar
+                    src={data.rider.avatar}
+                    name={data.rider.name}
+                    size="lg"
                   />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text variant="heading" className="text-base leading-[22px]">
-                    Order summary
-                  </Text>
-                  <Text variant="meta">{data.itemsLabel}</Text>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={colors.subtle}
-                />
-              </Pressable>
-            </Card>
+                  <View className="min-w-0 flex-1">
+                    <Text variant="heading" className="text-[15px] leading-5">
+                      {data.rider.name}
+                    </Text>
+                    <Text variant="meta">{data.rider.vehicle}</Text>
+                  </View>
+                  <RoundIconButton
+                    icon="call-outline"
+                    label={`Call ${data.rider.name}`}
+                    onPress={() =>
+                      void Linking.openURL(
+                        `tel:${data.rider?.phone.replace(/\s/g, "")}`,
+                      )
+                    }
+                  />
+                </Card>
+              ) : null}
+
+              {delivered && data.order.canRate ? (
+                <Button onPress={() => setRating(true)}>Rate your order</Button>
+              ) : null}
+
+              <Card className="overflow-hidden p-0">
+                <Pressable
+                  onPress={() => nav.openChat(orderId)}
+                  accessibilityRole="button"
+                  className="min-h-16 flex-row items-center gap-3.5 border-b border-divider px-4 py-2.5 active:bg-muted"
+                >
+                  <ShopLogo
+                    uri={data.order.vendor.logo}
+                    name={data.order.vendor.name}
+                    size={40}
+                  />
+                  <View className="min-w-0 flex-1">
+                    <Text
+                      variant="heading"
+                      numberOfLines={1}
+                      className="text-base leading-[22px]"
+                    >
+                      {`Message ${data.order.vendor.name}`}
+                    </Text>
+                    <Text variant="meta">Ask about your order</Text>
+                  </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={20}
+                    color={colors.subtle}
+                  />
+                </Pressable>
+                <Pressable
+                  onPress={() => setSummary(true)}
+                  accessibilityRole="button"
+                  className="min-h-16 flex-row items-center gap-3.5 px-4 py-2.5 active:bg-muted"
+                >
+                  <View className="h-10 w-10 items-center justify-center rounded-tile bg-tint">
+                    <Ionicons
+                      name="bag-handle-outline"
+                      size={20}
+                      color={colors["brand-text"]}
+                    />
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    <Text
+                      variant="heading"
+                      className="text-base leading-[22px]"
+                    >
+                      Order summary
+                    </Text>
+                    <Text variant="meta">{data.itemsLabel}</Text>
+                  </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={20}
+                    color={colors.subtle}
+                  />
+                </Pressable>
+              </Card>
+            </View>
           </>
         )}
       </ScrollView>
@@ -321,6 +335,10 @@ export function TrackScreen() {
           <Skeleton className="h-40 rounded-card" />
         )}
       </BottomSheet>
+      <ReviewSheet
+        order={rating && data ? data.order : null}
+        onClose={() => setRating(false)}
+      />
     </View>
   );
 }

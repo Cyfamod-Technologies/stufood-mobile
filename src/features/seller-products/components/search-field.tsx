@@ -1,6 +1,6 @@
 import { Platform, Pressable, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
 interface SearchFieldProps {
   value: string;
@@ -8,7 +8,7 @@ interface SearchFieldProps {
   placeholder: string;
 }
 
-// The menu search box: 48px tall (the form fields are 52), 14px radius,
+// The menu search box: 52px tall, 14px radius,
 // search icon inside on the left, clear button on the right while typing.
 export function SearchField({
   value,
@@ -18,10 +18,7 @@ export function SearchField({
   const colors = useThemeColors();
 
   return (
-    <View
-      style={SHADOWS.field}
-      className="h-12 flex-row items-center gap-[11px] rounded-field border border-border bg-field px-[15px]"
-    >
+    <View className="h-field flex-row items-center gap-2.5 rounded-field border-[1.5px] border-input bg-field px-4">
       <Ionicons name="search" size={20} color={colors["muted-foreground"]} />
       <TextInput
         value={value}

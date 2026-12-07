@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,7 +16,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DemoFill } from "~/components/demo-fill";
 import { BackButton } from "~/components/ui/back-button";
 import { Badge } from "~/components/ui/badge";
-import { EmptyState } from "~/components/ui/empty-state";
 import { MediaPickerSheet } from "~/components/ui/media-picker-sheet";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -96,16 +96,13 @@ function TicketThread() {
         {header}
         {ticket.isPending ? (
           <View className="gap-3.5 px-5">
-            <Skeleton className="h-16 w-3/4 self-end rounded-[20px]" />
-            <Skeleton className="h-16 w-3/4 rounded-[20px]" />
+            <Skeleton className="h-16 w-3/4 self-end rounded-card" />
+            <Skeleton className="h-16 w-3/4 rounded-card" />
           </View>
         ) : (
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="Couldn't load this ticket"
-            message="Check your connection and try again."
-            actionLabel="Try again"
-            onAction={() => ticket.refetch()}
+          <QueryErrorState
+            what="this ticket"
+            onRetry={() => ticket.refetch()}
           />
         )}
       </View>

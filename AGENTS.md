@@ -129,7 +129,8 @@ follow it; the rules that matter most:
 ## More detail
 
 - [docs/architecture.md](docs/architecture.md) — routing, data flow, theming, services
-- [docs/DESIGN.md](docs/DESIGN.md) — design system: typography, colour tokens, UI kit
+- [docs/design-system.md](docs/design-system.md) — the Stufood design system: tokens, type, shape, motion, component library and tab bars
+- [docs/DESIGN.md](docs/DESIGN.md) — design system details: logo, toasts, content animation, vendor and rider patterns
 - [docs/code-style.md](docs/code-style.md) — conventions
 - [docs/folder-structure.md](docs/folder-structure.md) — where everything lives
 - [docs/setup.md](docs/setup.md) — env vars, scripts, EAS, CI secrets

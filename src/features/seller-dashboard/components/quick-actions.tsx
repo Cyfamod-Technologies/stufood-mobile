@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "~/components/ui/text";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
 export interface QuickAction {
   label: string;
@@ -9,39 +9,31 @@ export interface QuickAction {
   onPress: () => void;
 }
 
-// 2-column grid of white action tiles (icon over label).
+// Row of round-cornered 56px tint tiles with a label under each (four per row).
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
   const colors = useThemeColors();
-  const rows: QuickAction[][] = [];
-  for (let i = 0; i < actions.length; i += 2) {
-    rows.push(actions.slice(i, i + 2));
-  }
 
   return (
-    <View className="gap-2.5">
-      {rows.map((row) => (
-        <View key={row[0].label} className="flex-row gap-2.5">
-          {row.map((action) => (
-            <Pressable
-              key={action.label}
-              onPress={action.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={action.label}
-              style={SHADOWS.field}
-              className="min-h-[76px] flex-1 justify-center gap-2 rounded-[20px] border border-border bg-card px-3.5 py-3 active:opacity-90"
-            >
-              <Ionicons
-                name={action.icon}
-                size={22}
-                color={colors["brand-text"]}
-              />
-              <Text className="font-sans-bold text-[15px] leading-[18px]">
-                {action.label}
-              </Text>
-            </Pressable>
-          ))}
-          {row.length === 1 ? <View className="flex-1" /> : null}
-        </View>
+    <View className="flex-row gap-2">
+      {actions.map((action) => (
+        <Pressable
+          key={action.label}
+          onPress={action.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          className="min-h-11 flex-1 items-center gap-1.5 active:opacity-80"
+        >
+          <View className="h-14 w-14 items-center justify-center rounded-[18px] bg-tint">
+            <Ionicons
+              name={action.icon}
+              size={26}
+              color={colors["brand-text"]}
+            />
+          </View>
+          <Text className="text-center font-sans-semibold text-xs leading-[15px]">
+            {action.label}
+          </Text>
+        </Pressable>
       ))}
     </View>
   );

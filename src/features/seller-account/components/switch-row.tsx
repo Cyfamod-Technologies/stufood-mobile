@@ -24,7 +24,7 @@ export function SwitchRow({
     <View
       className={cn(
         "min-h-16 flex-row items-center gap-3 px-4 py-2.5",
-        !last && "border-b border-border",
+        !last && "border-b border-divider",
       )}
     >
       <View className="flex-1">

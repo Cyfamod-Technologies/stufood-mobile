@@ -1,15 +1,18 @@
-import { Pressable, ScrollView } from "react-native";
-import { cn } from "~/lib/utils/helpers";
-import { Text } from "~/components/ui/text";
+import { ScrollView } from "react-native";
+import { Chip } from "~/components/ui/chip";
 
 interface FilterChipsProps<T extends string> {
-  options: { value: T; label: string }[];
+  options: {
+    value: T;
+    label: string;
+    icon?: React.ComponentProps<typeof Chip>["icon"];
+  }[];
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel: string;
 }
 
-// Horizontal pill chips (order status filters, notification categories).
+// Horizontal filter chips (order status filters, notification categories).
 // Bleeds to the screen edges inside a 20px-padded screen.
 export function FilterChips<T extends string>({
   options,
@@ -25,32 +28,15 @@ export function FilterChips<T extends string>({
       className="-mx-5 flex-grow-0"
       contentContainerClassName="gap-2 px-5"
     >
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <Pressable
-            key={option.value || "all"}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            className={cn(
-              "h-10 justify-center rounded-full border px-4",
-              active ? "border-tint-border bg-tint" : "border-border bg-field",
-            )}
-          >
-            <Text
-              className={cn(
-                "text-sm",
-                active
-                  ? "font-sans-bold text-brand-text"
-                  : "font-sans-semibold text-muted-foreground",
-              )}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip
+          key={option.value || "all"}
+          label={option.label}
+          icon={option.icon}
+          selected={option.value === value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
     </ScrollView>
   );
 }

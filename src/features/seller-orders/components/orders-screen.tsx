@@ -17,6 +17,13 @@ import { useThemeColors } from "~/lib/colors";
 import { EmptyState } from "~/components/ui/empty-state";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { ScreenHeader } from "~/components/ui/screen-header";
+import { QueryErrorState } from "~/components/query-error-state";
+import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
+import {
+  PlateRequestCard,
+  PlateRequestCardSkeleton,
+} from "~/features/seller-plates/components/plate-request-card";
+import { useNeedsResponse } from "~/features/seller-plates/hooks";
 import { DELIVERY_FILTERS } from "../constants";
 import { useOrders } from "../hooks";
 import type { DeliveryStatus, OrderSummary, PaymentStatus } from "../types";
@@ -25,7 +32,12 @@ import { OrderCard, OrderCardSkeleton } from "./order-card";
 import { OrderSearchField } from "./order-search-field";
 import { PaymentFilterSheet } from "./payment-filter-sheet";
 
-function parseStatusParam(value: string | undefined): DeliveryStatus | "" {
+// "needs_response" is the plate-request chip: it is not an order status, so it
+// never reaches the orders API.
+type FilterValue = DeliveryStatus | "" | "needs_response";
+
+function parseStatusParam(value: string | undefined): FilterValue {
+  if (value === "needs_response" && isPlateRequestsEnabled) return value;
   const match = DELIVERY_FILTERS.find((f) => f.value && f.value === value);
   return match ? (match.value as DeliveryStatus) : "";
 }
@@ -53,9 +65,10 @@ export function OrdersScreen() {
   // Home links here with ?status=pending; `t` forces a re-apply on repeat taps.
   const params = useLocalSearchParams<{ status?: string; t?: string }>();
 
-  const [delivery, setDelivery] = useState<DeliveryStatus | "">(
+  const [delivery, setDelivery] = useState<FilterValue>(
     parseStatusParam(params.status),
   );
+  const plates = useNeedsResponse();
   const [payment, setPayment] = useState<PaymentStatus | "">("");
   const [search, setSearch] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -72,10 +85,14 @@ export function OrdersScreen() {
     }
   }
 
-  const query = useOrders({
-    deliveryStatus: delivery || undefined,
-    paymentStatus: payment || undefined,
-  });
+  const onlyPlates = delivery === "needs_response";
+  const query = useOrders(
+    {
+      deliveryStatus: onlyPlates ? undefined : delivery || undefined,
+      paymentStatus: payment || undefined,
+    },
+    { enabled: !onlyPlates },
+  );
   const { fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = query;
 
   const searching = search.trim().length > 0;
@@ -112,12 +129,51 @@ export function OrdersScreen() {
 
   const refresh = useCallback(() => {
     setPulling(true);
-    refetch().finally(() => setPulling(false));
-  }, [refetch]);
+    Promise.all([
+      onlyPlates ? Promise.resolve() : refetch(),
+      isPlateRequestsEnabled ? plates.refetch() : Promise.resolve(),
+    ]).finally(() => setPulling(false));
+  }, [refetch, plates, onlyPlates]);
+
+  // Plate requests sit above the orders: all of them under "All", only the
+  // ones waiting for an answer under "Needs response", none under the order
+  // status chips.
+  const plateRows = !isPlateRequestsEnabled
+    ? []
+    : onlyPlates
+      ? plates.pending
+      : delivery === "" && payment === "" && !searching
+        ? (plates.data ?? [])
+        : [];
+  const filterOptions = useMemo(
+    () =>
+      isPlateRequestsEnabled
+        ? [
+            {
+              value: "needs_response" as const,
+              label: plates.pending.length
+                ? `Needs response ${plates.pending.length}`
+                : "Needs response",
+              icon: "timer-outline" as const,
+            },
+            ...DELIVERY_FILTERS,
+          ]
+        : DELIVERY_FILTERS,
+    [plates.pending.length],
+  );
 
   const header = (
     <View className="gap-4 pb-2">
-      <ScreenHeader title="Orders" />
+      <ScreenHeader
+        title="Orders"
+        right={
+          <RoundIconButton
+            icon="notifications-outline"
+            label="Notifications"
+            onPress={() => router.push("/notifications")}
+          />
+        }
+      />
       <View className="flex-row items-center gap-2.5">
         <OrderSearchField value={search} onChangeText={setSearch} />
         <RoundIconButton
@@ -129,15 +185,32 @@ export function OrdersScreen() {
       </View>
       <FilterChips
         accessibilityLabel="Filter orders by delivery status"
-        options={DELIVERY_FILTERS}
+        options={filterOptions}
         value={delivery}
         onChange={setDelivery}
       />
+      {plates.isPending && isPlateRequestsEnabled && !query.isPending ? (
+        <PlateRequestCardSkeleton />
+      ) : null}
+      {plateRows.map((request) => (
+        <PlateRequestCard key={request.id} request={request} />
+      ))}
     </View>
   );
 
-  let empty: ReactElement;
-  if (query.isPending) {
+  let empty: ReactElement | null;
+  if (onlyPlates) {
+    empty =
+      plates.isPending || plateRows.length > 0 ? null : (
+        <EmptyState
+          icon="checkmark-done-outline"
+          title="Nothing needs a response"
+          message="New plate requests show up here with a 10 minute timer."
+        />
+      );
+  } else if (plateRows.length > 0 && !query.isPending && !query.isError) {
+    empty = null;
+  } else if (query.isPending) {
     empty = (
       <View className="gap-4">
         <OrderCardSkeleton />
@@ -146,15 +219,7 @@ export function OrdersScreen() {
       </View>
     );
   } else if (query.isError) {
-    empty = (
-      <EmptyState
-        icon="cloud-offline-outline"
-        title="Couldn't load orders"
-        message="Check your connection and try again."
-        actionLabel="Try again"
-        onAction={() => refetch()}
-      />
-    );
+    empty = <QueryErrorState what="your orders" onRetry={() => refetch()} />;
   } else {
     const filtered = delivery !== "" || payment !== "" || searching;
     empty = (
@@ -164,7 +229,7 @@ export function OrdersScreen() {
         message={
           filtered
             ? "Try another status or search, or clear the filters."
-            : "New orders from your customers will show up here."
+            : "New orders show up here with a sound."
         }
         actionLabel={filtered ? "Clear filters" : undefined}
         onAction={() => {
@@ -179,13 +244,13 @@ export function OrdersScreen() {
   return (
     <View className="flex-1">
       <FlatList
-        data={orders}
+        data={onlyPlates ? [] : orders}
         keyExtractor={(order) => String(order.id)}
         renderItem={({ item }) => (
           <OrderCard order={item} onPress={openOrder} />
         )}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty}
+        ListEmptyComponent={empty ?? undefined}
         ListFooterComponent={
           isFetchingNextPage ||
           (searching && hasNextPage && pageCount < SEARCH_MAX_PAGES) ? (

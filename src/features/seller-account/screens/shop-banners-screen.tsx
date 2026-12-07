@@ -1,9 +1,9 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useState } from "react";
 import { Pressable, RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "~/components/ui/button";
-import { EmptyState } from "~/components/ui/empty-state";
 import { MediaPickerSheet } from "~/components/ui/media-picker-sheet";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -111,7 +111,7 @@ function ShopBannersForm({ shop }: { shop: ShopInfo }) {
         disabled={upload.isPending}
         accessibilityRole="button"
         accessibilityLabel="Add banner"
-        className="h-24 items-center justify-center gap-1 rounded-[20px] border-[1.5px] border-dashed border-tint-border bg-tint active:opacity-80"
+        className="h-24 items-center justify-center gap-1 rounded-card border-[1.5px] border-dashed border-tint-border bg-tint active:opacity-80"
       >
         <Ionicons name="add" size={22} color={colors["brand-text"]} />
         <Text variant="link" className="text-[15px]">
@@ -138,9 +138,9 @@ export function ShopBannersScreen() {
     return (
       <FormScreen title="Shop banners">
         <Skeleton className="h-5 w-3/4" />
-        <Skeleton className="h-[110px] rounded-[20px]" />
-        <Skeleton className="h-[110px] rounded-[20px]" />
-        <Skeleton className="h-24 rounded-[20px]" />
+        <Skeleton className="h-[110px] rounded-card" />
+        <Skeleton className="h-[110px] rounded-card" />
+        <Skeleton className="h-24 rounded-card" />
       </FormScreen>
     );
   }
@@ -159,13 +159,7 @@ export function ShopBannersScreen() {
           />
         }
       >
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your shop"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => shop.refetch()}
-        />
+        <QueryErrorState what="your shop" onRetry={() => shop.refetch()} />
       </FormScreen>
     );
   }

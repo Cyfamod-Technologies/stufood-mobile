@@ -1,3 +1,5 @@
+import type { HandlingTagKey } from "~/components/ui/handling-tag";
+
 /**
  * `listing_type` the vendor app handles. The platform is food only for
  * vendors, so the app only ever lists and creates `"food"` rows (non-food
@@ -133,6 +135,11 @@ export interface FoodMetaPayload {
   /** True when stock is limited so zero quantity marks it sold out. */
   auto_stock_based: boolean;
   manual_override: ManualOverride;
+  /**
+   * How riders carry it. TODO(backend): store and return handling tags on food
+   * items (today only the rider app's deliveries carry them).
+   */
+  handling_tags: HandlingTagKey[];
 }
 
 /** Body of POST /seller/products/add. */

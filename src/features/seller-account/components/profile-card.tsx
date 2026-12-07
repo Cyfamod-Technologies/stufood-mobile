@@ -42,7 +42,7 @@ export function ProfileCard({ shop }: { shop: ShopInfo }) {
 export function ProfileCardSkeleton() {
   return (
     <Card className="flex-row items-center gap-3.5 p-4">
-      <Skeleton className="h-14 w-14 rounded-2xl" />
+      <Skeleton className="h-14 w-14 rounded-[16px]" />
       <View className="flex-1 gap-2">
         <Skeleton className="h-5 w-2/3" />
         <Skeleton className="h-4 w-1/2" />

@@ -23,7 +23,7 @@ export function PaymentRow({ item }: { item: PaymentItem }) {
       accessible
       accessibilityLabel={`${tidyPaymentMethod(item.payment_method)}, ${formatApiDate(item.payment_date)}, ${tidyMoney(item.amount)}`}
     >
-      <View className="h-10 w-10 items-center justify-center rounded-2xl bg-tint">
+      <View className="h-10 w-10 items-center justify-center rounded-tile bg-tint">
         <Ionicons
           name="business-outline"
           size={20}
@@ -38,7 +38,7 @@ export function PaymentRow({ item }: { item: PaymentItem }) {
           {formatApiDate(item.payment_date)}
         </Text>
       </View>
-      <Text variant="heading" className="font-sans-extrabold text-base">
+      <Text variant="heading" className="font-sans-bold text-base">
         {tidyMoney(item.amount)}
       </Text>
     </View>
@@ -60,7 +60,7 @@ export function WithdrawalRow({ item }: { item: WithdrawalItem }) {
       accessibilityLabel={`${tidyMoney(item.amount)}, ${item.status}, ${formatApiDate(item.created_at)}`}
     >
       <View className="flex-1">
-        <Text variant="heading" className="font-sans-extrabold text-base">
+        <Text variant="heading" className="font-sans-bold text-base">
           {tidyMoney(item.amount)}
         </Text>
         <Text variant="caption" className="text-[13px]">
@@ -90,11 +90,11 @@ export function CommissionRow({ item }: { item: CommissionItem }) {
         </Text>
         <Text variant="caption" className="text-[13px]">
           {formatApiDate(item.created_at)}
-          {commissionLabel ? ` · Commission ${commissionLabel}` : ""}
+          {commissionLabel ? ` · Commission -${commissionLabel}` : ""}
         </Text>
       </View>
-      <Text variant="heading" className="font-sans-extrabold text-base">
-        {tidyMoney(item.seller_earning)}
+      <Text variant="heading" className="text-base text-success-text">
+        +{tidyMoney(item.seller_earning)}
       </Text>
     </View>
   );

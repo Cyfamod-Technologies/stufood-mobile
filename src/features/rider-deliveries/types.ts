@@ -2,6 +2,8 @@
 // routes/api.php (`v2/delivery-boy/*`, DeliveryBoyController); fields marked
 // "extension" are not sent by the backend yet (see TODO(backend) in api.ts).
 
+import type { HandlingTagKey } from "~/components/ui/handling-tag";
+
 export type DeliveryTab =
   "assigned" | "picked_up" | "on_the_way" | "completed" | "cancelled";
 
@@ -39,8 +41,7 @@ export type DeliveryItemType = "food" | "product";
 export type DeliverySize = "small" | "medium" | "large";
 
 /** How the carrier must treat the delivery (see `HANDLING_TAGS`). */
-export type HandlingTag =
-  "hot" | "cold" | "liquid" | "upright" | "fragile" | "heavy" | "bulky" | "dry";
+export type HandlingTag = HandlingTagKey;
 
 /** One thing in the delivery, "Jollof rice and chicken" x 2. */
 export interface DeliveryLine {
@@ -75,6 +76,13 @@ export interface DeliveryItem {
   package_count: number;
   /** extension, TODO(backend): the tags, most important first or in any order. */
   handling_tags: HandlingTag[];
+  /**
+   * extension, TODO(backend), optional: a food order that is still being made
+   * says when it is ready and how long the rider has once it is, so the card
+   * can show "Ready in 6 min, deliver within 20".
+   */
+  ready_in_minutes?: number | null;
+  deliver_within_minutes?: number | null;
 }
 
 export interface DeliveryStop {

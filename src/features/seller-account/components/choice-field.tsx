@@ -39,7 +39,7 @@ export function ChoiceField({
       <Text variant="label">{label}</Text>
       <View
         accessibilityRole={multiple ? undefined : "radiogroup"}
-        className="overflow-hidden rounded-2xl border border-border bg-card"
+        className="overflow-hidden rounded-card border border-border bg-card"
       >
         {options.map((option, index) => {
           const selected = value.includes(option);

@@ -77,6 +77,10 @@ function item(delivery: RiderDelivery): DeliveryItem {
     item_type: delivery.itemType,
     package_count: delivery.packageCount,
     handling_tags: delivery.handlingTags,
+    // Demo only: food that was just assigned is still being made.
+    ready_in_minutes:
+      delivery.itemType === "food" && delivery.status === "pending" ? 6 : null,
+    deliver_within_minutes: delivery.itemType === "food" ? 20 : null,
   };
 }
 

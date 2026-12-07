@@ -1,6 +1,5 @@
 import { Image, View } from "react-native";
 import { Text } from "~/components/ui/text";
-import { SHADOWS } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import type { TicketMessage } from "../types";
 import { formatMessageTime } from "../utils";
@@ -20,16 +19,22 @@ export function TicketBubble({ message }: { message: TicketMessage }) {
       )}
     >
       <View
-        style={mine ? undefined : SHADOWS.field}
         className={cn(
-          "gap-2 border px-4 py-3",
+          "gap-2 rounded-[18px] px-3.5 py-2.5",
           mine
-            ? "rounded-[20px] rounded-br-[6px] border-tint-border bg-tint-deep"
-            : "rounded-[20px] rounded-bl-[6px] border-border bg-card",
+            ? "rounded-br-[4px] bg-primary"
+            : "rounded-bl-[4px] bg-secondary",
         )}
       >
         {message.body ? (
-          <Text className="font-sans-medium text-base leading-[22px]">
+          <Text
+            className={cn(
+              "text-[15px] leading-5",
+              mine
+                ? "font-sans-semibold text-primary-foreground"
+                : "text-foreground",
+            )}
+          >
             {message.body}
           </Text>
         ) : null}
@@ -39,7 +44,7 @@ export function TicketBubble({ message }: { message: TicketMessage }) {
             source={{ uri }}
             resizeMode="cover"
             accessibilityLabel="Attached photo"
-            className="h-40 w-full rounded-2xl bg-muted"
+            className="h-40 w-full rounded-card bg-muted"
           />
         ))}
       </View>

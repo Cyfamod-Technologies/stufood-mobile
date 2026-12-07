@@ -14,7 +14,7 @@ const brandColors =
   ];
 
 /*
- * Stuqet design system — colour tokens. See docs/DESIGN.md.
+ * Stufood design system — colour tokens. See docs/design-system.md.
  *
  * Every token becomes a CSS variable (`--<key>`, see theme-vars.ts) mapped to a
  * Tailwind colour in tailwind.config.ts, so `bg-field`, `text-brand-text`,
@@ -25,19 +25,26 @@ const brandColors =
  * must use `brand-text` (5.3:1), never `primary`.
  */
 
-// Light theme — off-white screens, white shadowed fields. Values come from the
-// Themes board (Light) and the vendor app boards.
+// Light theme — pure white screens; white cards and fields with a hairline
+// border (the card style lives in `card` + `card-border` + SHADOWS.card, so it
+// can be swapped in one place). Values come from the Colour board.
 export const lightColors = {
   // Surfaces
-  background: "#FBFAF8",
-  authBackground: "#FBFAF8",
-  card: "#FFFFFF",
+  background: "#FFFFFF",
+  authBackground: "#FFFFFF",
+  card: "#FFFFFF", // the one card / grouped-list surface
+  "card-border": "#E4DCD3", // the one card hairline (set transparent for a borderless card)
   popover: "#FFFFFF",
   field: "#FFFFFF",
   secondary: "#F1ECE6", // segmented track, neutral pill/button fill
-  muted: "#F6F0EA", // soft fill: locked fields, pressed rows
+  muted: "#F6F0EA", // soft fill: locked fields, pressed rows, notes inside a card
   accent: "#FFF1E7",
   pill: "#FFFFFF", // selected segment
+  skeleton: "#F1ECE6", // skeleton base
+  "skeleton-highlight": "#FAF6F1", // shimmer sweep
+  scrim: "rgba(27, 19, 12, 0.5)", // behind sheets and dialogs
+  inverse: "#1B130C", // dark pill / balance card / FAB
+  "inverse-foreground": "#FFFFFF",
 
   // Text
   foreground: "#1B130C",
@@ -53,6 +60,7 @@ export const lightColors = {
   // Brand
   primary: brandColors.primary,
   "primary-foreground": brandColors.primaryForeground,
+  "primary-pressed": "#D45E10",
   "brand-text": "#B54A08",
   tint: "#FFF1E7",
   "tint-border": "#F6D5BE",
@@ -63,12 +71,13 @@ export const lightColors = {
   border: "#E4DCD3",
   input: "#E4DCD3",
   "border-strong": "#D9CBBE", // OTP boxes, secondary controls
-  control: "#CFC3B8", // unchecked checkbox border, toggle off track
+  control: "#D9CBBE", // unchecked checkbox border, toggle off track
   divider: "#F0EAE3", // hairline between rows inside a card
 
   // Status
   destructive: "#EF486A",
   "destructive-foreground": "#FFFFFF",
+  "destructive-solid": "#C42048", // fill behind white text (5.8:1)
   "destructive-tint": "#FDECF0",
   "destructive-text": "#C42048",
   "destructive-border": "#F6C7D2",
@@ -80,21 +89,30 @@ export const lightColors = {
   "warning-tint": "#FFF4DC",
   "warning-text": "#7A4B00",
   "warning-border": "#F0D9A0",
+
+  // Rating stars
+  star: "#F59E0B",
 } as const;
 
-// Dark theme — warm near-black screens, raised charcoal fields. Values come
-// from the Themes board (Dark).
+// Dark theme — warm near-black screens, raised charcoal cards and fields.
+// Brand fill unchanged; every text pair is kept at 4.5:1 or better.
 export const darkColors = {
   // Surfaces
   background: "#14100C",
   authBackground: "#14100C",
   card: "#1E1812",
+  "card-border": "#3A3027",
   popover: "#1E1812",
   field: "#1E1812",
   secondary: "#271F18",
   muted: "#271F18",
   accent: "#2E1D12",
   pill: "#3A3027",
+  skeleton: "#271F18",
+  "skeleton-highlight": "#33291F",
+  scrim: "rgba(0, 0, 0, 0.6)",
+  inverse: "#F7F2EC",
+  "inverse-foreground": "#14100C",
 
   // Text
   foreground: "#F7F2EC",
@@ -110,6 +128,7 @@ export const darkColors = {
   // Brand
   primary: brandColors.primary,
   "primary-foreground": brandColors.primaryForeground,
+  "primary-pressed": "#D45E10",
   "brand-text": "#FF9B5A",
   tint: "#2E1D12",
   "tint-border": "#5A361C",
@@ -126,6 +145,7 @@ export const darkColors = {
   // Status
   destructive: "#F4607F",
   "destructive-foreground": "#FFFFFF",
+  "destructive-solid": "#D63055",
   "destructive-tint": "#3A1517",
   "destructive-text": "#FF6B73",
   "destructive-border": "#6B2A2E",
@@ -137,12 +157,32 @@ export const darkColors = {
   "warning-tint": "#2E200A",
   "warning-text": "#F5C26B",
   "warning-border": "#5A4310",
+
+  star: "#F59E0B",
 } as const;
 
 // Shadows can't be expressed as theme variables in React Native, so they are
 // style constants. Radii, heights and type live in tailwind.config.ts.
 export const SHADOWS = {
-  // Soft lift under white fields and cards: 0 2px 8px rgba(27,19,12,.06).
+  // Card and grouped-list lift: 0 6px 24px rgba(27,19,12,.05). Pair with
+  // `bg-card border-card-border`; swap this (and the tokens) to restyle cards.
+  card: {
+    shadowColor: "#1B130C",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  // Sheets, floating bars: 0 14px 36px rgba(27,19,12,.12).
+  raised: {
+    shadowColor: "#1B130C",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 10,
+  },
+  // Light lift for small white controls (round header buttons, outline
+  // buttons): 0 2px 8px rgba(27,19,12,.06).
   field: {
     shadowColor: "#1B130C",
     shadowOffset: { width: 0, height: 2 },
@@ -150,14 +190,22 @@ export const SHADOWS = {
     shadowRadius: 8,
     elevation: 2,
   },
-  // Orange glow under the primary pill button (board: 0 10px 20px -8px
-  // rgba(235,108,26,.6); React Native has no spread, so the radius is tighter).
+  // Orange glow under the primary pill button: 0 10px 24px rgba(235,108,26,.32).
   button: {
     shadowColor: brandColors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.32,
+    shadowRadius: 12,
     elevation: 6,
+  },
+  // Stronger glow under the raised Cart tab button and floating cart bar:
+  // 0 10px 24px rgba(235,108,26,.4).
+  cart: {
+    shadowColor: brandColors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
   },
   // Orange glow around a checked checkbox.
   glow: {
@@ -167,13 +215,13 @@ export const SHADOWS = {
     shadowRadius: 6,
     elevation: 3,
   },
-  // Selected segment of the pill SegmentedControl: 0 1px 3px rgba(27,19,12,.12).
+  // Selected segment of the pill SegmentedControl: 0 2px 8px rgba(27,19,12,.12).
   pill: {
     shadowColor: "#1B130C",
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
-    shadowRadius: 2,
-    elevation: 1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   // Toggle thumb: 0 1px 3px rgba(27,19,12,.25).
   thumb: {
@@ -191,20 +239,20 @@ export const SHADOWS = {
     shadowRadius: 8,
     elevation: 4,
   },
-  // Toast floating over content: 0 8px 24px rgba(27,19,12,.16).
+  // Toast floating over content: 0 14px 36px rgba(27,19,12,.14).
   toast: {
     shadowColor: "#1B130C",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
     elevation: 8,
   },
-  // Bottom sheet: 0 -12px 40px rgba(27,19,12,.25).
+  // Bottom sheet: 0 -14px 36px rgba(27,19,12,.12).
   sheet: {
     shadowColor: "#1B130C",
-    shadowOffset: { width: 0, height: -12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
+    shadowOffset: { width: 0, height: -14 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
     elevation: 16,
   },
 } as const;

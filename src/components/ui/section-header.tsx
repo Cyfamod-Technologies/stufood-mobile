@@ -14,14 +14,12 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <View className="flex-row items-center justify-between">
-      <Text variant="heading" className="text-[19px]">
+      <Text variant="heading" className="text-xl leading-7">
         {title}
       </Text>
       {actionLabel ? (
         <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8}>
-          <Text variant="link" className="underline">
-            {actionLabel}
-          </Text>
+          <Text variant="link">{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>

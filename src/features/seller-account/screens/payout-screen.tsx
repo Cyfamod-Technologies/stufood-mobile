@@ -1,3 +1,4 @@
+import { QueryErrorState } from "~/components/query-error-state";
 import { useEffect } from "react";
 import {
   ActivityIndicator,
@@ -10,7 +11,6 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { EmptyState } from "~/components/ui/empty-state";
 import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -279,10 +279,10 @@ export function PayoutScreen() {
   if (shop.isPending) {
     return (
       <FormScreen title="Payout details">
-        <Skeleton className="h-32 rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
-        <Skeleton className="h-[52px] rounded-2xl" />
+        <Skeleton className="h-32 rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
+        <Skeleton className="h-[52px] rounded-card" />
       </FormScreen>
     );
   }
@@ -301,12 +301,9 @@ export function PayoutScreen() {
           />
         }
       >
-        <EmptyState
-          icon="cloud-offline-outline"
-          title="Couldn't load your payout details"
-          message="Check your connection and try again."
-          actionLabel="Try again"
-          onAction={() => shop.refetch()}
+        <QueryErrorState
+          what="your payout details"
+          onRetry={() => shop.refetch()}
         />
       </FormScreen>
     );

@@ -1,3 +1,5 @@
+import type { DeclineDetails } from "~/features/seller-plates/types";
+
 /** Delivery statuses the backend stores on an order (order_details too). */
 export type DeliveryStatus =
   | "pending"
@@ -132,4 +134,6 @@ export interface RawOrderDetail {
 export interface UpdateDeliveryStatusInput {
   orderId: number;
   status: DeliveryStatus;
+  /** Why the vendor cancelled (required when `status` is "cancelled"). */
+  cancel?: DeclineDetails;
 }

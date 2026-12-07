@@ -2,28 +2,36 @@ import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "~/lib/utils/helpers";
 
-// DM Sans (body) and Playfair Display (titles) have one family per weight on
-// React Native, so weights are picked via `font-sans-*` / `font-serif-*` classes. Use this component (instead of react-native's Text) so
-// every string gets the app font and a sensible default colour.
-const textVariants = cva("font-sans text-foreground", {
+// DM Sans is the only text family and has one family per weight on React
+// Native, so weights are picked via `font-sans-*` classes. Sizes and line
+// heights come from the type scale in `src/lib/design-tokens.ts` (`text-title`,
+// `text-heading`... in tailwind.config.ts). Figures are tabular everywhere so
+// prices, counts and times never jitter. Use this component (instead of
+// react-native's Text) so every string gets the app font and a default colour.
+const textVariants = cva("font-sans text-foreground tabular-nums", {
   variants: {
     variant: {
-      display: "font-serif-bold text-[32px] leading-[38px]",
-      // Root-tab title (30/36 serif bold, -0.5 tracking) — ScreenHeader.
-      screenTitle: "font-serif-bold text-[30px] leading-9 tracking-[-0.5px]",
-      // Pushed-screen title (21/26 serif bold, centred by ScreenHeader).
-      headerTitle:
-        "font-serif-bold text-[21px] leading-[26px] tracking-[-0.2px]",
-      // Bottom-sheet title (22/28 serif bold).
-      sheetTitle: "font-serif-bold text-[22px] leading-7",
-      title: "font-serif-bold text-2xl leading-8",
-      heading: "font-sans-bold text-lg leading-6",
-      body: "text-base leading-6",
-      label: "font-sans-semibold text-sm leading-[18px]",
+      // Splash and hero titles (32/38 bold).
+      display: "font-sans-bold text-display",
+      // Root-tab title (28/34 bold) — ScreenHeader.
+      screenTitle: "font-sans-bold text-screen-title tracking-[-0.3px]",
+      // Pushed-screen title (20/26 bold, centred by ScreenHeader).
+      headerTitle: "font-sans-bold text-[20px] leading-[26px]",
+      // Bottom-sheet title (22/28 bold).
+      sheetTitle: "font-sans-bold text-title",
+      // Section and OTP titles (22/28 bold).
+      title: "font-sans-bold text-title",
+      // Card and list headings (17/24 bold).
+      heading: "font-sans-bold text-heading",
+      body: "text-body",
+      // Field labels (14/18 semibold).
+      label: "font-sans-semibold text-label",
       // Secondary line under a row title (13/18 medium, muted).
-      meta: "font-sans-medium text-[13px] leading-[18px] text-muted-foreground",
-      caption: "text-xs leading-4 text-muted-foreground",
-      link: "font-sans-bold text-sm text-brand-text",
+      meta: "font-sans-medium text-meta text-muted-foreground",
+      caption: "text-caption text-muted-foreground",
+      // Button label (19/24 bold; 17 for secondary buttons).
+      button: "font-sans-bold text-button",
+      link: "font-sans-bold text-label text-brand-text",
     },
     tone: {
       default: "",

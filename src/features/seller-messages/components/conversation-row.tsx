@@ -39,7 +39,7 @@ export function ConversationRow({
           <Text
             className={cn(
               "min-w-0 flex-1 text-base leading-[22px]",
-              unread ? "font-sans-extrabold" : "font-sans-bold",
+              unread ? "font-sans-bold" : "font-sans-bold",
             )}
             numberOfLines={1}
           >

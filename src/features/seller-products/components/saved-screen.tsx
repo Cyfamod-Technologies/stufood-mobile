@@ -29,14 +29,14 @@ export function SavedScreen({
         <HeroBadge icon="checkmark" tone="success" />
         <Text
           variant="display"
-          className="text-center text-[30px] leading-9"
+          className="text-center"
           accessibilityRole="header"
         >
-          Saved
+          Dish saved
         </Text>
         <Text
           tone="muted"
-          className="max-w-[310px] text-center font-sans-medium text-[17px] leading-6"
+          className="max-w-[310px] text-center text-[15px] leading-[22px]"
         >
           {message}
         </Text>
@@ -46,13 +46,7 @@ export function SavedScreen({
         style={{ paddingBottom: Math.max(insets.bottom, 12) + 16 }}
       >
         <Button onPress={onPrimary}>{primaryLabel}</Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="min-h-[52px] px-6"
-          textClassName="text-[17px]"
-          onPress={onSecondary}
-        >
+        <Button variant="outline" onPress={onSecondary}>
           {secondaryLabel}
         </Button>
       </View>

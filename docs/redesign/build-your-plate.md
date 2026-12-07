@@ -1,7 +1,9 @@
 # Build your plate
 
-Status: **proposal** (design stage). Nothing here is built, and the backend has
-no endpoints for it yet. The Claude Design prompt in
+Status: **proposal**. The vendor side (requests, decline reasons, Build your own
+setup) is built behind a flag on a mock data layer (`src/features/seller-plates`);
+the customer side is built behind `EXPO_PUBLIC_ENABLE_BUILD_PLATE` on a mock data layer
+(`src/features/customer-plate`, switch to the real routes with `EXPO_PUBLIC_PLATE_API="live"`), and the backend has no endpoints for it yet. The Claude Design prompt in
 [claude-design-prompt.md](./claude-design-prompt.md) carries the screen-level
 detail; this file is the product rules and the proposed contract.
 

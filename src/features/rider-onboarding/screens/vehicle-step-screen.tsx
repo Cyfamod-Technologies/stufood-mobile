@@ -44,7 +44,7 @@ export function RiderVehicleStepScreen() {
         <View className="gap-1.5">
           <Text
             accessibilityRole="header"
-            className="font-serif-bold text-[32px] leading-[38px]"
+            className="font-sans-bold text-[26px] leading-8 tracking-[-0.3px]"
           >
             How will you deliver?
           </Text>

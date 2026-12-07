@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { DividerLabel } from "~/components/ui/divider-label";
 import { Notice } from "~/components/ui/notice";
 import { Text } from "~/components/ui/text";
 import { isBiometricAvailable } from "~/features/auth/biometrics";
@@ -13,21 +13,16 @@ import { AuthField } from "~/features/auth/components/auth-field";
 import { DemoAccounts } from "~/features/auth/components/demo-accounts";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
-import { BrandMark } from "~/features/auth/components/brand-mark";
+import { VendorLockup } from "~/features/auth/components/brand-mark";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
-import {
-  FingerprintButton,
-  SocialRound,
-} from "~/features/auth/components/social-buttons";
 import { classifyLoginError, loginErrorCopy } from "~/features/auth/errors";
-import { openWebRegistration } from "~/features/auth/registration";
 import {
   vendorLoginSchema,
   type VendorLoginFormValues,
 } from "~/features/auth/schemas";
 import type { IdentifierMethod } from "~/features/auth/types";
 import { useVendorLogin } from "~/features/auth/vendor-hooks";
-import { isSocialLoginEnabled } from "~/lib/config/features";
+import { useThemeColors } from "~/lib/colors";
 import { hasToken, isBiometricEnabled } from "~/lib/secure-storage";
 
 const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
@@ -35,12 +30,14 @@ const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
   { label: "Phone", value: "phone" },
 ];
 
-// Login board: brand tile, "Welcome back", Email | Phone, password, Remember
-// me + Forgot password, Log in + fingerprint, round Google / Apple, and a
-// "Create a shop" link (opens the web registration).
+// Login board: Stufood lockup with the VENDOR pill, "Log in to your shop",
+// Email | Phone, password, Remember me + Forgot password, Log in and an outline
+// "Use fingerprint" button. Vendors register on the web, so there is no
+// create-account link here (the welcome screen links out).
 export function VendorLoginScreen() {
   const { unlock } = useLocalSearchParams<{ unlock?: string }>();
   const { mutate: login, isPending, error } = useVendorLogin();
+  const colors = useThemeColors();
   const [remember, setRemember] = useState(true);
   const [canUnlock, setCanUnlock] = useState(false);
   const autoOpened = useRef(false);
@@ -95,14 +92,12 @@ export function VendorLoginScreen() {
 
   return (
     <AuthPage back onBack={() => router.replace("/(auth)/welcome")}>
-      <View className="mt-[18px] gap-1.5">
-        <BrandMark size={52} glow />
-        <View className="mt-3">
-          <AuthHeading
-            title="Welcome back"
-            subtitle="Log in to manage your shop."
-          />
-        </View>
+      <View className="mt-4 gap-5">
+        <VendorLockup />
+        <AuthHeading
+          title="Log in to your shop"
+          subtitle="Manage your menu, orders and payouts."
+        />
       </View>
 
       <View className="mt-5 gap-3.5">
@@ -166,55 +161,42 @@ export function VendorLoginScreen() {
           </Notice>
         ) : null}
 
-        <View className="flex-row gap-3">
-          <Button
-            className="flex-1"
-            loading={isPending || isSubmitting}
-            onPress={handleSubmit((values) =>
-              login({
-                email: values.identifier.trim(),
-                password: values.password,
-                method: values.method,
-                remember,
-              }),
-            )}
-          >
-            Log in
-          </Button>
-          {canUnlock ? (
-            <FingerprintButton
-              onPress={() => router.push("/(auth)/fingerprint-login")}
-            />
-          ) : null}
-        </View>
-      </View>
-
-      {isSocialLoginEnabled ? (
-        <>
-          <View className="mt-4">
-            <DividerLabel />
-          </View>
-          <View className="mt-3.5 flex-row justify-center gap-4">
-            <SocialRound provider="google" />
-            <SocialRound provider="apple" />
-          </View>
-        </>
-      ) : null}
-
-      <View className="mt-auto flex-row flex-wrap items-center justify-center pt-6">
-        <Text tone="muted" className="font-sans-medium text-[15px]">
-          New to Stufood?{" "}
-        </Text>
-        <Pressable
-          onPress={openWebRegistration}
-          accessibilityRole="link"
-          className="min-h-11 justify-center"
+        <Button
+          loading={isPending || isSubmitting}
+          onPress={handleSubmit((values) =>
+            login({
+              email: values.identifier.trim(),
+              password: values.password,
+              method: values.method,
+              remember,
+            }),
+          )}
         >
-          <Text className="font-sans-bold text-[15px] text-brand-text underline">
-            Create a shop
-          </Text>
-        </Pressable>
+          Log in
+        </Button>
+        {canUnlock ? (
+          <Button
+            variant="outline"
+            icon={
+              <Ionicons
+                name="finger-print"
+                size={22}
+                color={colors.foreground}
+              />
+            }
+            onPress={() => router.push("/(auth)/fingerprint-login")}
+          >
+            Use fingerprint
+          </Button>
+        ) : null}
       </View>
+
+      <Text
+        tone="muted"
+        className="mt-auto pb-2 pt-6 text-center text-sm leading-5"
+      >
+        Vendors register on the web.
+      </Text>
     </AuthPage>
   );
 }

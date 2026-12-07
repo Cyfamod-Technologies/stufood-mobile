@@ -17,8 +17,9 @@ interface ListRowProps {
 }
 
 // Settings-style row (boards): >=64px, 10/16 padding, 40px tint tile with a
-// 14px radius and 20px icon, 16/22 bold title, 13/18 muted subtitle, chevron in
-// `subtle`, `divider` hairline. Rows live inside a <Card className="p-0 overflow-hidden">.
+// 14px radius and 22px icon, 16/22 semibold title, 13/18 muted subtitle,
+// chevron in `subtle`, `divider` hairline. Rows live inside a
+// <Card className="p-0 overflow-hidden">.
 export function ListRow({
   icon,
   title,
@@ -47,14 +48,13 @@ export function ListRow({
           danger ? "bg-destructive-tint" : "bg-tint",
         )}
       >
-        <Ionicons name={icon} size={20} color={tint} />
+        <Ionicons name={icon} size={22} color={tint} />
       </View>
       <View className="min-w-0 flex-1 gap-px">
         <Text
-          variant="heading"
           numberOfLines={1}
           className={cn(
-            "text-base leading-[22px]",
+            "font-sans-semibold text-base leading-[22px]",
             danger && "text-destructive-text",
           )}
         >

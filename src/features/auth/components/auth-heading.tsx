@@ -5,7 +5,7 @@ import { Text } from "~/components/ui/text";
 interface AuthHeadingProps {
   title: string;
   subtitle: ReactNode;
-  /** "lg": 34px title / 17px body (login, reset). "md": 32px / 16px (forgot). */
+  /** "lg": 28px title / 15px body (login, reset). "md": 24px / 15px (compact). */
   size?: "lg" | "md";
 }
 
@@ -24,21 +24,14 @@ export function AuthHeading({
         accessibilityRole="header"
         className={
           large
-            ? "font-serif-bold text-[34px] leading-10"
-            : "font-serif-bold text-[32px] leading-10"
+            ? "font-sans-bold text-screen-title"
+            : "font-sans-bold text-[24px] leading-[30px]"
         }
-        style={{ letterSpacing: large ? -0.5 : -0.8 }}
+        style={{ letterSpacing: -0.3 }}
       >
         {title}
       </Text>
-      <Text
-        tone="muted"
-        className={
-          large
-            ? "font-sans-medium text-[17px] leading-6"
-            : "font-sans-medium text-base leading-6"
-        }
-      >
+      <Text tone="muted" className="text-[15px] leading-[22px]">
         {subtitle}
       </Text>
     </View>

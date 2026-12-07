@@ -4,43 +4,54 @@ The Stuqet look, shared by the customer and vendor apps. It was designed on the
 vendor-auth and customer-onboarding design canvases and lives in code as tokens
 plus a small UI kit, so screens never hard-code colours, radii or fonts.
 
+> The **Stufood redesign** (pure white screens, DM Sans only, the new component
+> library and tab bars) is summarised token-by-token in
+> [design-system.md](./design-system.md). Where the two disagree on tokens,
+> type or component specs, design-system.md is current; the sections below on
+> logo, toasts, content animation and the vendor patterns still apply.
+
 ## Principles
 
-- **Off-white screens, white fields.** Screens sit on `background`
-  (`#FBFAF8`); inputs and cards are pure white with a hairline border and a soft
-  shadow, so they stay visible without heavy outlines.
+- **White screens, white cards.** Screens sit on `background` (`#FFFFFF`,
+  never tinted); cards and inputs are white too, separated by a hairline border
+  (`card-border` / `input`) and, for cards, a soft shadow.
 - **One loud thing per screen.** The orange pill button is the only filled brand
   element; everything else (social buttons, outline buttons) is white.
 - **Light first, dark ready.** Every token has a light and a dark value and
   switches with the theme store; components never branch on theme themselves.
 
-## Typography — DM Sans and Playfair Display
+## Typography — DM Sans
 
-Loaded in both root layouts via `@expo-google-fonts/dm-sans` (body and UI) and
-`@expo-google-fonts/playfair-display` (titles). React Native
+One family, DM Sans (Regular 400 / Medium 500 / SemiBold 600 / Bold 700 /
+ExtraBold 800), loaded in both root layouts via `@expo-google-fonts/dm-sans`.
+The serif title font (Playfair Display) is retired: `font-serif-bold` and
+`font-serif-semibold` still resolve, but to DM Sans Bold, so old screens keep
+rendering until they are migrated; do not use them in new code. React Native
 ignores `fontWeight` for custom fonts on Android, so the weight is part of the
 family: use `font-sans`, `font-sans-medium`, `font-sans-semibold`,
-`font-sans-bold`, `font-sans-extrabold` for text and `font-serif-semibold`,
-`font-serif-bold` for titles — never `font-bold`. Playfair draws old-style
-numerals, so keep prices, counts and other figures in DM Sans. The logo keeps
-its original Urbanist lettering (`font-logo`, `font-logo-extrabold`, loaded from
-`@expo-google-fonts/urbanist`); do not use them for anything else.
+`font-sans-bold`, `font-sans-extrabold` — never `font-bold`. Figures are
+tabular (`Text` applies `tabular-nums`) so prices and counts do not jitter. The
+logo keeps its original Urbanist lettering (`font-logo`, `font-logo-extrabold`,
+loaded from `@expo-google-fonts/urbanist`); do not use them for anything else.
 
-Use `Text` from `~/components/ui/text` so every string gets the app font:
+Use `Text` from `~/components/ui/text` so every string gets the app font. Sizes
+and line heights come from the type scale in `src/lib/design-tokens.ts`, exposed
+as `text-display`, `text-title`, `text-heading`... classes:
 
-| Variant       | Style                           | Use                                  |
-| ------------- | ------------------------------- | ------------------------------------ |
-| `display`     | 32/38 serif bold                | Screen hero titles                   |
-| `screenTitle` | 30/36 serif bold, -0.5 tracking | Root-tab title (`ScreenHeader`)      |
-| `headerTitle` | 21/26 serif bold, -0.2 tracking | Pushed-screen title (`ScreenHeader`) |
-| `sheetTitle`  | 22/28 serif bold                | Bottom-sheet title                   |
-| `title`       | 24/32 serif bold                | Section titles, OTP                  |
-| `heading`     | 18/24 bold                      | Card and list headings               |
-| `body`        | 16/24 regular                   | Paragraphs                           |
-| `label`       | 14/18 semibold                  | Field labels                         |
-| `meta`        | 13/18 medium, muted             | Row subtitles                        |
-| `caption`     | 12/16 regular, muted            | Hints, helper text                   |
-| `link`        | 14 bold, `brand-text`           | Inline links                         |
+| Variant       | Style                         | Use                                  |
+| ------------- | ----------------------------- | ------------------------------------ |
+| `display`     | 32/38 bold                    | Splash and hero titles               |
+| `screenTitle` | 28/34 bold, -0.3 tracking     | Root-tab title (`ScreenHeader`)      |
+| `headerTitle` | 20/26 bold                    | Pushed-screen title (`ScreenHeader`) |
+| `sheetTitle`  | 22/28 bold                    | Bottom-sheet title                   |
+| `title`       | 22/28 bold                    | Section titles, OTP digits           |
+| `heading`     | 17/24 bold                    | Card and list headings               |
+| `body`        | 16/24 regular                 | Paragraphs                           |
+| `label`       | 14/18 semibold                | Field labels                         |
+| `meta`        | 13/18 medium, muted           | Row subtitles                        |
+| `caption`     | 12/16 regular, muted          | Hints, helper text                   |
+| `button`      | 19/24 bold (17 for secondary) | Button labels                        |
+| `link`        | 14/18 bold, `brand-text`      | Inline links                         |
 
 Tones: `default`, `muted`, `brand`, `error`, `success`.
 
@@ -50,16 +61,15 @@ Defined once in `src/lib/colors.ts` (`lightColors` / `darkColors`), exposed to
 NativeWind as CSS variables, and mapped to Tailwind names in
 `tailwind.config.ts`. Use the class, not the hex.
 
-| Group    | Tokens (Tailwind class suffix)                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Surfaces | `background`, `card`, `field`, `popover`, `secondary` (segmented track), `muted` (soft fill), `accent`, `pill` (selected segment)    |
-| Text     | `foreground`, `muted-foreground`, `hint` (placeholders), `subtle` (chevrons), `neutral-text`, `brand-text`                           |
-| Brand    | `primary`, `primary-foreground`, `tint`, `tint-border`, `tint-deep` (decor circles, logo fallback tile), `ring`                      |
-| Lines    | `border`, `input`, `border-strong` (OTP, secondary controls), `control` (unchecked checkbox, toggle off), `divider` (rows in a card) |
-| Status   | `destructive` (+`-tint`, `-text`, `-border`), `success` (+`-tint`, `-text`, `-border`), `warning` (+`-tint`, `-text`, `-border`)     |
+| Group    | Tokens (Tailwind class suffix)                                                                                                                                                                                                      |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces | `background`, `card` + `card-border` (the card style), `field`, `popover`, `secondary` (segmented track), `muted` (soft fill), `accent`, `pill` (selected segment), `skeleton` (+`-highlight`), `scrim`, `inverse` (+`-foreground`) |
+| Text     | `foreground`, `muted-foreground`, `hint` (placeholders), `subtle` (chevrons), `neutral-text`, `brand-text`                                                                                                                          |
+| Brand    | `primary`, `primary-foreground`, `primary-pressed`, `tint`, `tint-border`, `tint-deep` (decor circles, logo fallback tile), `ring`                                                                                                  |
+| Lines    | `border`, `input`, `border-strong` (OTP, secondary controls), `control` (unchecked checkbox, toggle off), `divider` (rows in a card)                                                                                                |
+| Status   | `destructive` (+`-solid`, `-tint`, `-text`, `-border`), `success` (+`-tint`, `-text`, `-border`), `warning` (+`-tint`, `-text`, `-border`)                                                                                          |
 
-Light values follow the Themes board and the vendor app boards: background
-`#FBFAF8`, field `#FFFFFF`, ink `#1B130C`, muted text `#6B5E54`, border
+Light values follow the Colour board: background `#FFFFFF`, field `#FFFFFF`, ink `#1B130C`, muted text `#6B5E54`, border
 `#E4DCD3`, track `#F1ECE6`, primary `#EB6C1A`, tint `#FFF1E7`, tint-border
 `#F6D5BE`, tint-deep `#FFE2CF`, divider `#F0EAE3`. Dark (proposed on the Themes
 board): background `#14100C`, field `#1E1812`, ink `#F7F2EC`, brand text
@@ -78,52 +88,53 @@ board): background `#14100C`, field `#1E1812`, ink `#F7F2EC`, brand text
 
 | Thing         | Value                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| Field         | `h-field` 52px, `rounded-field` 14px, 1px `border`                                            |
+| Field         | `h-field` 52px, `rounded-field` 14px, 1.5px `input` border                                    |
 | Button        | `min-h-button` 56px, `rounded-pill`, text 19px bold (white/soft/ghost 17px, `sm` 44px / 15px) |
-| Card          | `rounded-card` 20px, 1px `border`, field shadow                                               |
+| Card          | `rounded-card` 20px, 1px `card-border`, `SHADOWS.card`                                        |
 | Icon tile     | `rounded-tile` 14px, 40px (list rows), 60px (dish thumbs)                                     |
 | Bottom sheet  | `rounded-t-sheet` 28px, 44x5 grabber, 22px title                                              |
 | Status badge  | 24px tall, 10px padding, 12px bold, 1px border                                                |
-| Toggle        | 48x28 track, 22px thumb inset 3px                                                             |
-| Checkbox      | 24px, `rounded-checkbox` 8px, 1.5px border                                                    |
+| Toggle        | 52x32 track, 26px thumb inset 3px                                                             |
+| Checkbox      | 24px, `rounded-checkbox` 8px, 1.5px `border-strong`                                           |
 | Touch targets | at least 44px (`size="sm"` buttons, back button)                                              |
 
 Shadows can't be theme variables on React Native, so they are constants in
-`src/lib/colors.ts` (`SHADOWS.field`, `SHADOWS.button`, `SHADOWS.glow`) passed
-via `style`. Also `SHADOWS.pill` (selected segment), `thumb`, `bar` (tab/action
+`src/lib/colors.ts` (`SHADOWS.card`, `SHADOWS.raised`, `SHADOWS.field`,
+`SHADOWS.button`, `SHADOWS.cart`) passed via `style`. Also `SHADOWS.pill` (selected segment), `thumb`, `bar` (tab/action
 bars), `sheet` and `toast` (floating notifications).
 
-States: focus → 1.5px `primary` border; error → 1.5px `destructive-text` border +
-`destructive-text` message (13px semibold); verified → green check inside the field; locked (`editable={false}`) →
-`muted` fill, no shadow.
+States (the border is always 1.5px, so nothing shifts): focus → `primary` border +
+4px `tint-deep` ring; error → `destructive` border + 4px `destructive-tint` ring and a
+`destructive-text` message with an icon (13px semibold); verified → green check inside the
+field; locked (`editable={false}`) → `muted` fill, transparent border.
 
 ## Components (`src/components/ui`)
 
-| Component                                           | Notes                                                                                                                                                 |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                                            | variants `default` (orange, glow), `outline` (white + field shadow), `soft`, `secondary`, `ghost`, `destructive`; sizes `default`, `sm`, `lg`, `icon` |
-| `Input`                                             | `label`, `hint`, `error`, `verified`, `startAdornment` (20px icon), `endAdornment`; `variant="auth"` is a deprecated alias of default                 |
-| `Checkbox`                                          | orange fill, rounded tick, glow when checked                                                                                                          |
-| `SegmentedControl`                                  | pill track, see below                                                                                                                                 |
-| `Badge`                                             | variants `default`, `neutral`, `success`, `warning`, `destructive`, `outline`; 24px status pill                                                       |
-| `Select`, `Card`, `Accordion`, `Avatar`, `Skeleton` | restyled to the same tokens                                                                                                                           |
-| `ListRow`                                           | 64px row: 40px tint icon tile, 16/22 bold title, 13/18 muted subtitle, chevron                                                                        |
-| `ScreenHeader`                                      | pushed: back + centred 21px title; root: 30px title + optional 15px subtitle                                                                          |
-| `BottomSheet`                                       | white surface, 28px top radius, grabber, 22px title, 44px close button                                                                                |
-| `Toggle`                                            | custom 48x28 switch (`accessibilityRole="switch"`)                                                                                                    |
-| `Text`                                              | typography variants above                                                                                                                             |
-| `OtpInput`                                          | N boxes driven by one hidden input (paste + autofill work)                                                                                            |
-| `SocialButton`                                      | `provider="google" \| "apple"` white pill                                                                                                             |
-| `Notice`                                            | inline banner: `info`, `success`, `warning`, `error`                                                                                                  |
-| `ToastHost`                                         | the floating notification layer, mounted once per root layout; see "Notifications (toasts)"                                                           |
-| `DividerLabel`                                      | "—— Or ——" separator                                                                                                                                  |
-| `BackButton`                                        | 44px round white button                                                                                                                               |
-| `StepProgress`                                      | "Step 2 of 3" segmented bar for wizards                                                                                                               |
-| `HeroBadge`                                         | concentric tinted circles around an icon (status screens)                                                                                             |
-| `StarRating`                                        | five stars: active filled brand orange, inactive outlined; `onChange` makes it tappable (rating form)                                                 |
-| `Chip`                                              | outlined 40px filter pill (Home categories, Search filters, Deliveries status); selected = tint + brand border                                        |
-| `QuantityStepper`                                   | round − / + around the count (Cart, Dish)                                                                                                             |
-| `OptionCard`                                        | selectable card with an icon tile and a radio or tick (school, vehicle, food types)                                                                   |
+| Component                                           | Notes                                                                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                            | variants `default` (orange, glow), `outline` (white, 1.5px strong border), `soft`, `secondary`, `ghost`, `destructive`, `dark`; sizes `default`, `sm`, `lg`, `icon` |
+| `Input`                                             | `label`, `hint`, `error`, `verified`, `startAdornment` (20px icon), `endAdornment`; `variant="auth"` is a deprecated alias of default                               |
+| `Checkbox`                                          | orange fill, rounded tick; `disabled` supported                                                                                                                     |
+| `SegmentedControl`                                  | pill track, see below                                                                                                                                               |
+| `Badge`                                             | variants `default`, `neutral`, `success`, `warning`, `destructive`, `outline`, `solid`, `dark`; optional `icon`; 24px status pill                                   |
+| `Select`, `Card`, `Accordion`, `Avatar`, `Skeleton` | restyled to the same tokens                                                                                                                                         |
+| `ListRow`                                           | 64px row: 40px tint icon tile, 16/22 semibold title, 13/18 muted subtitle, chevron                                                                                  |
+| `ScreenHeader`                                      | pushed: back + centred 20px title; root: 28px title + optional 15px subtitle                                                                                        |
+| `BottomSheet`                                       | white surface, 28px top radius, grabber, 22px title, 44px close button                                                                                              |
+| `Toggle`                                            | custom 52x32 switch (`accessibilityRole="switch"`)                                                                                                                  |
+| `Text`                                              | typography variants above                                                                                                                                           |
+| `OtpInput`                                          | N boxes driven by one hidden input (paste + autofill work)                                                                                                          |
+| `SocialButton`                                      | `provider="google" \| "apple"` white pill                                                                                                                           |
+| `Notice`                                            | inline banner: `info`, `success`, `warning`, `error`                                                                                                                |
+| `ToastHost`                                         | the floating notification layer, mounted once per root layout; see "Notifications (toasts)"                                                                         |
+| `DividerLabel`                                      | "—— Or ——" separator                                                                                                                                                |
+| `BackButton`                                        | 44px round white button                                                                                                                                             |
+| `StepProgress`                                      | "Step 2 of 3" segmented bar for wizards                                                                                                                             |
+| `HeroBadge`                                         | concentric tinted circles around an icon (status screens)                                                                                                           |
+| `StarRating`                                        | five stars: active filled brand orange, inactive outlined; `onChange` makes it tappable (rating form)                                                               |
+| `Chip`                                              | outlined 40px filter pill (Home categories, Search filters, Deliveries status); selected = tint + brand border                                                      |
+| `QuantityStepper`                                   | round − / + around the count (Cart, Dish)                                                                                                                           |
+| `OptionCard`                                        | selectable card with an icon tile and a radio or tick (school, vehicle, food types)                                                                                 |
 
 ### SegmentedControl (pill)
 
@@ -167,16 +178,17 @@ for screen readers by default (the name is almost always next to it); pass
 place of a shop's logo.
 
 `AuthScreen` (`src/components/auth/auth-screen.tsx`) is the scaffold for every
-unauthenticated screen: off-white background, two peach corner blobs, keyboard
+unauthenticated screen: white background, keyboard
 avoidance, optional back button and pinned footer.
 
 ## Background
 
-Every screen in both apps sits on the same off-white ground with two soft peach
-circles in the top-right corner (`tint` 320px and `tint-deep` 160px) (`Backdrop`, `src/components/backdrop.tsx`). It
-is drawn once by each app's root layout, and navigators and screens are
-transparent (`Screen` is `bg-transparent`) so it shows through everywhere. Don't
-give a screen root `bg-background`; cards, tab bars and action bars stay opaque.
+Every screen in both apps sits on pure white (`background`, `#FFFFFF`; `#14100C`
+in dark). The old peach corner circles are retired: `Backdrop` still exists but
+renders nothing, so the root layouts and `PlainStack` keep compiling. Navigators
+and screens stay transparent (`Screen` is `bg-transparent`) over the root view's
+`background`; don't give a screen root another colour. Cards, tab bars and action
+bars use `card`.
 
 ## Content animation
 
@@ -192,7 +204,7 @@ to the navigation layer (stacks, tabs, splash) and must not be changed from
 feature code. Pushed screens slide in from the right (and back out to the
 right, with the iOS swipe-back gesture): that is set once in
 `src/components/plain-stack.tsx`, which also gives each screen an opaque
-background and the peach `Backdrop` so the screen underneath never shows
+background so the screen underneath never shows
 through. A transparent modal (the fingerprint sheet) fades instead. Do not add
 entrance animations to whole screens or list rows.
 
@@ -214,7 +226,7 @@ side, stacked with an 8px gap.
 
 | Part        | Spec                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------ |
-| Surface     | `bg-card`, `rounded-2xl`, 1px `border-strong`, `SHADOWS.toast`                       |
+| Surface     | `bg-card`, `rounded-2xl`, 1px `card-border`, `SHADOWS.toast`                         |
 | Accent      | 4px bar on the left edge: `success` / `destructive` / `primary` / `warning`          |
 | Icon tile   | 40px `rounded-tile`, status tint fill, 22px icon in the matching `-text` colour      |
 | Title       | `message`, DM Sans bold 15/20, max 2 lines (ellipsis)                                |
@@ -253,9 +265,9 @@ accessibility action.
 - **Long text** never grows the card: titles and descriptions clamp to two
   lines, and the store caps the strings (140 / 280 characters) and collapses
   whitespace.
-- **Motion:** the card slides down and fades in (260ms), leaves upward (180ms),
-  and the others glide to their new place. All of it is off with "Reduce
-  motion". It animates only the toast; it never touches how screens load or
+- **Motion:** the card slides down and fades in (300ms), leaves upward (150ms),
+  and the others glide to their new place. With "Reduce motion" on it is a plain
+  200ms fade, no movement. It animates only the toast; it never touches how screens load or
   navigate.
 
 ### Toast, Alert or inline error?

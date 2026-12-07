@@ -62,9 +62,10 @@ export function AddressesScreen() {
           </>
         ) : addresses.isError ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load your addresses"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void addresses.refetch()}
           />
         ) : addresses.data && addresses.data.length === 0 ? (

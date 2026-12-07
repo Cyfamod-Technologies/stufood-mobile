@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import { Button } from "~/components/ui/button";
+import { HeroBadge } from "~/components/ui/hero-badge";
 import { SUPPORT_EMAIL } from "~/features/auth/constants";
-import { StatusHero } from "~/features/auth/components/status-hero";
 import { StatusLayout } from "~/features/auth/components/status-layout";
 import { notifyInfo } from "~/lib/utils/toast";
 
@@ -21,16 +21,8 @@ export function SuspendedScreen() {
 
   return (
     <StatusLayout
-      hero={
-        <StatusHero
-          icon="ban"
-          size={148}
-          core={100}
-          iconSize={46}
-          tone="danger"
-        />
-      }
-      title="Account suspended"
+      hero={<HeroBadge icon="ban" tone="error" size={140} />}
+      title="Your shop is suspended"
       body="Your seller account has been suspended, so you can't log in right now. Contact Stufood support to find out why and how to get it restored."
       footer={
         <>

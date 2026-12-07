@@ -20,7 +20,7 @@ interface StatusLayoutProps {
 }
 
 // Centered "status" screen used by check-inbox, password updated, fingerprint
-// offer, session expired, suspended and under review: hero, 34px title, 17px
+// offer, session expired, suspended and under review: hero, 26px title, 15px
 // muted body, buttons pinned at the bottom.
 export function StatusLayout({
   hero,
@@ -39,18 +39,18 @@ export function StatusLayout({
         <Text
           accessibilityRole="header"
           className={cn(
-            "text-center font-serif-bold",
+            "text-center font-sans-bold",
             compactTitle
-              ? "text-[32px] leading-[38px]"
-              : "text-[34px] leading-10",
+              ? "text-[24px] leading-[30px]"
+              : "text-[26px] leading-8",
           )}
-          style={{ letterSpacing: -0.5 }}
+          style={{ letterSpacing: -0.3 }}
         >
           {title}
         </Text>
         <Text
           tone="muted"
-          className="max-w-[310px] text-center font-sans-medium text-[17px] leading-6"
+          className="max-w-[310px] text-center text-[15px] leading-[22px]"
         >
           {body}
         </Text>

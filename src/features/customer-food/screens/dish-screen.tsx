@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +7,7 @@ import { ActionBar } from "~/components/ui/action-bar";
 import { BackButton } from "~/components/ui/back-button";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Card } from "~/components/ui/card";
+import { Dialog } from "~/components/ui/dialog";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Notice } from "~/components/ui/notice";
 import { QuantityStepper } from "~/components/ui/quantity-stepper";
@@ -48,8 +48,7 @@ function ChoiceRow({
       accessibilityRole={kind === "radio" ? "radio" : "checkbox"}
       accessibilityState={{ selected, checked: selected }}
       className={cn(
-        "min-h-14 flex-row items-center gap-3 px-4 py-2.5 active:bg-muted",
-        !last && "border-b border-divider",
+        "min-h-12 flex-row items-center gap-3 py-2 active:bg-muted",
       )}
     >
       {kind === "radio" ? (
@@ -109,9 +108,10 @@ export function DishScreen() {
         <View style={{ paddingTop: insets.top + 12 }} className="gap-3 px-5">
           <BackButton />
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load this dish"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void dishQuery.refetch()}
           />
         </View>
@@ -132,6 +132,7 @@ function DishContent({ dish }: { dish: Dish }) {
   );
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
+  const [otherVendor, setOtherVendor] = useState<string | null>(null);
 
   const vendorOpen = menu.data?.vendor.isOpen ?? true;
   const size = dish.sizes.find((s) => s.id === sizeId);
@@ -143,9 +144,11 @@ function DishContent({ dish }: { dish: Dish }) {
   const blocked =
     dish.status === "sold_out"
       ? "Sold out"
-      : !vendorOpen
-        ? "Vendor is closed"
-        : null;
+      : dish.status === "scheduled"
+        ? "Unavailable right now"
+        : !vendorOpen
+          ? "Vendor is closed"
+          : null;
 
   const submit = (replace = false) =>
     add.mutate(
@@ -157,20 +160,7 @@ function DishContent({ dish }: { dish: Dish }) {
         },
         onError: (error) => {
           const other = isDifferentVendor(error);
-          if (other) {
-            Alert.alert(
-              "Start a new cart?",
-              `Your cart has dishes from ${other}. Orders go to one vendor at a time, so adding this dish clears them.`,
-              [
-                { text: "Keep my cart", style: "cancel" },
-                {
-                  text: "Start new cart",
-                  style: "destructive",
-                  onPress: () => submit(true),
-                },
-              ],
-            );
-          }
+          if (other) setOtherVendor(other);
         },
       },
     );
@@ -181,7 +171,7 @@ function DishContent({ dish }: { dish: Dish }) {
         className="flex-1 bg-transparent"
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        <View className="h-64 bg-tint-deep">
+        <View style={{ height: 270 }} className="bg-tint-deep">
           {dish.image ? (
             <Image
               source={{ uri: dish.image }}
@@ -211,11 +201,11 @@ function DishContent({ dish }: { dish: Dish }) {
             <View className="flex-row items-start justify-between gap-3">
               <Text
                 accessibilityRole="header"
-                className="min-w-0 flex-1 font-sans-extrabold text-[24px] leading-[30px]"
+                className="min-w-0 flex-1 font-sans-bold text-[24px] leading-[30px]"
               >
                 {dish.name}
               </Text>
-              <Text className="font-sans-extrabold text-[22px] leading-[30px]">
+              <Text className="font-sans-bold text-[20px] leading-[30px] text-brand-text">
                 {formatNaira(dish.sizes[0]?.price ?? dish.price)}
               </Text>
             </View>
@@ -242,12 +232,12 @@ function DishContent({ dish }: { dish: Dish }) {
           </View>
 
           {dish.status === "sold_out" ? (
-            <Notice tone="error" title="Sold out">
-              Mama&apos;s kitchen will add it back when it is ready again.
+            <Notice tone="warning" title="Sold out today">
+              Check back tomorrow.
             </Notice>
           ) : dish.status === "scheduled" && dish.availableWindow ? (
-            <Notice tone="warning" title={`Available ${dish.availableWindow}`}>
-              You can order it during these hours.
+            <Notice tone="info" title={`Available ${dish.availableWindow}`}>
+              Add it to a cart during that window.
             </Notice>
           ) : null}
           {!vendorOpen ? (
@@ -258,10 +248,10 @@ function DishContent({ dish }: { dish: Dish }) {
 
           {dish.sizes.length > 0 ? (
             <View className="gap-2.5">
-              <Text variant="heading" className="text-[19px]">
-                Size
+              <Text className="font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
+                SIZE
               </Text>
-              <Card className="overflow-hidden p-0">
+              <View>
                 {dish.sizes.map((s, i) => (
                   <ChoiceRow
                     key={s.id}
@@ -273,16 +263,16 @@ function DishContent({ dish }: { dish: Dish }) {
                     onPress={() => setSizeId(s.id)}
                   />
                 ))}
-              </Card>
+              </View>
             </View>
           ) : null}
 
           {dish.addOns.length > 0 ? (
             <View className="gap-2.5">
-              <Text variant="heading" className="text-[19px]">
-                Add-ons
+              <Text className="font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
+                ADD-ONS
               </Text>
-              <Card className="overflow-hidden p-0">
+              <View>
                 {dish.addOns.map((a, i) => (
                   <ChoiceRow
                     key={a.id}
@@ -300,11 +290,26 @@ function DishContent({ dish }: { dish: Dish }) {
                     }
                   />
                 ))}
-              </Card>
+              </View>
             </View>
           ) : null}
         </View>
       </ScrollView>
+
+      <Dialog
+        visible={otherVendor !== null}
+        onClose={() => setOtherVendor(null)}
+        icon="bag-handle-outline"
+        title="Start a new cart?"
+        message={`Your cart has items from ${otherVendor ?? "another vendor"}. Starting here clears it.`}
+        primaryLabel="Start new cart"
+        onPrimary={() => {
+          setOtherVendor(null);
+          submit(true);
+        }}
+        secondaryLabel="Keep current cart"
+        onSecondary={() => setOtherVendor(null)}
+      />
 
       <ActionBar>
         <View className="flex-row items-center gap-3">

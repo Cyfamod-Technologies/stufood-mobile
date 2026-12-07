@@ -52,7 +52,7 @@ export function MarkPaidSheet({
           >
             Amount received from {order.customer.name}
           </Text>
-          <Text className="font-sans-extrabold text-[22px] leading-7">
+          <Text className="font-sans-bold text-[22px] leading-7">
             {order.total}
           </Text>
         </View>

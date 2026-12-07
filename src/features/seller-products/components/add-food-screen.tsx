@@ -1,36 +1,47 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type FieldErrors,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormField } from "~/components/forms/form-field";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Chip } from "~/components/ui/chip";
+import {
+  HANDLING_TAG_INFO,
+  type HandlingTagKey,
+} from "~/components/ui/handling-tag";
 import { Notice } from "~/components/ui/notice";
+import { StepProgress } from "~/components/ui/step-progress";
 import { Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { PhotoPicker } from "~/features/seller-uploads/components/photo-picker";
 import { usePhotoUploads } from "~/features/seller-uploads/hooks";
-import { SHADOWS } from "~/lib/colors";
 import { DAYS, DELIVERY_OPTIONS } from "../constants";
 import { applyServerErrors, getValidationErrors } from "../errors";
-import { useCreateProduct } from "../hooks";
+import { useCreateProduct, useProductCategories } from "../hooks";
 import {
   FOOD_DEFAULT_VALUES,
-  FOOD_STEP_ONE_FIELDS,
+  FOOD_STEP_FIELDS,
   foodSchema,
   type FoodFormValues,
+  type FoodStep,
 } from "../schemas";
-import type { AvailabilityMode, PrepTimeUnit, StockMode } from "../types";
-import { buildFoodPayload } from "../utils";
+import type { PrepTimeUnit, StockMode } from "../types";
+import { buildFoodPayload, defaultHandlingTags } from "../utils";
 import { CategoryField } from "./category-field";
-import { Chip } from "./chip";
+import { Chip as DayChip } from "./chip";
 import { FormScreen } from "./form-screen";
 import {
   PillSegmentedControl,
   type PillSegmentOption,
 } from "./pill-segmented-control";
-import { StepBar } from "./step-bar";
 import { TimeField } from "./time-field";
 
 /** Server validation keys -> form fields (`*` = any array index). */
@@ -63,30 +74,80 @@ const STOCK_MODES: PillSegmentOption<StockMode>[] = [
   { value: "unlimited", label: "Unlimited" },
   { value: "limited", label: "Limited" },
 ];
-const AVAILABILITY_MODES: PillSegmentOption<AvailabilityMode>[] = [
-  { value: "always", label: "Always" },
-  { value: "scheduled", label: "Scheduled" },
+
+const STEPS: { step: FoodStep; label: string; title: string }[] = [
+  { step: 1, label: "Photos", title: "Photos" },
+  { step: 2, label: "Details", title: "Name and category" },
+  { step: 3, label: "Price", title: "Price and stock" },
+  { step: 4, label: "Availability", title: "Availability" },
+  { step: 5, label: "Review", title: "Review" },
 ];
+const LAST_STEP = STEPS.length;
 
-const isStepOneField = (field: string) =>
-  (FOOD_STEP_ONE_FIELDS as readonly string[]).includes(field);
+/** The earliest step that owns a failing field, so errors are never hidden. */
+function firstStepWithError(errors: FieldErrors<FoodFormValues>): FoodStep {
+  const failing = Object.keys(errors);
+  const hit = STEPS.find(({ step }) =>
+    (FOOD_STEP_FIELDS[step] as readonly string[]).some((f) =>
+      failing.includes(f),
+    ),
+  );
+  return hit?.step ?? 2;
+}
 
+function ReviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row justify-between gap-4 border-b border-divider py-2.5 last:border-b-0">
+      <Text variant="meta">{label}</Text>
+      <Text className="flex-1 text-right font-sans-bold text-sm leading-5">
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+// Add food: five steps (Photos, Name and category, Price and stock,
+// Availability with handling tags, Review). Sizes and add-ons from the design
+// are not offered: the food API has nowhere to store them yet.
 export function AddFoodScreen() {
   const router = useRouter();
   const uploads = usePhotoUploads();
+  const categories = useProductCategories();
   const { mutate: createFood, isPending } = useCreateProduct();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<FoodStep>(1);
   const [serverNotice, setServerNotice] = useState<string[]>([]);
+  // Once the vendor edits the tags themselves, a category change leaves them be.
+  const tagsEdited = useRef(false);
 
-  const { control, handleSubmit, setError, trigger, setValue, reset } =
-    useForm<FoodFormValues>({
-      resolver: zodResolver(foodSchema),
-      defaultValues: FOOD_DEFAULT_VALUES,
-    });
+  const {
+    control,
+    handleSubmit,
+    setError,
+    trigger,
+    setValue,
+    reset,
+    getValues,
+  } = useForm<FoodFormValues>({
+    resolver: zodResolver(foodSchema),
+    defaultValues: FOOD_DEFAULT_VALUES,
+  });
 
   const stockMode = useWatch({ control, name: "stock_mode" });
   const availabilityMode = useWatch({ control, name: "availability_mode" });
+  const handlingTags = useWatch({ control, name: "handling_tags" });
+  const categoryId = useWatch({ control, name: "category_id" });
   const blockedByPhotos = uploads.isUploading || uploads.hasFailed;
+
+  const categoryName = useMemo(
+    () => categories.data?.find((c) => String(c.id) === categoryId)?.name,
+    [categories.data, categoryId],
+  );
+
+  // Pre-fill the handling tags from the category until the vendor edits them.
+  useEffect(() => {
+    if (!categoryName || tagsEdited.current) return;
+    setValue("handling_tags", defaultHandlingTags(categoryName));
+  }, [categoryName, setValue]);
 
   const fill =
     process.env.EXPO_PUBLIC_DEMO_MODE === "true"
@@ -94,275 +155,329 @@ export function AddFoodScreen() {
           const samples =
             // eslint-disable-next-line @typescript-eslint/no-require-imports
             require("~/demo/samples") as typeof import("~/demo/samples");
+          tagsEdited.current = true;
           reset(samples.foodSample());
           if (uploads.photos.length === 0) void uploads.pickFromLibrary();
         }
       : undefined;
 
-  // Android back on step 2 returns to step 1 instead of leaving the form.
+  const goBack = () => {
+    if (step > 1) setStep((step - 1) as FoodStep);
+    else router.back();
+  };
+
+  // Android back steps back through the form instead of leaving it.
   useEffect(() => {
-    if (step !== 2) return;
+    if (step === 1) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      setStep(1);
+      setStep((current) => Math.max(1, current - 1) as FoodStep);
       return true;
     });
     return () => sub.remove();
   }, [step]);
 
   const goNext = async () => {
-    if (await trigger([...FOOD_STEP_ONE_FIELDS])) setStep(2);
+    if (step === 1 && uploads.isUploading) return;
+    const fields = FOOD_STEP_FIELDS[step];
+    if (fields.length === 0 || (await trigger([...fields]))) {
+      setStep((step + 1) as FoodStep);
+    }
   };
 
-  const onSubmit = handleSubmit((values) => {
-    if (blockedByPhotos) return;
-    setServerNotice([]);
-    createFood(buildFoodPayload(values, uploads.uploadedIds), {
-      onSuccess: () => router.replace("/menu/saved"),
-      onError: (error) => {
-        const errors = getValidationErrors(error);
-        if (!errors) return;
-        const { mapped, unmapped } = applyServerErrors<FoodFormValues>(
-          errors,
-          FIELD_MAP,
-          setError,
-        );
-        setServerNotice(unmapped);
-        if (mapped.some(isStepOneField)) setStep(1);
-      },
-    });
-  });
+  const onSubmit = handleSubmit(
+    (values) => {
+      if (blockedByPhotos) return;
+      setServerNotice([]);
+      createFood(buildFoodPayload(values, uploads.uploadedIds), {
+        onSuccess: () => router.replace("/menu/saved"),
+        onError: (error) => {
+          const errors = getValidationErrors(error);
+          if (!errors) return;
+          const { mapped, unmapped } = applyServerErrors<FoodFormValues>(
+            errors,
+            FIELD_MAP,
+            setError,
+          );
+          setServerNotice(unmapped);
+          const owner = STEPS.find(({ step: s }) =>
+            (FOOD_STEP_FIELDS[s] as readonly string[]).some((f) =>
+              mapped.includes(f as (typeof mapped)[number]),
+            ),
+          );
+          if (owner) setStep(owner.step);
+        },
+      });
+    },
+    (errors) => setStep(firstStepWithError(errors)),
+  );
+
+  const toggleTag = (tag: HandlingTagKey) => {
+    tagsEdited.current = true;
+    const current = getValues("handling_tags");
+    setValue(
+      "handling_tags",
+      current.includes(tag)
+        ? current.filter((t) => t !== tag)
+        : [...current, tag],
+    );
+  };
 
   const photoNotice = uploads.hasFailed ? (
     <Notice tone="warning" title="A photo didn't upload">
-      Retry it or remove it to save your food item.
+      Retry it or remove it to save your dish.
     </Notice>
   ) : null;
 
   const serverNoticeView =
     serverNotice.length > 0 ? (
-      <Notice tone="error" title="We couldn't save this food item">
+      <Notice tone="error" title="We couldn't save this dish">
         {serverNotice.join("\n")}
       </Notice>
     ) : null;
 
-  if (step === 1) {
-    return (
-      <FormScreen
-        key="details"
-        title="Add food"
-        demoFill={fill}
-        footer={<Button onPress={() => void goNext()}>Continue</Button>}
-      >
-        <StepBar step={1} total={2} label="Details" />
-        {serverNoticeView}
-        {photoNotice}
-
-        <PhotoPicker uploads={uploads} />
-
-        <FormField
-          control={control}
-          name="name"
-          label="Food name"
-          placeholder="Food name"
-          maxLength={200}
-        />
-
-        <Controller
-          control={control}
-          name="category_id"
-          render={({ field, fieldState }) => (
-            <CategoryField
-              label="Food category"
-              value={field.value}
-              onChange={field.onChange}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
-
-        <FormField
-          control={control}
-          name="short_description"
-          label="Short description"
-          placeholder="One line, up to 255 characters"
-          maxLength={255}
-        />
-
-        <Controller
-          control={control}
-          name="delivery_options"
-          render={({ field, fieldState }) => (
-            <View className="gap-2">
-              <Text variant="label">How can customers get it?</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {DELIVERY_OPTIONS.map((option) => {
-                  const selected = field.value.includes(option.value);
-                  return (
-                    <Chip
-                      key={option.value}
-                      label={option.label}
-                      large
-                      check
-                      role="checkbox"
-                      selected={selected}
-                      onPress={() =>
-                        field.onChange(
-                          selected
-                            ? field.value.filter((v) => v !== option.value)
-                            : [...field.value, option.value],
-                        )
-                      }
-                    />
-                  );
-                })}
-              </View>
-              {fieldState.error ? (
-                <Text className="font-sans-medium text-xs text-destructive-text">
-                  {fieldState.error.message}
-                </Text>
-              ) : null}
-            </View>
-          )}
-        />
-
-        <View className="flex-row items-end gap-3">
-          <FormField
-            control={control}
-            name="prep_time_value"
-            type="number"
-            label="Prep time"
-            placeholder="0"
-            keyboardType="number-pad"
-            maxLength={4}
-            containerClassName="flex-1"
-          />
-          <Controller
-            control={control}
-            name="prep_time_unit"
-            render={({ field }) => (
-              <View className="flex-1 gap-1.5">
-                <Text variant="label">Unit</Text>
-                <PillSegmentedControl
-                  options={PREP_UNITS}
-                  value={field.value}
-                  onChange={field.onChange}
-                  accessibilityLabel="Prep time unit"
-                />
-              </View>
-            )}
-          />
-        </View>
-      </FormScreen>
-    );
-  }
+  const meta = STEPS[step - 1];
+  const values = getValues();
+  const last = step === LAST_STEP;
 
   return (
     <FormScreen
-      key="pricing"
-      title="Add food"
+      key={`step-${step}`}
+      title="Add dish"
       demoFill={fill}
-      onBack={() => setStep(1)}
+      onBack={goBack}
       footer={
-        <Button
-          onPress={() => void onSubmit()}
-          loading={isPending}
-          disabled={blockedByPhotos}
-        >
-          Save food
-        </Button>
+        last ? (
+          <Button
+            onPress={() => void onSubmit()}
+            loading={isPending}
+            disabled={blockedByPhotos}
+          >
+            Save dish
+          </Button>
+        ) : (
+          <Button
+            onPress={() => void goNext()}
+            disabled={step === 1 && uploads.isUploading}
+          >
+            Next
+          </Button>
+        )
       }
     >
-      <StepBar step={2} total={2} label="Price and availability" />
+      <StepProgress step={step} total={LAST_STEP} label={meta.label} />
+      <Text variant="title" accessibilityRole="header">
+        {meta.title}
+      </Text>
       {serverNoticeView}
       {photoNotice}
 
-      <View className="flex-row gap-3">
-        <FormField
-          control={control}
-          name="unit_price"
-          type="number"
-          label="Price (₦)"
-          placeholder="0"
-          keyboardType="decimal-pad"
-          containerClassName="flex-1"
-        />
-        <FormField
-          control={control}
-          name="unit"
-          label="Serving unit"
-          placeholder="Plate, Bowl, Pack"
-          autoCapitalize="words"
-          maxLength={20}
-          containerClassName="flex-1"
-        />
-      </View>
-
-      <View className="gap-1.5">
-        <Text variant="label">Stock</Text>
-        <PillSegmentedControl
-          options={STOCK_MODES}
-          value={stockMode}
-          accessibilityLabel="Stock"
-          onChange={(value) =>
-            setValue("stock_mode", value, { shouldValidate: true })
-          }
-        />
-      </View>
-      {stockMode === "limited" ? (
-        <FormField
-          control={control}
-          name="current_stock"
-          type="number"
-          label="Quantity available"
-          placeholder="0"
-          keyboardType="number-pad"
-          hint="Marked sold out automatically when it reaches 0."
-        />
+      {step === 1 ? (
+        <>
+          <PhotoPicker uploads={uploads} />
+          <Text variant="caption">
+            Add up to 5 photos. The first is the cover.
+          </Text>
+        </>
       ) : null}
 
-      <View className="gap-1.5">
-        <Text variant="label">Availability</Text>
-        <PillSegmentedControl
-          options={AVAILABILITY_MODES}
-          value={availabilityMode}
-          accessibilityLabel="Availability"
-          onChange={(value) =>
-            setValue("availability_mode", value, { shouldValidate: true })
-          }
-        />
-      </View>
-
-      {availabilityMode === "scheduled" ? (
+      {step === 2 ? (
         <>
+          <FormField
+            control={control}
+            name="name"
+            label="Dish name"
+            placeholder="Jollof rice & chicken"
+            maxLength={200}
+          />
           <Controller
             control={control}
-            name="available_days"
+            name="category_id"
             render={({ field, fieldState }) => (
-              <View className="gap-1.5">
-                <Text variant="label">Days</Text>
-                <View className="flex-row gap-1.5">
-                  {DAYS.map((day) => {
-                    const selected = field.value.includes(day.value);
-                    return (
-                      <Chip
-                        key={day.value}
-                        label={day.short}
-                        accessibilityLabel={day.long}
-                        shape="square"
-                        grow
-                        role="checkbox"
-                        selected={selected}
-                        onPress={() =>
-                          field.onChange(
-                            selected
-                              ? field.value.filter((d) => d !== day.value)
-                              : [...field.value, day.value],
-                          )
-                        }
-                      />
-                    );
-                  })}
+              <CategoryField
+                label="Category"
+                value={field.value}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+          <FormField
+            control={control}
+            name="short_description"
+            label="Description"
+            placeholder="One line, up to 255 characters"
+            maxLength={255}
+            multiline
+          />
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <>
+          <View className="flex-row gap-3">
+            <FormField
+              control={control}
+              name="unit_price"
+              type="number"
+              label="Price (₦)"
+              placeholder="0"
+              keyboardType="decimal-pad"
+              containerClassName="flex-1"
+            />
+            <FormField
+              control={control}
+              name="unit"
+              label="Serving unit"
+              placeholder="Plate, Bowl, Pack"
+              autoCapitalize="words"
+              maxLength={20}
+              containerClassName="flex-1"
+            />
+          </View>
+          <View className="gap-1.5">
+            <Text variant="label">Stock</Text>
+            <PillSegmentedControl
+              options={STOCK_MODES}
+              value={stockMode}
+              accessibilityLabel="Stock"
+              onChange={(value) =>
+                setValue("stock_mode", value, { shouldValidate: true })
+              }
+            />
+          </View>
+          {stockMode === "limited" ? (
+            <FormField
+              control={control}
+              name="current_stock"
+              type="number"
+              label="Quantity available"
+              placeholder="0"
+              keyboardType="number-pad"
+              hint="Marked sold out automatically when it reaches 0."
+            />
+          ) : null}
+        </>
+      ) : null}
+
+      {step === 4 ? (
+        <>
+          <View className="flex-row items-end gap-3">
+            <FormField
+              control={control}
+              name="prep_time_value"
+              type="number"
+              label="Prep time"
+              placeholder="15"
+              keyboardType="number-pad"
+              maxLength={4}
+              containerClassName="flex-1"
+            />
+            <Controller
+              control={control}
+              name="prep_time_unit"
+              render={({ field }) => (
+                <View className="flex-1 gap-1.5">
+                  <Text variant="label">Unit</Text>
+                  <PillSegmentedControl
+                    options={PREP_UNITS}
+                    value={field.value}
+                    onChange={field.onChange}
+                    accessibilityLabel="Prep time unit"
+                  />
                 </View>
+              )}
+            />
+          </View>
+
+          <View className="min-h-11 flex-row items-center justify-between">
+            <Text variant="heading" className="text-[15px]">
+              Available all day
+            </Text>
+            <Toggle
+              value={availabilityMode === "always"}
+              label="Available all day"
+              onValueChange={(on) =>
+                setValue("availability_mode", on ? "always" : "scheduled", {
+                  shouldValidate: true,
+                })
+              }
+            />
+          </View>
+          {availabilityMode === "scheduled" ? (
+            <>
+              <Controller
+                control={control}
+                name="available_days"
+                render={({ field, fieldState }) => (
+                  <View className="gap-1.5">
+                    <Text variant="label">Days</Text>
+                    <View className="flex-row gap-1.5">
+                      {DAYS.map((day) => {
+                        const selected = field.value.includes(day.value);
+                        return (
+                          <DayChip
+                            key={day.value}
+                            label={day.short}
+                            accessibilityLabel={day.long}
+                            shape="square"
+                            grow
+                            role="checkbox"
+                            selected={selected}
+                            onPress={() =>
+                              field.onChange(
+                                selected
+                                  ? field.value.filter((d) => d !== day.value)
+                                  : [...field.value, day.value],
+                              )
+                            }
+                          />
+                        );
+                      })}
+                    </View>
+                    {fieldState.error ? (
+                      <Text className="font-sans-medium text-xs text-destructive-text">
+                        {fieldState.error.message}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
+              />
+              <View className="flex-row gap-3">
+                <TimeField control={control} name="time_from" label="From" />
+                <TimeField control={control} name="time_to" label="To" />
+              </View>
+            </>
+          ) : null}
+
+          <Controller
+            control={control}
+            name="delivery_options"
+            render={({ field, fieldState }) => (
+              <View className="gap-2.5">
+                <Text variant="label">Fulfilment</Text>
+                {DELIVERY_OPTIONS.map((option) => {
+                  const selected = field.value.includes(option.value);
+                  const toggle = () =>
+                    field.onChange(
+                      selected
+                        ? field.value.filter((v) => v !== option.value)
+                        : [...field.value, option.value],
+                    );
+                  return (
+                    <View
+                      key={option.value}
+                      className="min-h-8 flex-row items-center gap-3"
+                    >
+                      <Checkbox checked={selected} onCheckedChange={toggle} />
+                      <Text
+                        onPress={toggle}
+                        className="font-sans-semibold text-[15px]"
+                      >
+                        {option.label}
+                      </Text>
+                    </View>
+                  );
+                })}
                 {fieldState.error ? (
                   <Text className="font-sans-medium text-xs text-destructive-text">
                     {fieldState.error.message}
@@ -371,37 +486,115 @@ export function AddFoodScreen() {
               </View>
             )}
           />
-          <View className="flex-row gap-3">
-            <TimeField control={control} name="time_from" label="From" />
-            <TimeField control={control} name="time_to" label="To" />
+
+          <View className="gap-2">
+            <Text variant="label">Handling tags</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {(Object.keys(HANDLING_TAG_INFO) as HandlingTagKey[]).map(
+                (tag) => (
+                  <Chip
+                    key={tag}
+                    label={HANDLING_TAG_INFO[tag].label}
+                    icon={HANDLING_TAG_INFO[tag].icon}
+                    selected={handlingTags.includes(tag)}
+                    onPress={() => toggleTag(tag)}
+                  />
+                ),
+              )}
+            </View>
+            <Text variant="caption">
+              Pre-filled from the category. Soups and drinks default to Liquid
+              and Keep upright. Riders see these.
+            </Text>
           </View>
+
+          <Controller
+            control={control}
+            name="sold_out"
+            render={({ field }) => (
+              <Card className="min-h-16 flex-row items-center gap-3 px-4 py-2.5">
+                <View className="flex-1">
+                  <Text variant="heading" className="text-base">
+                    Mark as sold out
+                  </Text>
+                  <Text variant="meta">
+                    Hides it from customers until you turn it off
+                  </Text>
+                </View>
+                <Toggle
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  label="Mark as sold out"
+                />
+              </Card>
+            )}
+          />
         </>
       ) : null}
 
-      <Controller
-        control={control}
-        name="sold_out"
-        render={({ field }) => (
-          <Card
-            style={SHADOWS.field}
-            className="min-h-16 flex-row items-center gap-3 rounded-[20px] px-4 py-2.5"
-          >
-            <View className="flex-1">
-              <Text variant="heading" className="text-base">
-                Mark as sold out
+      {step === 5 ? (
+        <>
+          <Card className="flex-row gap-3 p-3">
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text variant="heading" numberOfLines={2}>
+                {values.name || "Untitled dish"}
               </Text>
-              <Text variant="caption" className="text-[13px] leading-[18px]">
-                Hides it from customers until you turn it off
+              <Text className="font-sans-bold text-[15px] text-brand-text">
+                ₦{values.unit_price || "0"} / {values.unit || "unit"}
+              </Text>
+              <Text variant="meta" numberOfLines={2}>
+                {[
+                  categoryName,
+                  `Prep ${values.prep_time_value || "0"} ${values.prep_time_unit === "hours" ? "h" : "min"}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Text>
             </View>
-            <Toggle
-              value={field.value}
-              onValueChange={field.onChange}
-              label="Mark as sold out"
+          </Card>
+          <Card className="px-3.5 py-1">
+            <ReviewRow
+              label="Photos"
+              value={`${uploads.uploadedIds.length} added`}
+            />
+            <ReviewRow
+              label="Stock"
+              value={
+                values.stock_mode === "limited"
+                  ? `${values.current_stock || 0} available`
+                  : "Unlimited"
+              }
+            />
+            <ReviewRow
+              label="Availability"
+              value={
+                values.availability_mode === "scheduled"
+                  ? `${values.time_from} to ${values.time_to}`
+                  : "All day"
+              }
+            />
+            <ReviewRow
+              label="Fulfilment"
+              value={
+                values.delivery_options
+                  .map(
+                    (o) => DELIVERY_OPTIONS.find((d) => d.value === o)?.label,
+                  )
+                  .filter(Boolean)
+                  .join(", ") || "None"
+              }
+            />
+            <ReviewRow
+              label="Handling"
+              value={
+                values.handling_tags
+                  .map((t) => HANDLING_TAG_INFO[t].label)
+                  .join(", ") || "None"
+              }
             />
           </Card>
-        )}
-      />
+        </>
+      ) : null}
     </FormScreen>
   );
 }

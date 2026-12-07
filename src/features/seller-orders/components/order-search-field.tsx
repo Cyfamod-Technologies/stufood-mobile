@@ -1,6 +1,6 @@
 import { Pressable, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SHADOWS, useThemeColors } from "~/lib/colors";
+import { useThemeColors } from "~/lib/colors";
 
 interface OrderSearchFieldProps {
   value: string;
@@ -17,7 +17,7 @@ export function OrderSearchField({
 
   return (
     <View className="min-w-0 flex-1 justify-center">
-      <View className="absolute left-[15px] z-10" pointerEvents="none">
+      <View className="absolute left-4 z-10" pointerEvents="none">
         <Ionicons name="search" size={20} color={colors.hint} />
       </View>
       <TextInput
@@ -30,8 +30,7 @@ export function OrderSearchField({
         autoCapitalize="none"
         autoCorrect={false}
         clearButtonMode="never"
-        style={SHADOWS.field}
-        className="h-12 rounded-field border border-border bg-field pl-[46px] pr-11 font-sans-medium text-base text-foreground"
+        className="h-field rounded-field border-[1.5px] border-input bg-field pl-[46px] pr-11 font-sans-medium text-base text-foreground"
       />
       {value.length > 0 ? (
         <Pressable
@@ -39,7 +38,7 @@ export function OrderSearchField({
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           hitSlop={8}
-          className="absolute right-0 h-12 w-11 items-center justify-center"
+          className="absolute right-0 h-field w-11 items-center justify-center"
         >
           <Ionicons
             name="close-circle"

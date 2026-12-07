@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DemoFill } from "~/components/demo-fill";
+import { Dialog } from "~/components/ui/dialog";
 import { ShopLogo } from "~/components/shop-logo";
 import { ActionBar } from "~/components/ui/action-bar";
 import { BackButton } from "~/components/ui/back-button";
@@ -110,22 +111,11 @@ function GroupCard({
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [demoValid, setDemoValid] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const note = group.items.find((item) => item.note)?.note ?? null;
 
-  const confirmRemoveGroup = () =>
-    Alert.alert(
-      "Remove everything?",
-      `Clear your ${group.vendor.name} dishes from the cart.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: () => removeGroup.mutate(group.vendor.id),
-        },
-      ],
-    );
+  const confirmRemoveGroup = () => setConfirmClear(true);
 
   const submitCoupon = () => {
     const value = code.trim();
@@ -166,6 +156,22 @@ function GroupCard({
 
   return (
     <View className="gap-3.5">
+      <Dialog
+        visible={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        icon="trash-outline"
+        tone="error"
+        title="Remove everything?"
+        message={`Clear your ${group.vendor.name} dishes from the cart.`}
+        primaryLabel="Remove"
+        destructive
+        onPrimary={() => {
+          setConfirmClear(false);
+          removeGroup.mutate(group.vendor.id);
+        }}
+        secondaryLabel="Cancel"
+        onSecondary={() => setConfirmClear(false)}
+      />
       <View className="flex-row items-center gap-3">
         <ShopLogo uri={group.vendor.logo} name={group.vendor.name} size={40} />
         <View className="min-w-0 flex-1">
@@ -429,10 +435,11 @@ export function CartScreen() {
           </View>
         ) : cart.isError ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load your cart"
             message="Check your connection and try again."
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void cart.refetch()}
           />
         ) : groups.length === 0 ? (

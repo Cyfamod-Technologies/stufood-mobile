@@ -1,5 +1,5 @@
-import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BalanceCard as BalanceSurface } from "~/components/ui/balance-card";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useCountUp } from "~/components/ui/motion";
@@ -16,8 +16,9 @@ interface BalanceCardProps {
   onWithdraw: () => void;
 }
 
-// Dark card: `foreground` is near-black in light mode, so text on it uses
-// `background`. The theme flips both, keeping the card high-contrast.
+// The dark balance card of the design system (shared BalanceCard surface) with
+// the count-up amount and the Withdraw button. While loading the amount is a
+// skeleton; on error it asks to retry.
 export function BalanceCard({
   balance,
   loading,
@@ -33,45 +34,41 @@ export function BalanceCard({
     balance && Math.abs(shown - target) >= 0.5
       ? formatLike(balance, Math.round(shown))
       : tidyMoney(balance ?? "");
+  const unavailable = loading || error || balance === undefined;
 
   return (
-    <View className="gap-3.5 rounded-3xl bg-foreground p-[18px]">
-      <View className="gap-0.5">
-        <Text variant="label" className="text-background opacity-70">
-          Available balance
-        </Text>
-        {loading ? (
-          <Skeleton className="bg-background/20 mt-1 h-10 w-48" />
-        ) : error || balance === undefined ? (
-          <Text
-            variant="label"
-            className="py-2 text-base text-background"
-            onPress={onRetry}
-            accessibilityRole="button"
+    <BalanceSurface
+      label="Available balance"
+      amount={unavailable ? "" : display}
+      action={
+        <>
+          {loading ? (
+            <Skeleton className="bg-inverse-foreground/20 h-10 w-48" />
+          ) : error || balance === undefined ? (
+            <Text
+              className="py-1 font-sans-semibold text-base text-inverse-foreground"
+              onPress={onRetry}
+              accessibilityRole="button"
+            >
+              Could not load your balance. Tap to retry.
+            </Text>
+          ) : null}
+          <Button
+            size="sm"
+            onPress={onWithdraw}
+            disabled={unavailable}
+            icon={
+              <Ionicons
+                name="arrow-up"
+                size={20}
+                color={colors["primary-foreground"]}
+              />
+            }
           >
-            Couldn&apos;t load your balance. Tap to retry.
-          </Text>
-        ) : (
-          <Text
-            variant="display"
-            className="text-[36px] leading-[42px] text-background"
-            accessibilityLabel={`Available balance ${tidyMoney(balance)}`}
-          >
-            {display}
-          </Text>
-        )}
-      </View>
-      <Button
-        onPress={onWithdraw}
-        disabled={loading || error || balance === undefined}
-        icon={
-          <Ionicons name="add" size={22} color={colors["primary-foreground"]} />
-        }
-        className="min-h-[52px]"
-        textClassName="text-lg"
-      >
-        Withdraw money
-      </Button>
-    </View>
+            Withdraw
+          </Button>
+        </>
+      }
+    />
   );
 }

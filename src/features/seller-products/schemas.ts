@@ -46,6 +46,16 @@ export const wholeNumber = (message: string) =>
   z.string().trim().regex(/^\d+$/, message);
 
 const deliveryOption = z.enum(["delivery", "pickup", "dine_in"]);
+const handlingTag = z.enum([
+  "hot",
+  "cold",
+  "liquid",
+  "upright",
+  "fragile",
+  "heavy",
+  "bulky",
+  "dry",
+]);
 const day = z.enum([
   "monday",
   "tuesday",
@@ -89,6 +99,8 @@ const foodPricingShape = {
   time_from: z.string().trim(),
   time_to: z.string().trim(),
   sold_out: z.boolean(),
+  /** How riders carry it (docs/architecture.md, platform scope). */
+  handling_tags: z.array(handlingTag),
 };
 
 export const foodSchema = z
@@ -142,15 +154,28 @@ export const foodSchema = z
 
 export type FoodFormValues = z.infer<typeof foodSchema>;
 
-/** Fields shown on step 1, validated before moving to step 2. */
-export const FOOD_STEP_ONE_FIELDS = [
-  "name",
-  "category_id",
-  "short_description",
-  "delivery_options",
-  "prep_time_value",
-  "prep_time_unit",
-] as const satisfies readonly (keyof FoodFormValues)[];
+/**
+ * The five steps of Add food and the fields each one validates before moving
+ * on. Photos (1) and Review (5) have no fields of their own.
+ */
+export const FOOD_STEP_FIELDS = {
+  1: [],
+  2: ["name", "category_id", "short_description"],
+  3: ["unit_price", "unit", "stock_mode", "current_stock"],
+  4: [
+    "delivery_options",
+    "prep_time_value",
+    "prep_time_unit",
+    "availability_mode",
+    "available_days",
+    "time_from",
+    "time_to",
+    "handling_tags",
+  ],
+  5: [],
+} as const satisfies Record<number, readonly (keyof FoodFormValues)[]>;
+
+export type FoodStep = keyof typeof FOOD_STEP_FIELDS;
 
 export const FOOD_DEFAULT_VALUES: FoodFormValues = {
   name: "",
@@ -168,4 +193,5 @@ export const FOOD_DEFAULT_VALUES: FoodFormValues = {
   time_from: "",
   time_to: "",
   sold_out: false,
+  handling_tags: ["hot"],
 };

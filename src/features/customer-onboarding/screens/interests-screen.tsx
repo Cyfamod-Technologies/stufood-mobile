@@ -122,7 +122,7 @@ export function InterestsScreen() {
         <View className="gap-1.5">
           <Text
             accessibilityRole="header"
-            className="font-serif-bold text-[32px] leading-[38px]"
+            className="font-sans-bold text-[26px] leading-8 tracking-[-0.3px]"
           >
             What do you like to eat?
           </Text>
@@ -139,9 +139,10 @@ export function InterestsScreen() {
           </View>
         ) : categories.isError ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load food types"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void categories.refetch()}
           />
         ) : (

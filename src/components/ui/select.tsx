@@ -19,12 +19,12 @@ export interface SelectOption {
 }
 
 const selectTriggerVariants = cva(
-  "flex-row items-center justify-between min-h-field rounded-field border px-4 py-3",
+  "flex-row items-center justify-between min-h-field rounded-field border-[1.5px] px-4 py-3",
   {
     variants: {
       variant: {
-        default: "border-border bg-field",
-        auth: "border-border bg-field",
+        default: "border-input bg-field",
+        auth: "border-input bg-field",
       },
     },
     defaultVariants: {
@@ -41,7 +41,7 @@ const selectValueTextVariants = cva("flex-1 font-sans-medium text-base", {
     },
     tone: {
       selected: "",
-      placeholder: "text-muted-foreground",
+      placeholder: "text-hint",
     },
   },
   defaultVariants: {
@@ -132,7 +132,7 @@ export function Select({
     <>
       <View className={cn("gap-1.5", className)}>
         {label && (
-          <Text className="font-sans-semibold text-sm text-foreground">
+          <Text className="font-sans-semibold text-label text-foreground">
             {label}
           </Text>
         )}
@@ -166,7 +166,7 @@ export function Select({
           </Pressable>
         </View>
         {error && (
-          <Text className="font-sans-medium text-xs text-destructive-text">
+          <Text className="font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
             {error}
           </Text>
         )}
