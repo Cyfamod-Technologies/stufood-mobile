@@ -14,9 +14,12 @@ import {
   useRiderNotifications,
   useRiderProfile,
 } from "~/features/rider-account/hooks";
-import { useThemeColors } from "~/lib/colors";
+import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { DeliveryCard } from "../components/delivery-card";
+import { useSeenAssignments } from "../seen-store";
+import { assignmentCopy, foodFirst } from "../utils";
 import { useDashboard, useDeliveries } from "../hooks";
+import type { DeliveryItem } from "../types";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -35,6 +38,46 @@ function StatTile({ value, label }: { value: number; label: string }) {
         {label}
       </Text>
     </Card>
+  );
+}
+
+// "New delivery · Food · Hot · 2 bags": raised on Home for an assignment the
+// rider has not opened yet. Opening it (or the card in the list) clears it.
+function AssignmentAlert({ item }: { item: DeliveryItem }) {
+  const colors = useThemeColors();
+  const markSeen = useSeenAssignments((s) => s.markSeen);
+  const copy = assignmentCopy(item);
+  return (
+    <Pressable
+      onPress={() => {
+        markSeen(item.id);
+        router.push({
+          pathname: "/(tabs)/home/delivery/[id]",
+          params: { id: String(item.id) },
+        });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${copy.title}. ${copy.subtitle}`}
+      style={SHADOWS.raised}
+      className="flex-row items-center gap-3 rounded-card border border-primary bg-card px-3.5 py-3 active:opacity-90"
+    >
+      <View className="h-11 w-11 items-center justify-center rounded-tile bg-primary">
+        <Ionicons
+          name="notifications"
+          size={22}
+          color={colors["primary-foreground"]}
+        />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="font-sans-bold text-[15px] leading-5">
+          {copy.title}
+        </Text>
+        <Text variant="meta" numberOfLines={1}>
+          {copy.subtitle}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.subtle} />
+    </Pressable>
   );
 }
 
@@ -58,11 +101,19 @@ export function RiderHomeScreen() {
   }, [pending]);
 
   const summary = dashboard.data;
+  // On the way and picked up come first; waiting assignments follow with food
+  // ahead of products.
   const active = [
     ...(onTheWay.data ?? []),
     ...(picked.data ?? []),
-    ...(assigned.data ?? []),
+    ...foodFirst(assigned.data ?? []),
   ];
+  const seen = useSeenAssignments();
+  const fresh = (assigned.data ?? []).find((d) => !seen.ids.includes(d.id));
+  useEffect(() => {
+    void seen.hydrate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const loading = dashboard.isLoading || assigned.isLoading;
   const unread = (notifications.data ?? []).some((n) => n.unread);
   const refresh = () => {
@@ -114,6 +165,8 @@ export function RiderHomeScreen() {
         />
       </View>
 
+      {fresh && seen.hydrated ? <AssignmentAlert item={fresh} /> : null}
+
       {loading ? (
         <View className="gap-3">
           <Skeleton className="h-32 rounded-card" />
@@ -122,10 +175,11 @@ export function RiderHomeScreen() {
         </View>
       ) : dashboard.isError || !summary ? (
         <EmptyState
+          kind="error"
           icon="cloud-offline-outline"
           title="Couldn't load your deliveries"
           message="Check your connection and try again."
-          actionLabel="Try again"
+          actionLabel="Retry"
           onAction={refresh}
         />
       ) : (

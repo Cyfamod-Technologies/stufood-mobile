@@ -3,12 +3,15 @@ import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip } from "~/components/ui/chip";
+import { Notice } from "~/components/ui/notice";
+import { Text } from "~/components/ui/text";
 import { EmptyState } from "~/components/ui/empty-state";
 import { ScreenHeader } from "~/components/ui/screen-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { DeliveryCard } from "../components/delivery-card";
 import { useDeliveries } from "../hooks";
-import type { DeliveryTab } from "../types";
+import type { DeliveryItem, DeliveryTab } from "../types";
+import { foodFirst } from "../utils";
 
 const TABS: { value: DeliveryTab; label: string; empty: string }[] = [
   {
@@ -38,13 +41,32 @@ const TABS: { value: DeliveryTab; label: string; empty: string }[] = [
   },
 ];
 
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Text className="font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
+      {children}
+    </Text>
+  );
+}
+
 // Deliveries board: "Your orders by status" with a chip per status and the
-// deliveries of the chosen one.
+// deliveries of the chosen one. Food is time sensitive, so when a rider holds
+// both food and products to collect, food is listed first and a warning says
+// that collecting a product first would leave the food waiting.
 export function DeliveriesScreen() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<DeliveryTab>("assigned");
   const list = useDeliveries(tab);
   const current = TABS.find((t) => t.value === tab) ?? TABS[0];
+  const items: DeliveryItem[] = foodFirst(list.data ?? []);
+  const food = items.filter((i) => i.item_type === "food");
+  const products = items.filter((i) => i.item_type !== "food");
+  const mixed = tab === "assigned" && food.length > 0 && products.length > 0;
+  const open = (item: DeliveryItem) =>
+    router.push({
+      pathname: "/(tabs)/deliveries/[id]",
+      params: { id: String(item.id) },
+    });
 
   return (
     <ScrollView
@@ -81,9 +103,10 @@ export function DeliveriesScreen() {
           </>
         ) : list.isError ? (
           <EmptyState
+            kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load deliveries"
-            actionLabel="Try again"
+            actionLabel="Retry"
             onAction={() => void list.refetch()}
           />
         ) : list.data && list.data.length === 0 ? (
@@ -92,17 +115,34 @@ export function DeliveriesScreen() {
             title={`No ${current.label.toLowerCase()} deliveries`}
             message={current.empty}
           />
+        ) : mixed ? (
+          <>
+            <Notice tone="warning" title="Food is waiting">
+              Picking up a product first would leave the food waiting.
+            </Notice>
+            <SectionLabel>FOOD FIRST · TIME-SENSITIVE</SectionLabel>
+            {food.map((item) => (
+              <DeliveryCard
+                key={item.id}
+                item={item}
+                onPress={() => open(item)}
+              />
+            ))}
+            <SectionLabel>PRODUCTS</SectionLabel>
+            {products.map((item) => (
+              <DeliveryCard
+                key={item.id}
+                item={item}
+                onPress={() => open(item)}
+              />
+            ))}
+          </>
         ) : (
-          list.data?.map((item) => (
+          items.map((item) => (
             <DeliveryCard
               key={item.id}
               item={item}
-              onPress={() =>
-                router.push({
-                  pathname: "/(tabs)/deliveries/[id]",
-                  params: { id: String(item.id) },
-                })
-              }
+              onPress={() => open(item)}
             />
           ))
         )}
