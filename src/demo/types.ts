@@ -1,24 +1,17 @@
-import type {
-  FoodMeta,
-  ListingType,
-  ServiceMeta,
-} from "~/features/seller-products/types";
+import type { FoodMeta, ListingType } from "~/features/seller-products/types";
 import type {
   DeliveryStatus,
   PaymentStatus,
 } from "~/features/seller-orders/types";
-import type { ShopInfo, ShopType } from "~/features/seller-shop/types";
+import type { ShopInfo } from "~/features/seller-shop/types";
 import type { TicketStatus } from "~/features/seller-support/types";
 import type { DemoImageKey } from "./images";
 
-/** Shop kinds that have their own data set. */
-export type DemoShopKind = ShopType;
-
-/** Data sets: one per shop kind, plus an empty shop for the approved account. */
-export type DemoDataSet = DemoShopKind | "fresh";
+/** Data sets: the food shop, plus an empty shop for the approved account. */
+export type DemoDataSet = "food" | "fresh";
 
 /** Every demo login. The last two only exist to show the status screens. */
-export type DemoAccountKind = DemoShopKind | "review" | "suspended";
+export type DemoAccountKind = "food" | "review" | "suspended";
 
 export interface DemoAccount {
   kind: DemoAccountKind;
@@ -41,10 +34,10 @@ export interface DemoCustomer {
   avatar: DemoImageKey;
 }
 
-/** One catalogue row (product, food or service). */
+/** One menu row (a food item). */
 export interface DemoListing {
   id: number;
-  listingType: ListingType | "service";
+  listingType: ListingType;
   name: string;
   categoryIds: number[];
   unitPrice: number;
@@ -57,7 +50,6 @@ export interface DemoListing {
   approved: boolean;
   description: string;
   foodMeta: FoodMeta | null;
-  serviceMeta: ServiceMeta | null;
 }
 
 export interface DemoOrderItem {
@@ -157,7 +149,6 @@ export interface DemoVerification {
 
 /** Everything the signed-in demo seller can read and change. */
 export interface DemoDb {
-  kind: DemoShopKind;
   now: Date;
   shop: ShopInfo;
   /** Shop-level numbers that move when orders or withdrawals change. */

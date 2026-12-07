@@ -12,7 +12,7 @@ interface PillSegmentedControlProps<T extends string> {
   options: readonly PillSegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** "lg" is the Products | Food switch (15px label), "md" the form toggles. */
+  /** "lg" has a 15px label, "md" is for the form toggles. */
   size?: "md" | "lg";
   accessibilityLabel?: string;
 }
@@ -26,7 +26,7 @@ const ACTIVE_SHADOW = {
   elevation: 1,
 };
 
-// The catalogue boards' segmented control: a 48px pill track with 4px padding
+// The food form's segmented control: a 48px pill track with 4px padding
 // and an active white 40px pill that carries the shadow. (The shared
 // SegmentedControl is a rounded rectangle, so the boards get their own.)
 export function PillSegmentedControl<T extends string>({

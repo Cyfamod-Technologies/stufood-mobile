@@ -1,26 +1,15 @@
-import type { DeliveryOption, FoodDay, ListingType } from "./types";
+import type { DeliveryOption, FoodDay } from "./types";
 
 /** Stock at or below this shows the amber "N left" badge (client rule: the list
  * payload has no low-stock threshold). */
 export const LOW_STOCK_THRESHOLD = 5;
 
-export const LISTING_LABELS: Record<
-  ListingType,
-  { tab: string; singular: string; plural: string; search: string }
-> = {
-  product: {
-    tab: "Products",
-    singular: "product",
-    plural: "products",
-    search: "Search products",
-  },
-  food: {
-    tab: "Food",
-    singular: "food item",
-    plural: "food items",
-    search: "Search food",
-  },
-};
+/** Copy for the menu list, which only ever shows food items. */
+export const MENU_LABELS = {
+  singular: "food item",
+  plural: "food items",
+  search: "Search menu",
+} as const;
 
 export const DELIVERY_OPTIONS: { value: DeliveryOption; label: string }[] = [
   { value: "delivery", label: "Delivery" },

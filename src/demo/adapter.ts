@@ -97,7 +97,6 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       data: { message: "Unauthenticated." },
     });
   }
-  if (set) demoControl.dataSet = set;
 
   const body = parseBody(config.data);
 

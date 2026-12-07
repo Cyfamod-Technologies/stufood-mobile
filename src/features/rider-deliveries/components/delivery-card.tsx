@@ -5,6 +5,7 @@ import { Text } from "~/components/ui/text";
 import { SHADOWS } from "~/lib/colors";
 import { formatNaira } from "~/lib/utils/format";
 import type { DeliveryItem, DeliveryStatus } from "../types";
+import { DeliveryItemSummary } from "./delivery-item-summary";
 
 const STATUS_VARIANT: Record<
   DeliveryStatus,
@@ -53,7 +54,8 @@ interface DeliveryCardProps {
 
 // A delivery (Home "Active deliveries", the Deliveries list): order number and
 // status, the pickup vendor (Home), "Drop-off in <school>", when it was placed,
-// the amount and what to do about payment.
+// the amount, what it carries (type, package count, top handling tags) and
+// what to do about payment.
 export function DeliveryCard({ item, onPress, showPickup }: DeliveryCardProps) {
   return (
     <Pressable
@@ -90,6 +92,7 @@ export function DeliveryCard({ item, onPress, showPickup }: DeliveryCardProps) {
           {formatNaira(item.amount)}
         </Text>
       </View>
+      <DeliveryItemSummary item={item} />
       <PaymentPill item={item} />
     </Pressable>
   );

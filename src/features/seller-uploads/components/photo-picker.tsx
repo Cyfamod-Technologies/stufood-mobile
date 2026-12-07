@@ -11,7 +11,7 @@ interface PhotoPickerProps {
   uploads: PhotoUploads;
   label?: string;
   error?: string;
-  /** Tile edge: 80px (products, food) or 88px (services board). */
+  /** Tile edge: 80px (food photos) or 88px. */
   size?: "md" | "lg";
 }
 

@@ -1,5 +1,11 @@
 import type { AppNotification } from "~/features/customer-orders/types";
-import type { DeliveryStatus } from "~/features/rider-deliveries/types";
+import type {
+  DeliveryItemType,
+  DeliveryLine,
+  DeliverySize,
+  DeliveryStatus,
+  HandlingTag,
+} from "~/features/rider-deliveries/types";
 import type { RiderProfile } from "~/features/rider-account/types";
 import { customerImage } from "../customer/images";
 import type { DemoPersona } from "../customer/types";
@@ -18,6 +24,18 @@ export interface RiderDelivery {
   dropoffName: string;
   dropoffAddress: string;
   dropoffPhone: string;
+  /** What is being carried (see docs/architecture.md "Rider delivery item"). */
+  itemType: DeliveryItemType;
+  packageCount: number;
+  size: DeliverySize;
+  lines: DeliveryLine[];
+  handlingTags: HandlingTag[];
+  handlingNote: string | null;
+  /**
+   * Products are collected from a website seller or pickup point instead of
+   * the campus vendor `vendorId` points to.
+   */
+  seller: { name: string; address: string; phone: string } | null;
 }
 
 export interface RiderHistoryRow {

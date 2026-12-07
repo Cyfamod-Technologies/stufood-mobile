@@ -26,7 +26,7 @@ export function buildTickets(now: Date): DemoTicket[] {
     {
       id: 58,
       code: "20261114",
-      subject: "Cannot upload a product photo",
+      subject: "Cannot upload a food photo",
       status: "open",
       at: minutesAgo(now, 7 * day),
       messages: [

@@ -10,15 +10,14 @@ import {
   buildWithdrawals,
 } from "./data/money";
 import { buildTickets } from "./data/support";
-import { SHOP_SEEDS, packageExpiry } from "./data/shops";
+import { FOOD_SHOP_SEED, packageExpiry } from "./data/shops";
 import type { ShopInfo } from "~/features/seller-shop/types";
-import type { DemoDataSet, DemoDb, DemoShopKind } from "./types";
+import type { DemoDataSet, DemoDb } from "./types";
 
 /** Seed uploads the shops' logos and banners point at. */
 const SEED_UPLOADS: [number, string][] = [
   [9001, demoImage("shop/logo")],
   [9004, demoImage("shop/logo-kitchen")],
-  [9005, demoImage("shop/logo-fixit")],
   [9101, demoImage("shop/banner-1")],
   [9102, demoImage("shop/banner-2")],
   [9103, demoImage("shop/banner-3")],
@@ -55,21 +54,18 @@ const FRESH_SHOP: ShopInfo = {
   products: 0,
   orders: 0,
   sales: "₦0.00",
-  business_category: "product",
 };
 
 const databases = new Map<DemoDataSet, DemoDb>();
 
 function createDb(set: DemoDataSet): DemoDb {
   const now = new Date();
-  const kind: DemoShopKind = set === "fresh" ? "product" : set;
   const fresh = set === "fresh";
 
-  const listings = fresh ? [] : buildListings(kind);
-  const orders = fresh ? [] : buildOrders(kind, now, listings);
-  const seed = SHOP_SEEDS[kind];
+  const listings = fresh ? [] : buildListings();
+  const orders = fresh ? [] : buildOrders(now, listings);
 
-  const { balance: seedBalance, ...shopSeed } = seed;
+  const { balance: seedBalance, ...shopSeed } = FOOD_SHOP_SEED;
   const shop: ShopInfo = fresh
     ? { ...FRESH_SHOP }
     : {
@@ -82,13 +78,12 @@ function createDb(set: DemoDataSet): DemoDb {
       };
 
   const db: DemoDb = {
-    kind,
     now,
     shop,
     balance: fresh ? 0 : seedBalance,
     listings,
     orders,
-    conversations: fresh ? [] : buildConversations(kind, now),
+    conversations: fresh ? [] : buildConversations(now),
     notifications: fresh ? [] : buildNotifications(now, orders),
     payments: fresh ? [] : buildPayments(now),
     withdrawals: fresh ? [] : buildWithdrawals(now),

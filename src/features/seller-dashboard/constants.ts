@@ -2,7 +2,7 @@
 // route here, so a rename only touches this file.
 export const HOME_LINKS = {
   orders: "/orders",
-  catalogue: "/catalogue",
+  menu: "/menu",
   money: "/money",
   more: "/more",
   verification: "/more/verification",

@@ -6,7 +6,7 @@ interface ListHeaderProps {
   subtitle?: string;
 }
 
-// Root-tab title block of the catalogue and services boards: 30/36 extra-bold
+// Root-tab title block of the Menu board: 30/36 extra-bold
 // title (-0.5 tracking) over a 15/20 medium muted line.
 export function ListHeader({ title, subtitle }: ListHeaderProps) {
   return (

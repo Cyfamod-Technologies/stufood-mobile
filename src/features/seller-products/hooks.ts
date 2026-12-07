@@ -15,12 +15,7 @@ import {
   getValidationErrors,
   isPackageLimitError,
 } from "./errors";
-import type {
-  AnyListingType,
-  ChangeStatusInput,
-  ListingType,
-  SellerProductsPage,
-} from "./types";
+import type { ChangeStatusInput, SellerProductsPage } from "./types";
 import { flattenCategories } from "./utils";
 
 /** Package-limit failures get a clear message; everything else the default. */
@@ -46,17 +41,17 @@ export function useDebouncedValue<T>(value: T, delay = 400): T {
   return debounced;
 }
 
-/** Infinite list of one listing type (10 per page, server-side search). */
-export function useSellerProducts(listingType: AnyListingType, search: string) {
+/** Infinite list of the shop's food items (10 per page, server-side search). */
+export function useMenuItems(search: string) {
   return useInfiniteQuery({
     queryKey: QUERY_KEYS.seller.products.list({
-      listing_type: listingType,
+      listing_type: "food",
       search,
     }),
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       SellerProductService.list({
-        listing_type: listingType,
+        listing_type: "food",
         search: search || undefined,
         page: pageParam,
       }),
@@ -72,29 +67,18 @@ export function useSellerProducts(listingType: AnyListingType, search: string) {
   });
 }
 
-function useTotal(listingType: ListingType) {
+/** Header count. There is no counts endpoint, so read `meta.total` of the
+ * first page. */
+export function useMenuCount() {
   return useQuery({
-    // `view: "count"` keeps this apart from the infinite list of the same type.
+    // `view: "count"` keeps this apart from the infinite list.
     queryKey: QUERY_KEYS.seller.products.list({
-      listing_type: listingType,
+      listing_type: "food",
       view: "count",
     }),
-    queryFn: () =>
-      SellerProductService.list({ listing_type: listingType, page: 1 }),
+    queryFn: () => SellerProductService.list({ listing_type: "food", page: 1 }),
     select: (page) => page.meta?.total,
   });
-}
-
-/** Header counts. There is no counts endpoint, so read `meta.total` of each
- * type's first page. */
-export function useCatalogueCounts() {
-  const products = useTotal("product");
-  const food = useTotal("food");
-  return {
-    products: products.data,
-    food: food.data,
-    refetch: () => Promise.all([products.refetch(), food.refetch()]),
-  };
 }
 
 /** Category tree flattened for the picker. */
@@ -175,7 +159,7 @@ export function useChangeProductStatus() {
 }
 
 /**
- * Creates a product or food item. Validation (422) errors are left for the
+ * Creates a food item. Validation (422) errors are left for the
  * form to map onto its fields; everything else is reported here.
  */
 export function useCreateProduct() {

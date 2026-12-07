@@ -4,10 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Screen } from "~/components/screen";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Skeleton } from "~/components/ui/skeleton";
-import { useShopInfo, useShopType } from "~/features/seller-shop/hooks";
+import { useShopInfo } from "~/features/seller-shop/hooks";
 import { useThemeColors } from "~/lib/colors";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
-import { FoodHome, ProductHome, ServiceHome } from "./home-layouts";
+import { FoodHome } from "./home-layouts";
 
 function HomeSkeleton() {
   return (
@@ -31,13 +31,11 @@ function HomeSkeleton() {
   );
 }
 
-// Home tab. The layout follows the shop type (product, food or service); until
-// the API returns a business category every shop gets the product layout.
+// Home tab. Every vendor is a food shop, so there is a single layout.
 export function HomeScreen() {
   const colors = useThemeColors();
   const queryClient = useQueryClient();
   const shop = useShopInfo();
-  const shopType = useShopType();
   const [pulling, setPulling] = useState(false);
 
   const refresh = async () => {
@@ -75,12 +73,8 @@ export function HomeScreen() {
         onAction={() => shop.refetch()}
       />
     );
-  } else if (shopType === "food") {
-    content = <FoodHome shop={shop.data} />;
-  } else if (shopType === "service") {
-    content = <ServiceHome shop={shop.data} />;
   } else {
-    content = <ProductHome shop={shop.data} />;
+    content = <FoodHome shop={shop.data} />;
   }
 
   return (

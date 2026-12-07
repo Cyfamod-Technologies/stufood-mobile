@@ -4,7 +4,7 @@ import { customerById } from "./customers";
 import { orderTotal } from "./orders";
 
 /** Notifications derived from the shop's newest orders plus fixed payout,
- * product and verification updates. */
+ * menu and verification updates. */
 export function buildNotifications(
   now: Date,
   orders: DemoOrder[],
@@ -74,14 +74,14 @@ export function buildNotifications(
 
   push({
     kind: "ShopProduct",
-    data: { name: "Bluetooth speaker", status: "pending approval" },
+    data: { name: "Chicken shawarma", status: "pending approval" },
     text: "Your listing is waiting for approval",
     at: minutesAgo(now, 60 * 30),
     unread: false,
   });
   push({
     kind: "ShopProduct",
-    data: { name: "Stuqet hoodie", status: "approved" },
+    data: { name: "Jollof rice, family tray", status: "approved" },
     text: "Your listing is now live",
     at: minutesAgo(now, 60 * 72),
     unread: false,

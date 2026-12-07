@@ -8,34 +8,14 @@ export const DEMO_RESET_CODE = "123456";
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
-    kind: "product",
-    label: "Products + food",
-    hint: "Campus Mart: sells products and food, five tabs",
-    email: "shop@campusmart.com",
-    phone: "08031234567",
-    password: DEMO_PASSWORD,
-    userId: 4021,
-    name: "Chinedu Okafor",
-  },
-  {
     kind: "food",
     label: "Food shop",
-    hint: "Mama Ngozi's Kitchen: food only, kitchen home",
+    hint: "Mama Ngozi's Kitchen: a food shop, five tabs",
     email: "kitchen@mamangozi.com",
     phone: "08052345678",
     password: DEMO_PASSWORD,
     userId: 4022,
     name: "Ngozi Eze",
-  },
-  {
-    kind: "service",
-    label: "Service shop",
-    hint: "Campus Fix-It: services, three tabs",
-    email: "hello@campusfixit.com",
-    phone: "08063456789",
-    password: DEMO_PASSWORD,
-    userId: 4023,
-    name: "Bola Adeyemi",
   },
   {
     kind: "review",
