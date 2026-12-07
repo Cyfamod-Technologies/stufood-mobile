@@ -12,6 +12,14 @@ import { ScreenHeader } from "~/components/ui/screen-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
 import { useFoodNav } from "~/features/customer-food/navigation";
+import { PlateOrderCard } from "~/features/customer-plate/components/plate-order-card";
+import {
+  isBuildPlateEnabled,
+  isPlateApiLive,
+} from "~/features/customer-plate/flag";
+import { usePlateRequests } from "~/features/customer-plate/hooks";
+import type { PlateRequest } from "~/features/customer-plate/types";
+import { resolveStatus } from "~/features/customer-plate/utils";
 import {
   formatClock,
   formatDay,
@@ -112,10 +120,21 @@ function OrderCard({
   );
 }
 
+const plateActive = (status: PlateRequest["status"]) =>
+  status === "awaiting_vendor" ||
+  status === "awaiting_payment" ||
+  (status === "confirmed" && !isPlateApiLive);
+const plateEnded = (status: PlateRequest["status"]) =>
+  status === "declined" ||
+  status === "expired" ||
+  status === "payment_expired" ||
+  status === "cancelled";
+
 // Orders board: filter chips (All, Active, Delivered, Cancelled) and one card
 // per order with vendor, code, items, time, status and total, Track for live
 // orders and Rate order / Reorder for finished ones. Tapping a card opens the
-// order detail. Rate opens the review sheet; Reorder refills the cart.
+// order detail. Plate requests (Build your plate) sit among them with their own
+// statuses. Rate opens the review sheet; Reorder refills the cart.
 export function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const nav = useFoodNav();
@@ -123,6 +142,7 @@ export function OrdersScreen() {
   const [rating, setRating] = useState<OrderSummary | null>(null);
   const active = useOrders("active");
   const past = useOrders("past");
+  const plates = usePlateRequests();
   const reorder = useReorder();
 
   const onReorder = (order: OrderSummary) =>
@@ -148,7 +168,17 @@ export function OrdersScreen() {
               ? o.status === "delivered"
               : o.status === "cancelled",
           );
-  const empty = !loading && orders.length === 0;
+  const plateRequests = (isBuildPlateEnabled ? (plates.data ?? []) : []).filter(
+    (p) => {
+      const status = resolveStatus(p);
+      return (
+        filter === "all" ||
+        (filter === "active" && plateActive(status)) ||
+        (filter === "cancelled" && plateEnded(status))
+      );
+    },
+  );
+  const empty = !loading && orders.length === 0 && plateRequests.length === 0;
 
   return (
     <ScrollView
@@ -218,17 +248,31 @@ export function OrdersScreen() {
           onAction={() => router.replace("/(tabs)/home")}
         />
       ) : (
-        orders.map((order) => (
-          <OrderCard
-            key={order.id}
-            order={order}
-            reordering={reorder.isPending && reorder.variables === order.id}
-            onOpen={() => nav.openOrder(order.id)}
-            onTrack={() => nav.openTrack(order.id)}
-            onRate={() => setRating(order)}
-            onReorder={() => onReorder(order)}
-          />
-        ))
+        <>
+          {plateRequests.map((request) => (
+            <PlateOrderCard
+              key={`plate-${request.id}`}
+              request={request}
+              onPress={() =>
+                router.push({
+                  pathname: "/plate/request",
+                  params: { id: String(request.id) },
+                })
+              }
+            />
+          ))}
+          {orders.map((order) => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              reordering={reorder.isPending && reorder.variables === order.id}
+              onOpen={() => nav.openOrder(order.id)}
+              onTrack={() => nav.openTrack(order.id)}
+              onRate={() => setRating(order)}
+              onReorder={() => onReorder(order)}
+            />
+          ))}
+        </>
       )}
 
       <ReviewSheet order={rating} onClose={() => setRating(null)} />

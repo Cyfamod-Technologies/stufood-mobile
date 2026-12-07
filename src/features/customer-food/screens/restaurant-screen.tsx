@@ -1,6 +1,14 @@
-import { useState } from "react";
-import { Image, Pressable, ScrollView, Share, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  Share,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
@@ -14,6 +22,14 @@ import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
 import { useCart } from "~/features/customer-cart/hooks";
+import {
+  PlateDraftChip,
+  PlateFab,
+} from "~/features/customer-plate/components/plate-parts";
+import { useDraftStore } from "~/features/customer-plate/draft-store";
+import { isBuildPlateEnabled } from "~/features/customer-plate/flag";
+import { usePlateConfig } from "~/features/customer-plate/hooks";
+import { countItems } from "~/features/customer-plate/utils";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { formatNaira, itemsLabel } from "~/lib/utils/format";
@@ -27,7 +43,8 @@ const COVER = 230;
 // Restaurant board: a full-width cover with back, heart and share floating on
 // it, the logo tile and name overlapping its edge, rating line and mode
 // badges, the delivery pill, underline section tabs, the dishes, and floating
-// at the bottom the cart bar. States: loading skeleton, error with Retry, closed.
+// at the bottom the "Build your plate" button (when the shop offers it) above
+// the cart bar. States: loading skeleton, error with Retry, closed.
 export function RestaurantScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -37,24 +54,61 @@ export function RestaurantScreen() {
   const menu = useMenu(vendorId);
   const cart = useCart();
   const favourite = useToggleVendorFavourite();
+  const plate = usePlateConfig(vendorId);
+  const draft = useDraftStore((s) => s.drafts[vendorId]);
+  const hydrateDrafts = useDraftStore((s) => s.hydrate);
   const [section, setSection] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    void hydrateDrafts();
+  }, [hydrateDrafts]);
 
   const vendor = menu.data?.vendor;
   const sections = menu.data?.sections ?? [];
   const active = sections.find((s) => s.id === section) ?? sections[0];
   const group = cart.data?.groups.find((g) => g.vendor.id === vendorId);
   const count = group?.items.length ?? 0;
+  const draftCount = countItems(draft?.quantities ?? {});
+  const plateOffered =
+    isBuildPlateEnabled &&
+    plate.data?.enabled === true &&
+    plate.data.items.some((i) => i.available);
 
-  const overlay = vendor && count > 0 && group && (
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = e.nativeEvent.contentOffset.y > 60;
+    if (next !== scrolled) setScrolled(next);
+  };
+  const openBuilder = () =>
+    router.push({
+      pathname: "/plate/builder",
+      params: { vendorId: String(vendorId) },
+    });
+
+  const overlay = vendor && (plateOffered || (count > 0 && group)) && (
     <View
       pointerEvents="box-none"
       className="absolute left-5 right-5 gap-3"
       style={{ bottom: Math.max(insets.bottom, 12) + 12 }}
     >
-      <CartBar
-        summary={`${itemsLabel(count)} · ${formatNaira(group.subtotal)}`}
-        onPress={nav.openCart}
-      />
+      {plateOffered ? (
+        <>
+          {vendor.isOpen && draftCount > 0 ? (
+            <PlateDraftChip count={draftCount} onPress={openBuilder} />
+          ) : null}
+          <PlateFab
+            collapsed={scrolled && count > 0}
+            closedLabel={vendor.isOpen ? undefined : vendor.opensLabel}
+            onPress={openBuilder}
+          />
+        </>
+      ) : null}
+      {count > 0 && group ? (
+        <CartBar
+          summary={`${itemsLabel(count)} · ${formatNaira(group.subtotal)}`}
+          onPress={nav.openCart}
+        />
+      ) : null}
     </View>
   );
 
@@ -62,8 +116,10 @@ export function RestaurantScreen() {
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-transparent"
+        onScroll={onScroll}
+        scrollEventThrottle={64}
         contentContainerStyle={{
-          paddingBottom: count > 0 ? 190 : 32,
+          paddingBottom: plateOffered || count > 0 ? 190 : 32,
         }}
       >
         {menu.isLoading ? (

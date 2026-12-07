@@ -121,7 +121,12 @@ export interface AppNotification {
     | "message"
     | "assigned"
     | "approved"
-    | "info";
+    | "info"
+    | "plate_accepted"
+    | "plate_declined"
+    | "plate_expired";
   orderId: number | null;
   vendorLogo: string | null;
+  /** Set on "Build your plate" events: opens that plate request. */
+  plateId?: number | null;
 }

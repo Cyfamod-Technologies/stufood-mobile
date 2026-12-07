@@ -38,6 +38,11 @@ export interface VendorSummary {
   offer?: string | null;
   /** Optional (extension, TODO(backend)): minimum order for delivery. */
   minOrder?: number | null;
+  /**
+   * Optional (extension, TODO(backend)): whether the vendor has "Build your
+   * plate" switched on and at least one plate item available.
+   */
+  platesEnabled?: boolean;
 }
 
 export interface DishSize {

@@ -98,6 +98,14 @@ export const QUERY_KEYS = {
       chat: (id: number) => ["customer", "orders", "chat", id] as const,
     },
     notifications: ["customer", "notifications"] as const,
+    // Build your plate (features/customer-plate).
+    plate: {
+      all: ["customer", "plate"] as const,
+      config: (vendorId: number) =>
+        ["customer", "plate", "config", vendorId] as const,
+      list: ["customer", "plate", "list"] as const,
+      detail: (id: number) => ["customer", "plate", "detail", id] as const,
+    },
   },
   rider: {
     dashboard: ["rider", "dashboard"] as const,
