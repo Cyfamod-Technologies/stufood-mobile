@@ -18,6 +18,8 @@ import { Text } from "~/components/ui/text";
 import { useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { formatNaira } from "~/lib/utils/format";
+import { PickupCheckpointSheet } from "../components/pickup-checkpoint-sheet";
+import { PickingUpCard } from "../components/picking-up-card";
 import {
   useChangeDeliveryStatus,
   useDelivery,
@@ -164,9 +166,11 @@ const NEXT: Partial<
   on_the_way: { label: "Mark as delivered", status: "delivered" },
 };
 
-// Delivery detail boards (assigned, picked up, on the way): the four-step
-// progress, the pickup and drop-off stops with Navigate and call, the payment
-// card, and one pinned action that moves the delivery on. "Mark as delivered"
+// Delivery detail boards (assigned, picked up, on the way): "What you're
+// picking up" first, the four-step progress, the pickup and drop-off stops
+// with Navigate and call, the payment card, and one pinned action that moves
+// the delivery on. "Mark as picked up" opens the pickup checkpoint (confirm the
+// package count and that the handling notes were read); "Mark as delivered"
 // asks for confirmation (and that the cash was collected); "Request
 // cancellation" opens a sheet.
 export function DeliveryDetailScreen() {
@@ -176,7 +180,9 @@ export function DeliveryDetailScreen() {
   const query = useDelivery(Number(id));
   const change = useChangeDeliveryStatus();
   const cancel = useRequestCancellation();
-  const [sheet, setSheet] = useState<"confirm" | "cancel" | null>(null);
+  const [sheet, setSheet] = useState<"pickup" | "confirm" | "cancel" | null>(
+    null,
+  );
   const [cashChecked, setCashChecked] = useState(false);
   const delivery = query.data;
   const tab = segments[1] === "deliveries" ? "deliveries" : "home";
@@ -244,6 +250,7 @@ export function DeliveryDetailScreen() {
               variant="meta"
               className="text-center font-sans-semibold"
             >{`#${delivery.code}`}</Text>
+            <PickingUpCard delivery={delivery} />
             {delivery.delivery_status === "cancelled" ? (
               <Notice tone="error" title="This delivery was cancelled">
                 You do not need to deliver this order.
@@ -299,7 +306,9 @@ export function DeliveryDetailScreen() {
             <Button
               loading={change.isPending && sheet === null}
               onPress={() => {
-                if (next.status === "delivered") {
+                if (next.status === "picked_up") {
+                  setSheet("pickup");
+                } else if (next.status === "delivered") {
                   setCashChecked(false);
                   setSheet("confirm");
                 } else advance(delivery, next.status);
@@ -320,6 +329,16 @@ export function DeliveryDetailScreen() {
             </Pressable>
           )}
         </ActionBar>
+      ) : null}
+
+      {delivery ? (
+        <PickupCheckpointSheet
+          visible={sheet === "pickup"}
+          onClose={() => setSheet(null)}
+          delivery={delivery}
+          loading={change.isPending}
+          onConfirm={() => advance(delivery, "picked_up")}
+        />
       ) : null}
 
       <BottomSheet
