@@ -16,7 +16,10 @@ import { Chip } from "~/components/ui/chip";
 import { Dialog } from "~/components/ui/dialog";
 import { EmptyState } from "~/components/ui/empty-state";
 import { ScreenHeader } from "~/components/ui/screen-header";
+import { SegmentedControl } from "~/components/ui/segmented-control";
 import { Skeleton } from "~/components/ui/skeleton";
+import { BuildYourOwnPanel } from "~/features/seller-plates/components/build-your-own-panel";
+import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
 import { MENU_LABELS } from "../constants";
 import {
   useChangeProductStatus,
@@ -38,6 +41,13 @@ import { SearchField } from "./search-field";
 // Space under the list so the last row clears the floating Add button.
 const LIST_BOTTOM_PADDING = 112;
 
+type MenuSide = "dishes" | "build";
+
+const SIDES = [
+  { label: "Dishes", value: "dishes" },
+  { label: "Build your own", value: "build" },
+];
+
 export function MenuScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -49,6 +59,7 @@ export function MenuScreen() {
   // params yet), see utils.ts.
   const [foodFilter, setFoodFilter] = useState<FoodFilter>("all");
   const [refreshing, setRefreshing] = useState(false);
+  const [side, setSide] = useState<MenuSide>("dishes");
   const [deleting, setDeleting] = useState<SellerProduct | null>(null);
   const remove = useDeleteProduct();
 
@@ -171,73 +182,98 @@ export function MenuScreen() {
   return (
     <View className="flex-1">
       <View className="gap-4 px-5 pb-4" style={{ paddingTop: insets.top + 12 }}>
-        <ScreenHeader title="Menu" subtitle={menuSummary(count.data)} />
-
-        <SearchField
-          value={searchText}
-          onChangeText={setSearchText}
-          placeholder={MENU_LABELS.search}
+        <ScreenHeader
+          title="Menu"
+          subtitle={side === "dishes" ? menuSummary(count.data) : undefined}
         />
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="-mx-5 grow-0"
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-          accessibilityRole="tablist"
-        >
-          {FOOD_FILTERS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              selected={foodFilter === option.value}
-              onPress={() => setFoodFilter(option.value)}
+        {isPlateRequestsEnabled ? (
+          <SegmentedControl
+            options={SIDES}
+            value={side}
+            onChange={(value) => setSide(value as MenuSide)}
+          />
+        ) : null}
+
+        {side === "dishes" ? (
+          <>
+            <SearchField
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder={MENU_LABELS.search}
             />
-          ))}
-        </ScrollView>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="-mx-5 grow-0"
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+              accessibilityRole="tablist"
+            >
+              {FOOD_FILTERS.map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  selected={foodFilter === option.value}
+                  onPress={() => setFoodFilter(option.value)}
+                />
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
       </View>
 
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <MenuItemRow
-            product={item}
-            onTogglePublished={onTogglePublished}
-            onDelete={setDeleting}
-            busy={isPending && variables?.id === item.id}
+      {side === "build" ? (
+        <BuildYourOwnPanel />
+      ) : (
+        <>
+          <FlatList
+            data={items}
+            keyExtractor={(item) => String(item.id)}
+            renderItem={({ item }) => (
+              <MenuItemRow
+                product={item}
+                onTogglePublished={onTogglePublished}
+                onDelete={setDeleting}
+                busy={isPending && variables?.id === item.id}
+              />
+            )}
+            contentContainerStyle={{
+              gap: 12,
+              paddingHorizontal: 20,
+              paddingBottom: LIST_BOTTOM_PADDING,
+            }}
+            ListEmptyComponent={renderEmpty}
+            ListFooterComponent={renderFooter}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.5}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void onRefresh()}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            }
           />
-        )}
-        contentContainerStyle={{
-          gap: 12,
-          paddingHorizontal: 20,
-          paddingBottom: LIST_BOTTOM_PADDING,
-        }}
-        ListEmptyComponent={renderEmpty}
-        ListFooterComponent={renderFooter}
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.5}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void onRefresh()}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-      />
 
-      <Button
-        onPress={goToForm}
-        icon={
-          <Ionicons name="add" size={26} color={colors["primary-foreground"]} />
-        }
-        className="absolute bottom-5 right-5 min-h-[60px] pl-[18px] pr-6"
-      >
-        Add dish
-      </Button>
+          <Button
+            onPress={goToForm}
+            icon={
+              <Ionicons
+                name="add"
+                size={26}
+                color={colors["primary-foreground"]}
+              />
+            }
+            className="absolute bottom-5 right-5 min-h-[60px] pl-[18px] pr-6"
+          >
+            Add dish
+          </Button>
+        </>
+      )}
 
       <Dialog
         visible={deleting !== null}

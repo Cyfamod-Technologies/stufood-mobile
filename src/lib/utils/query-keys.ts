@@ -59,6 +59,14 @@ export const QUERY_KEYS = {
         ["seller", "support", "ticket", String(id)] as const,
     },
     notifications: ["seller", "notifications"] as const,
+    // Plate requests and "Build your own" (features/seller-plates).
+    plates: {
+      requests: ["seller", "plates", "requests"] as const,
+      request: (id: string | number) =>
+        ["seller", "plates", "request", String(id)] as const,
+      items: ["seller", "plates", "items"] as const,
+      settings: ["seller", "plates", "settings"] as const,
+    },
     messages: {
       all: ["seller", "messages"] as const,
       conversations: ["seller", "messages", "conversations"] as const,

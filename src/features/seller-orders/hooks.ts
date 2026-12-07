@@ -18,8 +18,12 @@ import type {
 } from "./types";
 
 /** Paginated list for the Orders tab (infinite scroll, 10 per page). */
-export function useOrders(filters: OrderFilters) {
+export function useOrders(
+  filters: OrderFilters,
+  options?: { enabled?: boolean },
+) {
   return useInfiniteQuery({
+    enabled: options?.enabled ?? true,
     queryKey: QUERY_KEYS.seller.orders.list({ ...filters, infinite: true }),
     queryFn: ({ pageParam }) => OrdersService.list(pageParam, filters),
     initialPageParam: 1,

@@ -16,6 +16,10 @@ declare namespace NodeJS {
     readonly EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN?: string;
     readonly EXPO_PUBLIC_ENABLE_SUPPORT_TICKETS?: string;
     readonly EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE?: string;
+    /** Vendor app: "true" shows plate requests and "Build your own" (backed by
+     * an in-memory mock until the backend has the routes). Always on in demo
+     * mode. */
+    readonly EXPO_PUBLIC_ENABLE_PLATE_REQUESTS?: string;
     /** "true" runs the app on bundled sample data, no API (src/demo, src/demo/customer). */
     readonly EXPO_PUBLIC_DEMO_MODE?: string;
     /** Vendor app: web page where a seller registers a shop (the backend has

@@ -3,6 +3,7 @@ import { RefreshControl, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Screen } from "~/components/screen";
 import { QueryErrorState } from "~/components/query-error-state";
+import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useShopInfo } from "~/features/seller-shop/hooks";
 import { useThemeColors } from "~/lib/colors";
@@ -51,6 +52,11 @@ export function HomeScreen() {
         queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.seller.orders.all,
         }),
+        isPlateRequestsEnabled
+          ? queryClient.invalidateQueries({
+              queryKey: QUERY_KEYS.seller.plates.requests,
+            })
+          : Promise.resolve(),
         // Only the unread count: the list itself marks everything as read
         // when fetched, so it is left for the Notifications screen.
         queryClient.invalidateQueries({

@@ -6,6 +6,7 @@ import {
   TabBarLabel,
   useTabBarStyle,
 } from "~/components/ui/tab-bar";
+import { PlateAlertBanner } from "~/features/seller-plates/components/plate-alert-banner";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -55,8 +56,8 @@ const TABS: TabConfig[] = [
  * forms, order details, withdraw, the More sub-screens and support. Keyed by
  * tab, then by the second path segment. */
 const FORM_SCREENS: Record<string, readonly string[]> = {
-  menu: ["add-food", "saved"],
-  orders: ["[id]"],
+  menu: ["add-food", "saved", "add-plate-item"],
+  orders: ["[id]", "plate"],
   money: ["withdraw", "withdraw-done"],
   more: [
     "payout",
@@ -117,6 +118,7 @@ export default function TabLayout() {
           />
         ))}
       </Tabs>
+      <PlateAlertBanner />
     </View>
   );
 }

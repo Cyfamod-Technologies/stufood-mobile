@@ -18,6 +18,7 @@ import {
   useOrderDetail,
   useUpdateDeliveryStatus,
 } from "../hooks";
+import type { DeclineDetails } from "~/features/seller-plates/types";
 import type { DeliveryStatus, OrderDetail, OrderItem } from "../types";
 import {
   canMarkAsPaid,
@@ -25,6 +26,7 @@ import {
   isOrderLocked,
   isPositiveMoney,
 } from "../utils";
+import { ReasonSheet } from "~/features/seller-plates/components/reason-sheet";
 import { MarkPaidSheet } from "./mark-paid-sheet";
 import { OrderStepper } from "./order-stepper";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "./status-badge";
@@ -172,6 +174,7 @@ export function OrderDetailScreen() {
   const markPaid = useMarkOrderPaid();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paidSheetOpen, setPaidSheetOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [paidToast, setPaidToast] = useState(false);
   const [pulling, setPulling] = useState(false);
 
@@ -181,6 +184,11 @@ export function OrderDetailScreen() {
   const saveStatus = (status: DeliveryStatus) => {
     setSheetOpen(false);
     updateStatus.mutate({ orderId, status });
+  };
+
+  const cancelOrder = (cancel: DeclineDetails) => {
+    setCancelOpen(false);
+    updateStatus.mutate({ orderId, status: "cancelled", cancel });
   };
 
   // OrderMarkPaid board: confirmation sheet, then the OrderPaid state (a dark
@@ -349,8 +357,20 @@ export function OrderDetailScreen() {
           onClose={() => setSheetOpen(false)}
           current={order.deliveryStatus}
           onSave={saveStatus}
+          onCancelOrder={() => {
+            setSheetOpen(false);
+            setCancelOpen(true);
+          }}
         />
       ) : null}
+      <ReasonSheet
+        visible={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel this order"
+        confirmLabel="Cancel order"
+        loading={updateStatus.isPending}
+        onConfirm={cancelOrder}
+      />
     </View>
   );
 }
