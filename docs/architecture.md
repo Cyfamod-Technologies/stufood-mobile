@@ -74,6 +74,18 @@ and by Profile > "Switch to ordering food" / "Become a rider".
   `rider-account`. The customer food endpoints (`/food/*`) and the rider
   application routes are proposals; each `api.ts` lists them as `TODO(backend)`.
 
+### Planned: Build your plate
+
+A proposed customer feature (not built yet): from a restaurant page the
+customer assembles a meal from the shop's single items, sends it to the vendor,
+and pays only after the vendor accepts. It adds plate-request statuses in front
+of the order statuses (`awaiting_vendor`, `awaiting_payment`, and the dead ends
+`declined`, `expired`, `payment_expired`, `cancelled`), a "Build your own"
+side of the vendor Menu tab, a vendor "Needs response" queue, and one shared
+list of decline reasons that also applies when a vendor cancels any order. The
+routes are proposals, like `/food/*`. See
+[redesign/build-your-plate.md](./redesign/build-your-plate.md).
+
 ### Demo mode
 
 `EXPO_PUBLIC_DEMO_MODE="true"` swaps the axios adapter for an in-memory API:

@@ -133,4 +133,5 @@ follow it; the rules that matter most:
 - [docs/setup.md](docs/setup.md) — env vars, scripts, EAS, CI secrets
 - [docs/local-builds.md](docs/local-builds.md) — local Android APK/AAB builds and versioning
 - [docs/optimistic-updates.md](docs/optimistic-updates.md) — mutation pattern
+- [docs/redesign/](docs/redesign/) — the Claude Design redesign prompt and the proposed "Build your plate" feature spec (proposals, not built)
 - [docs/releases/RELEASE_TEMPLATE.md](docs/releases/RELEASE_TEMPLATE.md) — release record format, versioning, and the never-edit-a-committed-record rule
