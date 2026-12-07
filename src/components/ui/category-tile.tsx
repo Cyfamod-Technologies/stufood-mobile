@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { SHADOWS } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { Text } from "~/components/ui/text";
@@ -7,7 +7,9 @@ import { Text } from "~/components/ui/text";
 interface CategoryTileProps {
   label: string;
   /** The 38px picture or icon inside the tile. */
-  children: ReactNode;
+  children?: ReactNode;
+  /** A photo, shown as a 40px circle inside the tile. Wins over children. */
+  image?: string | null;
   active?: boolean;
   onPress?: () => void;
 }
@@ -18,6 +20,7 @@ interface CategoryTileProps {
 export function CategoryTile({
   label,
   children,
+  image,
   active,
   onPress,
 }: CategoryTileProps) {
@@ -37,7 +40,16 @@ export function CategoryTile({
             : "border border-card-border bg-card",
         )}
       >
-        {children}
+        {image ? (
+          <Image
+            source={{ uri: image }}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+            className="h-10 w-10 rounded-full"
+          />
+        ) : (
+          children
+        )}
       </View>
       <Text
         numberOfLines={1}

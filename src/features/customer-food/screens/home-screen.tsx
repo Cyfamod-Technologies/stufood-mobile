@@ -3,7 +3,6 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ShopLogo } from "~/components/shop-logo";
 import { Button } from "~/components/ui/button";
 import { CategoryTile } from "~/components/ui/category-tile";
 import { EmptyState } from "~/components/ui/empty-state";
@@ -183,7 +182,8 @@ function CustomerHomeScreen() {
           onPress={() => router.push("/(tabs)/search")}
           accessibilityRole="button"
           accessibilityLabel="Filters"
-          className="w-field h-field items-center justify-center rounded-field bg-primary active:bg-primary-pressed"
+          style={{ width: 52 }}
+          className="h-field items-center justify-center rounded-field bg-primary active:bg-primary-pressed"
         >
           <Ionicons
             name="options-outline"
@@ -235,6 +235,7 @@ function CustomerHomeScreen() {
               <CategoryTile
                 key={c.id}
                 label={c.name}
+                image={c.image}
                 active={category === c.id}
                 onPress={() => setCategory(c.id)}
               >
@@ -246,35 +247,6 @@ function CustomerHomeScreen() {
               </CategoryTile>
             ))}
           </ScrollView>
-
-          {data.favourites.length > 0 && category === null ? (
-            <View className="gap-3">
-              <SectionHeader title="Your favourites" />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 14 }}
-              >
-                {data.favourites.map((vendor) => (
-                  <Pressable
-                    key={vendor.id}
-                    onPress={() => nav.openRestaurant(vendor.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={vendor.name}
-                    className="w-[72px] items-center gap-1.5"
-                  >
-                    <ShopLogo uri={vendor.logo} name={vendor.name} size={56} />
-                    <Text
-                      numberOfLines={1}
-                      className="font-sans-semibold text-xs"
-                    >
-                      {vendor.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
 
           <View className="gap-3">
             <SectionHeader
