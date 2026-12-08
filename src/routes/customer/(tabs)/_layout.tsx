@@ -8,6 +8,7 @@ import {
   useTabBarStyle,
 } from "~/components/ui/tab-bar";
 import { useCart } from "~/features/customer-cart/hooks";
+import { useFoodNav } from "~/features/customer-food/navigation";
 import { useRoleStore, type AppRole } from "~/lib/stores/role-store";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -88,12 +89,21 @@ const TABS: TabConfig[] = [
 // itself is only a button: it never becomes the focused tab.
 function CartTabButton() {
   const { data } = useCart();
+  const nav = useFoodNav();
   return (
     <RaisedTabButton
       label="Cart"
       icon="bag-handle-outline"
       badge={data?.count}
-      onPress={() => router.push("/(tabs)/home/cart")}
+      onPress={() => {
+        // Home, Search and Orders each have their own cart screen, so Back
+        // returns to the tab the person was in. Profile has none: open the cart
+        // from a fresh Home stack so Back never lands on a stale restaurant page.
+        if (nav.tab === "profile") {
+          router.dismissTo("/(tabs)/home");
+          router.push("/(tabs)/home/cart");
+        } else nav.openCart();
+      }}
     />
   );
 }

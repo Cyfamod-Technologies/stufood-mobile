@@ -1,4 +1,5 @@
 import FoodService from "~/features/customer-food/api";
+import { plateItemImage } from "./images";
 import type {
   PlateApi,
   PlateConfig,
@@ -174,7 +175,7 @@ export const MockPlateService: PlateApi = {
     const { vendor } = await FoodService.menu(vendorId);
     const items: PlateItem[] = ITEMS.map((i) => ({
       ...i,
-      image: null,
+      image: plateItemImage(i.name),
       handlingTags: TAGS[i.category] ?? [],
     }));
     const config: PlateConfig = {
