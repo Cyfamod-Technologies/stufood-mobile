@@ -91,7 +91,7 @@ function Banner({
 }
 
 // In-app alert for a plate request that needs an answer: a floating card over
-// every tab with a live countdown and Open. Push + sound reach the vendor when
+// every tab screen with a live countdown and Open. Push + sound reach the vendor when
 // the app is closed (TODO(backend): notification on plate sent). Dismissing
 // hides it for that request only; it stays in the Orders list and on Home.
 export function PlateAlertBanner() {
@@ -99,7 +99,9 @@ export function PlateAlertBanner() {
   const segments: string[] = useSegments();
   const [dismissed, setDismissed] = useState<number[]>([]);
 
-  const onRequestScreen = segments.includes("plate");
+  // Only on a tab's own screen: over a pushed screen (an order, a form) the
+  // card would sit on top of its Back button.
+  const onRequestScreen = segments.includes("plate") || segments.length > 2;
   const next = pending.find((r) => !dismissed.includes(r.id));
 
   if (!isPlateRequestsEnabled || onRequestScreen || !next) return null;
