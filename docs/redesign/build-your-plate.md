@@ -1,6 +1,9 @@
 # Build your plate
 
-Status: **proposal**. The vendor side (requests, decline reasons, Build your own
+Status: **proposal, disabled for now**. Both sides are switched off everywhere,
+including demo mode, and the plate routes redirect home; turn them on with
+`EXPO_PUBLIC_ENABLE_PLATE_REQUESTS="true"` (vendor) and
+`EXPO_PUBLIC_ENABLE_BUILD_PLATE="true"` (customer). The vendor side (requests, decline reasons, Build your own
 setup) is built behind a flag on a mock data layer (`src/features/seller-plates`);
 the customer side is built behind `EXPO_PUBLIC_ENABLE_BUILD_PLATE` on a mock data layer
 (`src/features/customer-plate`, switch to the real routes with `EXPO_PUBLIC_PLATE_API="live"`), and the backend has no endpoints for it yet. The Claude Design prompt in

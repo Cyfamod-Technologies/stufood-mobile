@@ -141,8 +141,9 @@ Each has `api.ts`, `hooks.ts`, `types.ts`, `screens/` and (where it has forms)
 | `seller-account`                                            | More, shop settings, banners, verification, payout details, appearance                                                |
 | `seller-messages`, `seller-notifications`, `seller-support` | chat, notifications, support tickets                                                                                  |
 
-`seller-plates` is behind `isPlateRequestsEnabled` (`config.ts`): on in demo
-mode or with `EXPO_PUBLIC_ENABLE_PLATE_REQUESTS="true"`, off otherwise. It runs
+`seller-plates` is behind `isPlateRequestsEnabled` (`config.ts`): off for now,
+including in demo mode, and on only with
+`EXPO_PUBLIC_ENABLE_PLATE_REQUESTS="true"`. It runs
 on the in-memory `mock-store.ts` until the backend has the routes listed in
 `api.ts`; flip `PLATE_API_SOURCE` to `"remote"` then.
 
