@@ -143,7 +143,8 @@ and by Profile > "Switch to ordering food" / "Become a rider".
 
 ### Planned: Build your plate
 
-A proposed customer feature (not built yet): from a restaurant page the
+A proposed customer feature, built behind flags and **disabled for now**
+(off everywhere, including demo mode; the plate routes redirect home): from a restaurant page the
 customer assembles a meal from the shop's single items, sends it to the vendor,
 and pays only after the vendor accepts. It adds plate-request statuses in front
 of the order statuses (`awaiting_vendor`, `awaiting_payment`, and the dead ends

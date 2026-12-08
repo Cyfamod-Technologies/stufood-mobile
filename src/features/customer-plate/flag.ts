@@ -1,15 +1,15 @@
-import { isDemoMode } from "~/demo/flag";
-
 /**
  * The single switch for "Build your plate" in the customer app: the floating
  * button on the restaurant screen, the builder, review and request screens,
- * and the plate cards in Orders and Notifications. Off by default because the
- * backend has no plate endpoints yet; demo mode turns it on.
+ * and the plate cards in Orders and Notifications. **Off for now**, in real
+ * builds and in demo mode alike: nothing in the app shows or runs it, and the
+ * plate routes redirect home.
  *
- * Turn it on with `EXPO_PUBLIC_ENABLE_BUILD_PLATE="true"`.
+ * Turn it on (for example to keep working on it against the in-memory sample)
+ * with `EXPO_PUBLIC_ENABLE_BUILD_PLATE="true"`.
  */
 export const isBuildPlateEnabled =
-  isDemoMode || process.env.EXPO_PUBLIC_ENABLE_BUILD_PLATE === "true";
+  process.env.EXPO_PUBLIC_ENABLE_BUILD_PLATE === "true";
 
 /**
  * Where plate data comes from. Until the backend ships the endpoints in
