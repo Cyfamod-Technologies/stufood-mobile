@@ -104,3 +104,45 @@ export interface Option {
   /** States only: the country the state belongs to. */
   countryId?: number;
 }
+
+// ---------------------------------------------------------------------------
+// Backend shapes (real API): CartController, ShippingController, OrderController.
+// The cart routes are not behind auth and take `user_id` in the body.
+// ---------------------------------------------------------------------------
+
+/** POST /carts line. `price` is the formatted line total (unit x quantity). */
+export interface RawCartLine {
+  id: number;
+  owner_id: number;
+  product_id: number;
+  product_name: string;
+  product_thumbnail_image: string | null;
+  variation: string | null;
+  price: string;
+  shipping_cost: number;
+  quantity: number;
+}
+
+/** POST /carts: active lines grouped by seller (`owner_id` = seller user id). */
+export interface RawCartList {
+  grand_total: string;
+  data: {
+    name: string;
+    owner_id: number;
+    sub_total: string;
+    cart_items: RawCartLine[];
+  }[];
+}
+
+/** POST /cart-summary (bare object). */
+export interface RawCartSummary {
+  sub_total: string;
+  tax: string;
+  shipping_cost: string;
+  discount: string;
+  grand_total: string;
+  grand_total_value: number;
+  coupon_code: string | null;
+  coupon_applied: boolean;
+  total_items: number;
+}
