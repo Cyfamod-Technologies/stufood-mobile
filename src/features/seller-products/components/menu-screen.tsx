@@ -102,6 +102,14 @@ export function MenuScreen() {
   );
 
   const goToForm = () => router.push("/menu/add-food");
+  const onEdit = useCallback(
+    (product: SellerProduct) =>
+      router.push({
+        pathname: "/menu/add-food",
+        params: { id: String(product.id) },
+      }),
+    [router],
+  );
 
   const confirmDelete = () => {
     if (!deleting) return;
@@ -235,6 +243,7 @@ export function MenuScreen() {
             product={item}
             onTogglePublished={onTogglePublished}
             onDelete={setDeleting}
+            onEdit={onEdit}
             busy={isPending && variables?.id === item.id}
           />
         )}
