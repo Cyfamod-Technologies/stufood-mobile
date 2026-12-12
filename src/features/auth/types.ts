@@ -19,6 +19,27 @@ export interface LoginDTO {
   userType?: "customer" | "delivery_boy";
 }
 
+/** One email a new seller must confirm (`account`, plus `school` for students). */
+export interface VerificationEmail {
+  purpose: "account" | "school";
+  email: string;
+  verified: boolean;
+}
+
+/**
+ * HTTP 202 of POST /auth/login (`user_type=seller`) and the answer of
+ * /seller/registration/verification/* while an email is still unconfirmed
+ * (SellerEmailVerification). The token is not a login token.
+ */
+export interface VerificationChallenge {
+  result: true;
+  code: "verification_required";
+  verification_token: string;
+  emails: VerificationEmail[];
+  /** An email could not be sent (the codes are still valid; offer resend). */
+  delivery_failed: boolean;
+}
+
 /** One row of GET /schools (SchoolResource; active schools only). */
 export interface School {
   id: number;
@@ -52,6 +73,9 @@ export interface User {
 export interface LoginResponse {
   result: boolean;
   message: string;
+  /** "verification_required" on the seller 202; "under_review" and
+   * "suspended" on the seller 401s. */
+  code?: string;
   access_token: string;
   user: {
     id: number;
@@ -84,3 +108,14 @@ export interface ResetPasswordDTO {
 /** Outcome of a failed login, derived from the backend's 401 message. */
 export type LoginFailure =
   "suspended" | "under-review" | "invalid-credentials" | "other";
+
+/** Seller account that still has to confirm its email(s) before signing in. */
+export class VerificationRequiredError extends Error {
+  readonly challenge: VerificationChallenge;
+
+  constructor(challenge: VerificationChallenge) {
+    super("Confirm your email to continue.");
+    this.name = "VerificationRequiredError";
+    this.challenge = challenge;
+  }
+}

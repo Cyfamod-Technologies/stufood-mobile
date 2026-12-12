@@ -28,6 +28,16 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     name: "Sade Bello",
   },
   {
+    kind: "verify",
+    label: "Confirm email",
+    hint: "Asks for the emailed code first (code 123456), then an empty shop",
+    email: "verify@stuqet.com",
+    phone: "08096789012",
+    password: DEMO_PASSWORD,
+    userId: 4024,
+    name: "Sade Bello",
+  },
+  {
     kind: "suspended",
     label: "Suspended",
     hint: "Shows the suspended screen",
