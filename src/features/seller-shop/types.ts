@@ -47,4 +47,10 @@ export interface ShopInfo {
   pending_withdrawal?: number;
   /** `minimum_seller_amount_withdraw` business setting (default 5000). */
   minimum_withdrawal?: number;
+  /**
+   * TODO(backend V-03): proposed. False until an admin (or the bank lookup)
+   * has verified the payout account; withdrawals are refused until true. Not
+   * returned today: absent means "unknown", and the app behaves as before.
+   */
+  bank_verified?: boolean;
 }

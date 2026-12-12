@@ -52,6 +52,8 @@ const FRESH_SHOP: ShopInfo = {
   bank_acc_name: null,
   bank_acc_no: null,
   bank_routing_no: null,
+  // Proposed field (V-03): unverified, so Withdraw shows the blocked state.
+  bank_verified: false,
   products: 0,
   orders: 0,
   sales: "₦0.00",
