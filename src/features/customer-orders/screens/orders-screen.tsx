@@ -13,14 +13,17 @@ import { ScreenHeader } from "~/components/ui/screen-header";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
 import { useFoodNav } from "~/features/customer-food/navigation";
-import { PlateOrderCard } from "~/features/customer-plate/components/plate-order-card";
-import {
-  isBuildPlateEnabled,
-  isPlateApiLive,
-} from "~/features/customer-plate/flag";
-import { usePlateRequests } from "~/features/customer-plate/hooks";
-import type { PlateRequest } from "~/features/customer-plate/types";
-import { resolveStatus } from "~/features/customer-plate/utils";
+// DISABLED(plate): "Build your plate" is switched off. To re-enable,
+// uncomment these imports and every DISABLED(plate) block below, and use the
+// commented `plateRequests` instead of the empty list.
+// import { PlateOrderCard } from "~/features/customer-plate/components/plate-order-card";
+// import {
+//   isBuildPlateEnabled,
+//   isPlateApiLive,
+// } from "~/features/customer-plate/flag";
+// import { usePlateRequests } from "~/features/customer-plate/hooks";
+// import type { PlateRequest } from "~/features/customer-plate/types";
+// import { resolveStatus } from "~/features/customer-plate/utils";
 import {
   formatClock,
   formatDay,
@@ -121,15 +124,16 @@ function OrderCard({
   );
 }
 
-const plateActive = (status: PlateRequest["status"]) =>
-  status === "awaiting_vendor" ||
-  status === "awaiting_payment" ||
-  (status === "confirmed" && !isPlateApiLive);
-const plateEnded = (status: PlateRequest["status"]) =>
-  status === "declined" ||
-  status === "expired" ||
-  status === "payment_expired" ||
-  status === "cancelled";
+// DISABLED(plate):
+// const plateActive = (status: PlateRequest["status"]) =>
+//   status === "awaiting_vendor" ||
+//   status === "awaiting_payment" ||
+//   (status === "confirmed" && !isPlateApiLive);
+// const plateEnded = (status: PlateRequest["status"]) =>
+//   status === "declined" ||
+//   status === "expired" ||
+//   status === "payment_expired" ||
+//   status === "cancelled";
 
 // Orders board: filter chips (All, Active, Delivered, Cancelled) and one card
 // per order with vendor, code, items, time, status and total, Track for live
@@ -144,7 +148,8 @@ export function OrdersScreen() {
   const active = useOrders("active");
   const past = useOrders("past");
   const pull = usePullToRefresh([active.refetch, past.refetch]);
-  const plates = usePlateRequests();
+  // DISABLED(plate):
+  // const plates = usePlateRequests();
   const reorder = useReorder();
 
   const onReorder = (order: OrderSummary) =>
@@ -170,16 +175,18 @@ export function OrdersScreen() {
               ? o.status === "delivered"
               : o.status === "cancelled",
           );
-  const plateRequests = (isBuildPlateEnabled ? (plates.data ?? []) : []).filter(
-    (p) => {
-      const status = resolveStatus(p);
-      return (
-        filter === "all" ||
-        (filter === "active" && plateActive(status)) ||
-        (filter === "cancelled" && plateEnded(status))
-      );
-    },
-  );
+  // DISABLED(plate):
+  // const plateRequests = (isBuildPlateEnabled ? (plates.data ?? []) : []).filter(
+  //   (p) => {
+  //     const status = resolveStatus(p);
+  //     return (
+  //       filter === "all" ||
+  //       (filter === "active" && plateActive(status)) ||
+  //       (filter === "cancelled" && plateEnded(status))
+  //     );
+  //   },
+  // );
+  const plateRequests: never[] = [];
   const empty = !loading && orders.length === 0 && plateRequests.length === 0;
 
   return (
@@ -257,6 +264,7 @@ export function OrdersScreen() {
         />
       ) : (
         <>
+          {/* DISABLED(plate): see the imports above.
           {plateRequests.map((request) => (
             <PlateOrderCard
               key={`plate-${request.id}`}
@@ -269,6 +277,7 @@ export function OrdersScreen() {
               }
             />
           ))}
+          */}
           {orders.map((order) => (
             <OrderCard
               key={order.id}
