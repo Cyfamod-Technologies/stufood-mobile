@@ -5,21 +5,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Notice } from "~/components/ui/notice";
 import { Text } from "~/components/ui/text";
-import { unlockStoredSession } from "~/features/auth/biometrics";
 import { AuthField } from "~/features/auth/components/auth-field";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
 import { Logo } from "~/components/logo";
 import { DemoAccounts } from "~/features/auth/components/demo-accounts";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
-import {
-  FingerprintButton,
-  SocialPill,
-} from "~/features/auth/components/social-buttons";
-import {
-  startCustomerSession,
-  useCustomerLogin,
-} from "~/features/auth/customer-hooks";
+import { SocialPill } from "~/features/auth/components/social-buttons";
+import { useCustomerLogin } from "~/features/auth/customer-hooks";
 import { loginErrorCopy } from "~/features/auth/errors";
 import {
   vendorLoginSchema,
@@ -27,8 +20,6 @@ import {
 } from "~/features/auth/schemas";
 import type { IdentifierMethod } from "~/features/auth/types";
 import { isSocialLoginEnabled } from "~/lib/config/features";
-import { getToken } from "~/lib/secure-storage";
-import { notifyInfo } from "~/lib/utils/toast";
 
 const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
   { label: "Email", value: "email" },
@@ -36,8 +27,8 @@ const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
 ];
 
 // Customer / rider login board: lockup top left, "Welcome back", Email | Phone,
-// password, Forgot password, then Log in, Google + the shield (unlock with
-// biometrics) and "New here? Create account" pinned at the bottom. Riders sign
+// password, Forgot password, then Log in, Google and "New here? Create
+// account" pinned at the bottom. Riders sign
 // in here too; the account type decides which side of the app opens.
 export function LoginScreen() {
   const { mutate: login, isPending, error } = useCustomerLogin();
@@ -53,19 +44,6 @@ export function LoginScreen() {
     defaultValues: { method: "email", identifier: "", password: "" },
   });
   const method = useWatch({ control, name: "method" });
-
-  const unlock = async () => {
-    const outcome = await unlockStoredSession();
-    if (outcome.ok) {
-      await startCustomerSession((await getToken()) ?? "");
-    } else if (outcome.reason === "no-session") {
-      notifyInfo({ message: "Log in with your password first" });
-    } else if (outcome.reason === "unavailable") {
-      notifyInfo({
-        message: "Fingerprint or face unlock isn't set up on this device",
-      });
-    }
-  };
 
   const changeMethod = (next: IdentifierMethod) => {
     setValue("method", next);
@@ -90,12 +68,7 @@ export function LoginScreen() {
             Log in
           </Button>
           {isSocialLoginEnabled ? (
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1">
-                <SocialPill provider="google" compact />
-              </View>
-              <FingerprintButton onPress={unlock} />
-            </View>
+            <SocialPill provider="google" compact />
           ) : null}
           <View className="flex-row flex-wrap items-center justify-center">
             <Text tone="muted" className="font-sans-medium text-[14px]">

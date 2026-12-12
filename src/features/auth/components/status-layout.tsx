@@ -19,9 +19,9 @@ interface StatusLayoutProps {
   compactTitle?: boolean;
 }
 
-// Centered "status" screen used by check-inbox, password updated, fingerprint
-// offer, session expired, suspended and under review: hero, 26px title, 15px
-// muted body, buttons pinned at the bottom.
+// Centered "status" screen used by check-inbox, password updated, session
+// expired, suspended and under review: hero, 26px title, 15px muted body,
+// buttons pinned at the bottom.
 export function StatusLayout({
   hero,
   title,
