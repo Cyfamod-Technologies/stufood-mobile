@@ -1,6 +1,18 @@
-import type { DeliveryStatus, PaymentStatus } from "./types";
+import type { CancelReasonKey, DeliveryStatus, PaymentStatus } from "./types";
 
 export const ORDERS_PER_PAGE = 10;
+
+export const CANCEL_NOTE_MAX = 140;
+
+/** The reasons offered when a vendor cancels an order. */
+export const CANCEL_REASONS: { key: CancelReasonKey; label: string }[] = [
+  { key: "item_unavailable", label: "Item not available" },
+  { key: "too_busy", label: "Shop is too busy" },
+  { key: "closing_soon", label: "Closing soon or closed" },
+  { key: "cannot_deliver", label: "Can't deliver to that area" },
+  { key: "combination", label: "Combination not possible" },
+  { key: "other", label: "Other" },
+];
 
 export const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
   pending: "Pending",

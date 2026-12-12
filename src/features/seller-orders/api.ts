@@ -55,11 +55,15 @@ const OrdersService = {
     status,
     cancel,
   }: UpdateDeliveryStatusInput): Promise<void> => {
+    // Product rule: vendors may cancel freely but must give a reason.
+    if (status === "cancelled" && !cancel?.reason) {
+      throw new Error("Choose a reason to cancel this order.");
+    }
     await axiosPrivate.post("/seller/orders/update-delivery-status", {
       order_id: orderId,
       status,
-      // TODO(backend): store and show the cancel reason to the customer. The
-      // API ignores these two fields today.
+      // TODO(backend V-07): validate, store and show the cancel reason to the
+      // customer. The API ignores these two fields today.
       ...(cancel
         ? { cancel_reason: cancel.reason, cancel_note: cancel.note }
         : {}),
