@@ -42,9 +42,10 @@ properly. All fields are proposed extensions of the `delivery-boy/*` responses
 
 Where the values come from:
 
-- **Food:** the vendor sets handling tags on each dish (and plate item) in the
-  vendor app, pre-filled from the category (hot meals: Hot; soup, stew and
-  drinks: Liquid and Upright). A plate request merges its items' tags.
+- **Food:** the vendor sets handling tags on each dish (and plate item; that
+  feature is disabled) in the vendor app, pre-filled from the category
+  (hot meals: Hot; soup, stew and drinks: Liquid and Upright). A plate request
+  merges its items' tags.
 - **Product:** the website seller sets the tags, size and note in the seller
   dashboard.
 
@@ -109,7 +110,14 @@ Each route tree has the same shape:
   present, otherwise shows a "Get started" CTA (the customer app continues to
   the intro slides, the vendor app to its welcome screen).
 - `(auth)/` — unauthenticated screens with their own `_layout.tsx`. Vendor:
-  `login`, `forgot-password`, `reset-password` and the status screens.
+  `login`, `register` (native shop registration, `POST /seller/shops/create`
+  with `business_category=food`), `verify-email` (after registration, or a
+  seller login answered HTTP 202: confirm the registration email(s); the last
+  code signs in), `existing-account` and `verify-join` (an existing Stuqet
+  account joining Stufood; proposed backend contract, `TODO(backend V-24)` in
+  `src/features/auth/platform-join.ts`), `forgot-password`, `reset-password`
+  and the status screens. Challenge tokens of these flows live in JS memory
+  only (`pending-verification.ts`, `pendingJoin`), never in storage or URLs.
   Customer: `intro`, `welcome`, `create-account`, `role`, `terms`, `privacy`,
   `login`, `forgot-password`, `reset-password`, `reset-success`.
 - `(tabs)/` — authenticated tab navigator (`_layout.tsx`). Each tab is a folder
@@ -133,7 +141,7 @@ and by Profile > "Switch to ordering food" / "Become a rider".
   notification screens exist once per tab stack as one-line re-exports of the
   same screen, so a push stays in the tab it started in and Back returns there.
   `useFoodNav()` (`customer-food/navigation.ts`) builds those paths.
-- `setup/` (school, food types, address, notifications, fingerprint, all set)
+- `setup/` (school, food types, address, notifications, all set)
   and `rider-setup/` (profile, vehicle, documents, payout, review) are plain
   stacks outside the tabs for onboarding.
 - Features: `customer-onboarding`, `customer-food`, `customer-cart`,
@@ -144,17 +152,19 @@ and by Profile > "Switch to ordering food" / "Become a rider".
   view models, and the pieces the backend cannot serve stay `TODO(backend)`.
   See [customer-api-integration.md](./customer-api-integration.md).
 
-### Planned: Build your plate
+### Build your plate: disabled (code kept)
 
-A proposed customer feature, built behind flags and **disabled for now**
-(off everywhere, including demo mode; the plate routes redirect home): from a restaurant page the
-customer assembles a meal from the shop's single items, sends it to the vendor,
-and pays only after the vendor accepts. It adds plate-request statuses in front
-of the order statuses (`awaiting_vendor`, `awaiting_payment`, and the dead ends
+A customer feature with a vendor side, built on mock data layers and
+**disabled since b16** (code kept): from a restaurant page the customer
+assembles a meal from the shop's single items, sends it to the vendor, and
+pays only after the vendor accepts. It adds plate-request statuses in front of
+the order statuses (`awaiting_vendor`, `awaiting_payment`, and the dead ends
 `declined`, `expired`, `payment_expired`, `cancelled`), a "Build your own"
-side of the vendor Menu tab, a vendor "Needs response" queue, and one shared
-list of decline reasons that also applies when a vendor cancels any order. The
-routes are proposals, like `/food/*`. See
+side of the vendor Menu tab and a vendor "Needs response" queue. The code
+lives in `src/features/customer-plate` and `src/features/seller-plates`; every
+place that showed or linked to it is commented out with a `DISABLED(plate)`
+marker, and its routes always redirect home. Order cancellation keeps its own
+reason sheet in `seller-orders`. See
 [redesign/build-your-plate.md](./redesign/build-your-plate.md).
 
 ### Demo mode
@@ -163,6 +173,10 @@ routes are proposals, like `/food/*`. See
 `src/demo` for the vendor build and `src/demo/customer` + `src/demo/rider` for
 the customer build (see `src/demo/README.md` and `src/demo/customer/README.md`).
 `src/demo/flag.ts` is the only file feature code imports at module level.
+The vendor features always call the real `/seller/*` routes, and the vendor
+demo answers them in the backend's own shapes; which vendor screens are
+backed by which routes, and what is still flagged off, is in
+[vendor-api-integration.md](./vendor-api-integration.md).
 
 ## Root layout (`src/routes/<route>/_layout.tsx`)
 
