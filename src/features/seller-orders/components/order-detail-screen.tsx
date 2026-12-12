@@ -18,17 +18,21 @@ import {
   useOrderDetail,
   useUpdateDeliveryStatus,
 } from "../hooks";
-import type { DeclineDetails } from "~/features/seller-plates/types";
-import type { DeliveryStatus, OrderDetail, OrderItem } from "../types";
+import type {
+  CancelDetails,
+  DeliveryStatus,
+  OrderDetail,
+  OrderItem,
+} from "../types";
 import {
   canMarkAsPaid,
   formatOrderDate,
   isOrderLocked,
   isPositiveMoney,
 } from "../utils";
-import { ReasonSheet } from "~/features/seller-plates/components/reason-sheet";
 import { MarkPaidSheet } from "./mark-paid-sheet";
 import { OrderStepper } from "./order-stepper";
+import { ReasonSheet } from "./reason-sheet";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "./status-badge";
 import { StatusSheet } from "./status-sheet";
 
@@ -201,7 +205,7 @@ export function OrderDetailScreen() {
     updateStatus.mutate({ orderId, status });
   };
 
-  const cancelOrder = (cancel: DeclineDetails) => {
+  const cancelOrder = (cancel: CancelDetails) => {
     setCancelOpen(false);
     updateStatus.mutate({ orderId, status: "cancelled", cancel });
   };
@@ -383,6 +387,9 @@ export function OrderDetailScreen() {
         onClose={() => setCancelOpen(false)}
         title="Cancel this order"
         confirmLabel="Cancel order"
+        // TODO(backend V-07): the reason is sent but not stored or shown to
+        // the customer yet, so the sheet does not promise that.
+        customerSeesReason={false}
         loading={updateStatus.isPending}
         onConfirm={cancelOrder}
       />

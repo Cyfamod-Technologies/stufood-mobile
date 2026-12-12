@@ -1,4 +1,17 @@
-import type { DeclineDetails } from "~/features/seller-plates/types";
+/** The reasons a vendor can give when cancelling an order. */
+export type CancelReasonKey =
+  | "item_unavailable"
+  | "too_busy"
+  | "closing_soon"
+  | "cannot_deliver"
+  | "combination"
+  | "other";
+
+export interface CancelDetails {
+  reason: CancelReasonKey;
+  /** Up to 140 characters (reason `other`) or an optional note. */
+  note: string;
+}
 
 /** Delivery statuses the backend stores on an order (order_details too). */
 export type DeliveryStatus =
@@ -152,5 +165,5 @@ export interface UpdateDeliveryStatusInput {
   orderId: number;
   status: DeliveryStatus;
   /** Why the vendor cancelled (required when `status` is "cancelled"). */
-  cancel?: DeclineDetails;
+  cancel?: CancelDetails;
 }
