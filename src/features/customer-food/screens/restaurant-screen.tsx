@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Share,
   View,
@@ -30,6 +31,7 @@ import { useDraftStore } from "~/features/customer-plate/draft-store";
 import { isBuildPlateEnabled } from "~/features/customer-plate/flag";
 import { usePlateConfig } from "~/features/customer-plate/hooks";
 import { countItems } from "~/features/customer-plate/utils";
+import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { cn } from "~/lib/utils/helpers";
 import { formatNaira, itemsLabel } from "~/lib/utils/format";
@@ -52,6 +54,7 @@ export function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const vendorId = Number(id);
   const menu = useMenu(vendorId);
+  const pull = usePullToRefresh([menu.refetch]);
   const cart = useCart();
   const favourite = useToggleVendorFavourite();
   const plate = usePlateConfig(vendorId);
@@ -116,6 +119,12 @@ export function RestaurantScreen() {
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-transparent"
+        refreshControl={
+          <RefreshControl
+            refreshing={pull.refreshing}
+            onRefresh={() => void pull.onRefresh()}
+          />
+        }
         onScroll={onScroll}
         scrollEventThrottle={64}
         contentContainerStyle={{

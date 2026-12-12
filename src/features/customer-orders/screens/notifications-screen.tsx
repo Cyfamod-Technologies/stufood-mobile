@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -127,6 +128,7 @@ export function NotificationsScreen() {
   const markRead = useMarkNotificationsRead();
   const plates = usePlateRequests();
   const query = role === "rider" ? rider : customer;
+  const pull = usePullToRefresh([query.refetch]);
   // Plate events come first: they are the ones with a clock on them.
   const [now] = useState(() => Date.now());
   const plateItems =
@@ -146,6 +148,12 @@ export function NotificationsScreen() {
 
   return (
     <ScrollView
+      refreshControl={
+        <RefreshControl
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.onRefresh()}
+        />
+      }
       className="flex-1 bg-transparent"
       contentContainerStyle={{
         paddingTop: insets.top + 12,

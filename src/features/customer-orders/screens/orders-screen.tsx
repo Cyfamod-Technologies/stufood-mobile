@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
@@ -142,6 +143,7 @@ export function OrdersScreen() {
   const [rating, setRating] = useState<OrderSummary | null>(null);
   const active = useOrders("active");
   const past = useOrders("past");
+  const pull = usePullToRefresh([active.refetch, past.refetch]);
   const plates = usePlateRequests();
   const reorder = useReorder();
 
@@ -182,6 +184,12 @@ export function OrdersScreen() {
 
   return (
     <ScrollView
+      refreshControl={
+        <RefreshControl
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.onRefresh()}
+        />
+      }
       className="flex-1 bg-transparent"
       contentContainerStyle={{
         paddingTop: insets.top + 12,
