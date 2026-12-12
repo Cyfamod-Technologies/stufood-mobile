@@ -23,14 +23,18 @@ import { Text } from "~/components/ui/text";
 import { useThemeColors } from "~/lib/colors";
 import { PhotoChip } from "../components/photo-chip";
 import { TicketBubble } from "../components/ticket-bubble";
-import { MAX_MESSAGE_LENGTH } from "../constants";
+import {
+  isTicketPhotoEnabled,
+  MAX_MESSAGE_LENGTH,
+  MIN_REPLY_LENGTH,
+} from "../constants";
 import { useReplyToTicket, useTicket } from "../hooks";
 import { usePhotoAttachment } from "../use-photo-attachment";
 import { STATUS_BADGE, STATUS_LABEL, toStatus } from "../utils";
 import { SupportGate } from "../components/support-gate";
 
-// A ticket thread: the status, the messages (oldest first) and a reply bar
-// with photo attach. Needs the TODO(backend) endpoints (see api.ts).
+// A ticket thread: the status, the messages (oldest first) and a reply bar.
+// Photo attach only while isTicketPhotoEnabled (TODO(backend), see api.ts).
 function TicketThread() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const ticketId = Number(id);
@@ -45,7 +49,8 @@ function TicketThread() {
 
   const status = ticket.data ? toStatus(ticket.data.status) : null;
   const canSend =
-    (text.trim().length > 0 || attachment.photo !== null) &&
+    (text.trim().length >= MIN_REPLY_LENGTH ||
+      (isTicketPhotoEnabled && attachment.photo !== null)) &&
     !reply.isPending &&
     !attachment.uploading;
 
@@ -169,11 +174,13 @@ function TicketThread() {
           </View>
         ) : null}
         <View className="flex-row items-center gap-2.5">
-          <RoundIconButton
-            icon="attach-outline"
-            label="Attach photo"
-            onPress={() => setSheetOpen(true)}
-          />
+          {isTicketPhotoEnabled ? (
+            <RoundIconButton
+              icon="attach-outline"
+              label="Attach photo"
+              onPress={() => setSheetOpen(true)}
+            />
+          ) : null}
           <TextInput
             value={text}
             onChangeText={setText}

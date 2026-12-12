@@ -18,14 +18,7 @@ import { PAYMENT_LABELS, orderSubtotal, orderTotal } from "./data/orders";
 import { SUPPORT_REPLIES } from "./data/support";
 import { VERIFICATION_FORM } from "./data/verification";
 import { getDb, refreshShop } from "./db";
-import {
-  dmy,
-  messageStamp,
-  monthDay,
-  naira,
-  notificationDate,
-  sqlDateTime,
-} from "./format";
+import { dmy, messageStamp, monthDay, naira, notificationDate } from "./format";
 import { demoImage } from "./images";
 import type {
   DemoAccount,
@@ -932,63 +925,76 @@ on("POST", /^\/business-settings$/, () =>
 // Support tickets
 // ---------------------------------------------------------------------------
 
-function ticketSummary(ticket: DemoDb["tickets"][number]) {
+// Same shapes as Seller\SupportTicketController (ids as strings, `d-m-Y`
+// dates, the thread under `replies` with `mine`). `attachments` is the
+// proposed TODO(backend) extra the real API does not send yet.
+
+const TICKET_STATUS = {
+  pending: "Pending",
+  open: "Open",
+  solved: "Solved",
+} as const;
+
+function ticketRow(ticket: DemoDb["tickets"][number]) {
   return {
-    id: ticket.id,
-    code: ticket.code,
+    id: String(ticket.id),
     subject: ticket.subject,
-    status: ticket.status,
-    created_at: sqlDateTime(ticket.at),
+    date: dmy(ticket.at),
+    status: TICKET_STATUS[ticket.status],
   };
 }
 
-on("GET", /^\/seller\/support-tickets$/, (request) => {
-  const rows = [...dbOf(request).tickets].sort(
-    (a, b) => b.at.getTime() - a.at.getTime(),
-  );
-  const page = paginate(rows, request.query);
-  return ok({ data: page.data.map(ticketSummary), meta: page.meta });
+const ticketStamp = (at: Date) =>
+  `${dmy(at)} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+
+on("GET", /^\/seller\/support\/tickets$/, (request) => {
+  const rows = [...dbOf(request).tickets].sort((a, b) => b.id - a.id);
+  return ok({ data: rows.map(ticketRow) });
 });
 
-on("GET", /^\/seller\/support-tickets\/(\d+)$/, (request, [id]) => {
+on("GET", /^\/seller\/support\/tickets\/(\d+)$/, (request, [id]) => {
   const db = dbOf(request);
   const ticket = db.tickets.find((t) => t.id === Number(id));
-  if (!ticket) return fail(404, "Ticket not found");
+  if (!ticket)
+    return fail(404, "No query results for model [App\\Models\\Ticket]");
   const now = Date.now();
+  const account = DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
   return ok({
-    data: {
-      ...ticketSummary(ticket),
-      messages: ticket.messages
-        .filter((m) => m.visibleAt <= now)
-        .sort((a, b) => a.at.getTime() - b.at.getTime())
-        .map((m) => ({
-          id: m.id,
-          body: m.body,
-          from_support: m.fromSupport,
-          sender_name: m.senderName,
-          attachments: m.attachments,
-          created_at: sqlDateTime(m.at),
-        })),
-    },
+    ...ticketRow(ticket),
+    replies: ticket.messages
+      .filter((m) => m.visibleAt <= now)
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .map((m, index) => ({
+        id: index === 0 ? 0 : m.id,
+        author: m.fromSupport
+          ? (m.senderName ?? "Support")
+          : (account?.name ?? "Demo seller"),
+        mine: !m.fromSupport,
+        when: ticketStamp(m.at),
+        text: m.body,
+        attachments: m.attachments,
+      })),
   });
 });
 
-on("POST", /^\/seller\/support-tickets$/, (request) => {
+on("POST", /^\/seller\/support\/tickets$/, (request) => {
   const db = dbOf(request);
   const subject = asString(request.body.subject).trim();
   const details = asString(request.body.details).trim();
-  if (!subject || !details) {
-    return fail(422, "The given data was invalid.", {
-      errors: {
-        ...(subject ? {} : { subject: ["The subject field is required."] }),
-        ...(details ? {} : { details: ["The details field is required."] }),
-      },
-    });
+  const errors: Record<string, string[]> = {};
+  if (subject.length < 3) {
+    errors.subject = ["The subject field must be at least 3 characters."];
+  }
+  if (details.length < 10) {
+    errors.details = ["The details field must be at least 10 characters."];
+  }
+  if (Object.keys(errors).length > 0) {
+    return fail(422, Object.values(errors)[0][0], { errors });
   }
   const id = db.next.ticket++;
   const now = new Date();
-  const code = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-  db.tickets.push({
+  const code = String(id);
+  const ticket: DemoDb["tickets"][number] = {
     id,
     code,
     subject,
@@ -1005,17 +1011,23 @@ on("POST", /^\/seller\/support-tickets$/, (request) => {
         visibleAt: 0,
       },
     ],
-  });
-  return {
-    data: { result: true, message: "Ticket created", data: { id, code } },
   };
+  db.tickets.push(ticket);
+  return { status: 201, data: { result: true, data: ticketRow(ticket) } };
 });
 
-on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
+on("POST", /^\/seller\/support\/tickets\/(\d+)\/reply$/, (request, [id]) => {
   const db = dbOf(request);
   const ticket = db.tickets.find((t) => t.id === Number(id));
+  if (!ticket)
+    return fail(404, "No query results for model [App\\Models\\Ticket]");
   const reply = asString(request.body.reply).trim();
-  if (!ticket || !reply) return refuse("Reply could not be sent");
+  const attachments = urisFor(db, request.body.attachments);
+  // The real API requires `reply` (min 2); demo photos may go alone.
+  if (reply.length < 2 && attachments.length === 0) {
+    const text = "The reply field must be at least 2 characters.";
+    return fail(422, text, { errors: { reply: [text] } });
+  }
 
   const now = new Date();
   ticket.messages.push({
@@ -1023,11 +1035,12 @@ on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
     body: reply,
     fromSupport: false,
     senderName: null,
-    attachments: urisFor(db, request.body.attachments),
+    attachments,
     at: now,
     visibleAt: 0,
   });
-  ticket.status = "open";
+  // Like the backend, a seller reply puts the ticket back to pending.
+  ticket.status = "pending";
   // Support answers a few seconds later.
   ticket.messages.push({
     id: db.next.ticketMessage++,
@@ -1038,7 +1051,7 @@ on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
     at: new Date(now.getTime() + 6000),
     visibleAt: now.getTime() + 6000,
   });
-  return message("Reply sent");
+  return message("Reply saved");
 });
 
 // ---------------------------------------------------------------------------
