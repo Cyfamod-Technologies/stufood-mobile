@@ -1,6 +1,11 @@
 import { axiosInstance, axiosPrivate } from "~/lib/config/axios";
 import { isCustomerApp, isVendorApp } from "~/lib/config/features";
 import { getToken } from "~/lib/secure-storage";
+import {
+  isPlatformJoinChallenge,
+  PlatformJoinRequiredError,
+  type PlatformJoinChallenge,
+} from "./platform-join";
 import { normalizePhone } from "./schemas";
 import {
   VerificationRequiredError,
@@ -57,10 +62,13 @@ const AuthService = {
   // "Your seller account is under review…" (`code: under_review`). A seller
   // whose registration email is not confirmed gets HTTP 202 with a
   // verification challenge and no token: thrown as VerificationRequiredError.
+  // TODO(backend V-24): an existing Stuqet account not yet activated for
+  // Stufood is proposed to get HTTP 202 `platform_join_required` (no token):
+  // thrown as PlatformJoinRequiredError (see platform-join.ts).
   login: async (data: LoginDTO): Promise<Token> => {
     const method = data.method ?? "email";
     const { data: response } = await axiosInstance.post<
-      LoginResponse | VerificationChallenge
+      LoginResponse | VerificationChallenge | PlatformJoinChallenge
     >("/auth/login", {
       login_by: method,
       // The API reads the phone number from the `email` field too.
@@ -69,6 +77,9 @@ const AuthService = {
       user_type: data.userType ?? (isVendorApp ? "seller" : "customer"),
       identity_matrix: LOGIN_IDENTITY_MATRIX,
     });
+    if (isPlatformJoinChallenge(response)) {
+      throw new PlatformJoinRequiredError(response);
+    }
     if (response.code === "verification_required") {
       throw new VerificationRequiredError(response as VerificationChallenge);
     }
@@ -82,14 +93,21 @@ const AuthService = {
   // code for the account email, plus one for the school email of a student.
   // HTTP 422 `{ result: false, message: string[], errors }` for validation
   // (email already used: 422 on `email`; school email linked to another
-  // account: 422 on `school_email`).
+  // account: 422 on `school_email`). TODO(backend V-24): an email + password
+  // that match an existing Stuqet account are proposed to answer 202
+  // `platform_join_required` instead of 422 on `email`.
   registerShop: async (
     input: RegisterShopDTO,
   ): Promise<VerificationChallenge> => {
-    const { data } = await axiosInstance.post<VerificationChallenge>(
-      "/seller/shops/create",
-      { ...input, phone: normalizePhone(input.phone) },
-    );
+    const { data } = await axiosInstance.post<
+      VerificationChallenge | PlatformJoinChallenge
+    >("/seller/shops/create", {
+      ...input,
+      phone: normalizePhone(input.phone),
+    });
+    if (isPlatformJoinChallenge(data)) {
+      throw new PlatformJoinRequiredError(data);
+    }
     if (data.code !== "verification_required" || !data.verification_token) {
       throw new Error("Registration failed. Try again.");
     }

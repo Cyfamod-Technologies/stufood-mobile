@@ -15,6 +15,7 @@ import { VendorLockup } from "~/features/auth/components/brand-mark";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
 import { SchoolPicker } from "~/features/auth/components/school-picker";
 import { getApiMessage } from "~/features/auth/errors";
+import { PlatformJoinRequiredError } from "~/features/auth/platform-join";
 import {
   applyRegisterErrors,
   toRegisterPayload,
@@ -130,6 +131,8 @@ export function VendorRegisterScreen() {
     setProblem(null);
     register.mutate(toRegisterPayload(values), {
       onError: (error) => {
+        // Handled by the hook: opens "You already have a Stuqet account".
+        if (error instanceof PlatformJoinRequiredError) return;
         const result = applyRegisterErrors(error, setError);
         if (result?.emailTaken) {
           setProblem({ kind: "email-taken" });

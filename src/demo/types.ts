@@ -12,11 +12,12 @@ export type DemoDataSet = "food" | "fresh";
 
 /**
  * Every demo login. `review`, `verify` and `suspended` show the status
- * screens; `registered` is a shop created in this session through the
- * registration form (never a login chip).
+ * screens; `stuqet` is a Stuqet (product) seller who has to verify to join
+ * Stufood (proposed V-24 flow); `registered` is a shop created in this
+ * session through the registration form (never a login chip).
  */
 export type DemoAccountKind =
-  "food" | "review" | "verify" | "suspended" | "registered";
+  "food" | "review" | "verify" | "suspended" | "stuqet" | "registered";
 
 export interface DemoAccount {
   kind: DemoAccountKind;
