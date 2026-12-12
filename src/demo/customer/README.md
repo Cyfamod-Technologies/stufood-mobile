@@ -115,4 +115,3 @@ extension.
 - Real maps: the track screen draws the rider on a bundled map picture
   (`data/track.ts` holds the route, which must match the Python script).
 - Push notifications and Paystack are not simulated; "Pay online" counts as paid.
-- Fingerprint unlock needs a simulator with Face ID enrolled.
