@@ -47,7 +47,9 @@ function useRefreshDeliveries() {
     void queryClient.invalidateQueries({
       queryKey: QUERY_KEYS.rider.dashboard,
     });
-    void queryClient.invalidateQueries({ queryKey: ["rider", "earnings"] });
+    void queryClient.invalidateQueries({
+      queryKey: QUERY_KEYS.rider.earnings.all,
+    });
   };
 }
 
