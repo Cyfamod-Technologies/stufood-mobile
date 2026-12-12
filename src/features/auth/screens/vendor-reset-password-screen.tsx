@@ -24,9 +24,10 @@ import {
   useVendorResetPassword,
 } from "~/features/auth/vendor-hooks";
 
-// Reset password board: 6-digit code + a single new-password field. The
-// backend identifies the account by the code alone, so there is no email field
-// and no confirm field.
+// Reset password board: 6-digit code + a single new-password field. Email
+// resets send the email from the previous step with `user_type=seller`, so
+// the code is checked against that seller account (phone resets use the
+// legacy code-only lookup). The confirmation is sent as the same value.
 export function VendorResetPasswordScreen() {
   const params = useLocalSearchParams<{
     identifier?: string;
@@ -151,7 +152,9 @@ export function VendorResetPasswordScreen() {
 
         <Button
           loading={isPending || isSubmitting}
-          onPress={handleSubmit((values) => reset(values))}
+          onPress={handleSubmit((values) =>
+            reset({ ...values, identifier, method }),
+          )}
         >
           Reset password
         </Button>

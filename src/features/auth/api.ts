@@ -25,13 +25,21 @@ const resolveIdentifier = (data: ForgotPasswordDTO) =>
 const LOGIN_IDENTITY_MATRIX = "stuqet-mobile";
 
 /**
- * The customer password reset (CustomerPasswordReset) runs only with
- * `user_type=customer` and an email; it emails a code that is checked against
- * that email. Phone resets, and the vendor app, keep the legacy path that
- * finds the account by the code alone (PasswordResetController).
+ * Email resets name the account table (PasswordResetController):
+ * - `user_type=customer` (customer app) runs CustomerPasswordReset: the code is
+ *   checked against that email, password min 8 + confirmation.
+ * - `user_type=seller` (vendor app) looks the email up among sellers only and
+ *   checks the code together with the email, password min 6 + confirmation.
+ * Phone resets keep the legacy path that finds the account by the code alone.
  */
-const customerResetType = (method: ForgotPasswordDTO["method"] | undefined) =>
-  isCustomerApp && method === "email" ? { user_type: "customer" } : {};
+const resetType = (method: ForgotPasswordDTO["method"] | undefined) =>
+  method !== "email"
+    ? {}
+    : isCustomerApp
+      ? { user_type: "customer" }
+      : isVendorApp
+        ? { user_type: "seller" }
+        : {};
 
 // The signed-in user's id, cached per token. The cart and checkout routes
 // (CartController, ShippingController…) take `user_id` in the body.
@@ -73,7 +81,7 @@ const AuthService = {
       {
         send_code_by: data.method,
         email_or_phone: resolveIdentifier(data),
-        ...customerResetType(data.method),
+        ...resetType(data.method),
       },
     );
     return response;
@@ -86,26 +94,27 @@ const AuthService = {
       {
         verify_by: data.method,
         email_or_phone: resolveIdentifier(data),
-        ...customerResetType(data.method),
+        ...resetType(data.method),
       },
     );
     return response;
   },
 
-  // POST /auth/password/confirm_reset. Legacy path: the account is found by
-  // the code alone (HTTP 200 `{ result: false, message: "No user is found" }`
-  // when wrong). Customer path: email + code + password (min 8, confirmed);
-  // a wrong or expired code is a 422 on `verification_code`.
+  // POST /auth/password/confirm_reset. Legacy and seller paths: HTTP 200
+  // `{ result: false, message: "No user is found" }` for a wrong code (the
+  // seller path also needs the email). Customer path: email + code + password
+  // (min 8, confirmed); a wrong or expired code is a 422 on
+  // `verification_code`.
   resetPassword: async (data: ResetPasswordDTO) => {
-    const customer = customerResetType(data.method);
+    const typed = resetType(data.method);
     const { data: response } = await axiosInstance.post(
       "/auth/password/confirm_reset",
       {
         verification_code: data.code,
         password: data.password,
-        ...("user_type" in customer && data.identifier
+        ...("user_type" in typed && data.identifier
           ? {
-              ...customer,
+              ...typed,
               email_or_phone: data.identifier.trim(),
               password_confirmation: data.password,
             }

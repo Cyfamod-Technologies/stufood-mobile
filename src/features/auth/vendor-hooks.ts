@@ -9,7 +9,7 @@ import AuthService from "./api";
 import { classifyLoginError } from "./errors";
 import { pendingLogin } from "./pending-login";
 import { resetSessionExpiry } from "./session-expiry";
-import type { ForgotPasswordDTO, LoginDTO } from "./types";
+import type { ForgotPasswordDTO, LoginDTO, ResetPasswordDTO } from "./types";
 
 // Vendor-app auth hooks. Route changes live here (not in hooks.ts) because the
 // screens they navigate to exist only in the vendor route tree.
@@ -89,7 +89,7 @@ export function useVendorResendResetCode() {
 
 export function useVendorResetPassword() {
   return useMutation({
-    mutationFn: AuthService.resetPassword,
+    mutationFn: (data: ResetPasswordDTO) => AuthService.resetPassword(data),
     onSuccess: () => {
       router.replace("/(auth)/reset-success");
     },
