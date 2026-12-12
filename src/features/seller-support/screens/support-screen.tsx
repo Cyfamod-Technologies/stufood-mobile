@@ -55,7 +55,7 @@ function TicketRow({ ticket }: { ticket: TicketSummary }) {
 }
 
 // "Support tickets": the seller's tickets, newest first, with a pinned
-// "Create a ticket" button. Needs the TODO(backend) endpoints (see api.ts).
+// "Create a ticket" button (GET /seller/support/tickets, see api.ts).
 function SupportList() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
