@@ -38,7 +38,10 @@ export function PlacedScreen() {
           <>
             {order.vendor.name} is preparing order{" "}
             <Text className="font-sans-bold text-[17px] text-foreground">{`#${order.code}`}</Text>
-            . It should arrive in about {order.etaMinutes} minutes.
+            .
+            {order.etaMinutes !== null
+              ? ` It should arrive in about ${order.etaMinutes} minutes.`
+              : ""}
           </>
         ) : (
           "Your order is in. The vendor will confirm it shortly."
