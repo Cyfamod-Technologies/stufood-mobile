@@ -4,7 +4,11 @@ import NotificationsService from "./api";
 
 const UNREAD_KEY = [...QUERY_KEYS.seller.notifications, "unread"] as const;
 
-/** Notification list. Fetching it marks everything as read server-side. */
+/**
+ * Notification list. Once loaded, everything is marked as read on the server
+ * (the rows keep their unread dots until the next fetch) and the Home bell
+ * dot is cleared. A failed mark-as-read is ignored: the dot simply stays.
+ */
 export function useNotifications() {
   const queryClient = useQueryClient();
 
@@ -12,7 +16,16 @@ export function useNotifications() {
     queryKey: QUERY_KEYS.seller.notifications,
     queryFn: async () => {
       const items = await NotificationsService.getAll();
-      queryClient.setQueryData(UNREAD_KEY, 0);
+      if (items.some((item) => item.unread)) {
+        try {
+          await NotificationsService.markAllRead();
+          queryClient.setQueryData(UNREAD_KEY, 0);
+        } catch {
+          // Keep the unread count; the next visit tries again.
+        }
+      } else {
+        queryClient.setQueryData(UNREAD_KEY, 0);
+      }
       return items;
     },
     staleTime: 0,
