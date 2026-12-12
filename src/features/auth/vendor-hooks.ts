@@ -1,15 +1,22 @@
+import { isAxiosError } from "axios";
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
 import { saveToken, setRememberMe } from "~/lib/secure-storage";
 import { handleApiError } from "~/lib/utils/error-handler";
-import { notifyInfo } from "~/lib/utils/toast";
+import { notifyError, notifyInfo } from "~/lib/utils/toast";
 import AuthService from "./api";
 import { classifyLoginError } from "./errors";
 import { pendingLogin } from "./pending-login";
+import { pendingVerification } from "./pending-verification";
 import { resetSessionExpiry } from "./session-expiry";
-import type { ForgotPasswordDTO, LoginDTO, ResetPasswordDTO } from "./types";
+import {
+  VerificationRequiredError,
+  type ForgotPasswordDTO,
+  type LoginDTO,
+  type ResetPasswordDTO,
+} from "./types";
 
 // Vendor-app auth hooks. Route changes live here (not in hooks.ts) because the
 // screens they navigate to exist only in the vendor route tree.
@@ -24,6 +31,7 @@ export async function startVendorSession(
   await saveToken(access);
   await setRememberMe(remember);
   pendingLogin.clear();
+  pendingVerification.clear();
   resetSessionExpiry();
   router.replace("/(tabs)");
 }
@@ -34,6 +42,12 @@ export function useVendorLogin() {
     onSuccess: (token, variables) =>
       startVendorSession(token.access, variables.remember ?? true),
     onError: (error, variables) => {
+      // Unconfirmed registration email: confirm it first (HTTP 202).
+      if (error instanceof VerificationRequiredError) {
+        pendingVerification.set(error.challenge, variables.remember ?? true);
+        router.push("/(auth)/verify-email");
+        return;
+      }
       // Suspended / under review have their own screens; everything else is
       // shown inline by the login screen from `mutation.error`.
       switch (classifyLoginError(error)) {
@@ -101,6 +115,72 @@ export function useVendorResetPassword() {
             description: "Check the code, or tap Resend code for a new one.",
           }),
       });
+    },
+  });
+}
+
+/** True when a 422 response has a field error on `field`. */
+function hasFieldError(error: unknown, field: string): boolean {
+  if (!isAxiosError(error) || error.response?.status !== 422) return false;
+  const errors = (
+    error.response.data as { errors?: Record<string, unknown> } | undefined
+  )?.errors;
+  return Boolean(errors && field in errors);
+}
+
+/** True when the backend says the verification challenge itself expired. */
+const isExpiredChallenge = (error: unknown) =>
+  hasFieldError(error, "verification_token");
+
+function leaveExpiredChallenge() {
+  pendingVerification.clear();
+  notifyError({
+    message: "Your verification expired",
+    description: "Log in again and we will send new codes.",
+  });
+  router.replace("/(auth)/login");
+}
+
+/**
+ * Confirms one emailed code. After the last required email the backend signs
+ * the seller in (login response), otherwise it answers the updated challenge.
+ */
+export function useConfirmVendorEmail() {
+  return useMutation({
+    mutationFn: AuthService.confirmVerification,
+    meta: { suppressGlobalError: true },
+    onSuccess: async (result) => {
+      if (result.kind === "challenge") {
+        pendingVerification.update(result.challenge);
+        return;
+      }
+      const remember = pendingVerification.get()?.remember ?? true;
+      await startVendorSession(result.token.access, remember);
+    },
+    onError: (error) => {
+      if (isExpiredChallenge(error)) leaveExpiredChallenge();
+      // A wrong or expired code (422 on `code`) is shown by the screen.
+    },
+  });
+}
+
+export function useResendVendorEmailCode() {
+  return useMutation({
+    mutationFn: AuthService.resendVerification,
+    meta: { suppressGlobalError: true },
+    onSuccess: (challenge) => {
+      pendingVerification.update(challenge);
+      notifyInfo({
+        message: "Code sent again",
+        description: "Check your inbox.",
+      });
+    },
+    onError: (error) => {
+      if (isExpiredChallenge(error)) {
+        leaveExpiredChallenge();
+        return;
+      }
+      handleApiError(error);
     },
   });
 }

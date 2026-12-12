@@ -10,8 +10,8 @@ import type { DemoImageKey } from "./images";
 /** Data sets: the food shop, plus an empty shop for the approved account. */
 export type DemoDataSet = "food" | "fresh";
 
-/** Every demo login. The last two only exist to show the status screens. */
-export type DemoAccountKind = "food" | "review" | "suspended";
+/** Every demo login. `review`, `verify` and `suspended` show the status screens. */
+export type DemoAccountKind = "food" | "review" | "verify" | "suspended";
 
 export interface DemoAccount {
   kind: DemoAccountKind;
@@ -24,6 +24,8 @@ export interface DemoAccount {
   password: string;
   userId: number;
   name: string;
+  /** Registered student: the school email to confirm too. */
+  schoolEmail?: string;
 }
 
 export interface DemoCustomer {

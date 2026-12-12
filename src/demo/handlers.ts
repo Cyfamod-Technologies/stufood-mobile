@@ -139,8 +139,88 @@ const changedPasswords = new Map<string, string>();
 /** The account a forgot-password flow is resetting. */
 let resettingAccount: DemoAccount | null = null;
 
+/** Accounts other than the food shop sign in to the empty shop. */
 function sessionFor(account: DemoAccount): DemoDataSet {
-  return account.kind === "review" ? "fresh" : (account.kind as DemoDataSet);
+  return account.kind === "food" ? "food" : "fresh";
+}
+
+function loginSuccess(account: DemoAccount): DemoResult {
+  // A fresh login clears the "expire my session" demo tool.
+  demoControl.sessionExpired = false;
+  return {
+    data: {
+      result: true,
+      message: "Successfully logged in",
+      access_token: tokenFor(sessionFor(account)),
+      token_type: "Bearer",
+      expires_at: null,
+      user: {
+        id: account.userId,
+        type: "seller",
+        name: account.name,
+        email: account.email,
+        avatar: null,
+        phone: account.phone,
+        email_verified: true,
+      },
+    },
+  };
+}
+
+// --- Registration email check (SellerEmailVerification) -------------------
+
+/** Accounts whose registration emails are all confirmed in this session. */
+const confirmedEmails = new Set<string>();
+const VERIFICATION_TOKEN = "demo-verification-".padEnd(64, "0");
+let verifying: {
+  account: DemoAccount;
+  verified: { account: boolean; school: boolean };
+} | null = null;
+
+/** Confirmed purposes survive a new challenge, like the users timestamps. */
+const verifiedPurposes = new Map<
+  string,
+  { account: boolean; school: boolean }
+>();
+
+function startVerification(account: DemoAccount) {
+  const verified = verifiedPurposes.get(account.email) ?? {
+    account: false,
+    school: false,
+  };
+  verifiedPurposes.set(account.email, verified);
+  verifying = { account, verified };
+  return challengeFor();
+}
+
+/** HTTP 201 / 202 / challenge of SellerEmailVerification. */
+function challengeFor() {
+  const state = verifying as NonNullable<typeof verifying>;
+  const emails: {
+    purpose: "account" | "school";
+    email: string;
+    verified: boolean;
+  }[] = [
+    {
+      purpose: "account",
+      email: state.account.email,
+      verified: state.verified.account,
+    },
+  ];
+  if (state.account.schoolEmail) {
+    emails.push({
+      purpose: "school",
+      email: state.account.schoolEmail,
+      verified: state.verified.school,
+    });
+  }
+  return {
+    result: true,
+    code: "verification_required",
+    verification_token: VERIFICATION_TOKEN,
+    emails,
+    delivery_failed: false,
+  };
 }
 
 on(
@@ -152,7 +232,13 @@ on(
 
     const password = changedPasswords.get(account.email) ?? account.password;
     if (asString(body.password) !== password) return fail(401, "Unauthorized");
-    if (account.kind === "suspended") return fail(401, "User is banned");
+    if (account.kind === "suspended") {
+      return fail(401, "User is banned", { code: "suspended", user: null });
+    }
+
+    if (account.kind === "verify" && !confirmedEmails.has(account.email)) {
+      return { status: 202, data: startVerification(account) };
+    }
 
     if (account.kind === "review") {
       const attempts = (reviewAttempts.get(account.email) ?? 0) + 1;
@@ -161,28 +247,47 @@ on(
         return fail(
           401,
           "Your seller account is under review. We will notify you once approved.",
+          { code: "under_review", user: null },
         );
       }
     }
 
-    // A fresh login clears the "expire my session" demo tool.
-    demoControl.sessionExpired = false;
-    return {
-      data: {
-        result: true,
-        message: "Successfully logged in",
-        access_token: tokenFor(sessionFor(account)),
-        user: {
-          id: account.userId,
-          type: "seller",
-          name: account.name,
-          email: account.email,
-          avatar: null,
-          phone: account.phone,
-          email_verified: true,
-        },
-      },
-    };
+    return loginSuccess(account);
+  },
+  true,
+);
+
+on(
+  "POST",
+  /^\/seller\/registration\/verification\/(status|confirm|resend)$/,
+  ({ body, path }) => {
+    if (
+      !verifying ||
+      asString(body.verification_token) !== VERIFICATION_TOKEN
+    ) {
+      const text = "Verification expired. Log in to request new codes.";
+      return fail(422, text, { errors: { verification_token: [text] } });
+    }
+    if (path.endsWith("/status")) return ok(challengeFor());
+    const purpose = asString(body.purpose);
+    if (purpose !== "account" && purpose !== "school") {
+      const text = "The selected purpose is invalid.";
+      return fail(422, text, { errors: { purpose: [text] } });
+    }
+    if (path.endsWith("/resend")) return ok(challengeFor());
+
+    if (asString(body.code) !== DEMO_RESET_CODE) {
+      const text = "The verification code is incorrect.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    verifying.verified[purpose] = true;
+    const { account, verified } = verifying;
+    if (!verified.account || (account.schoolEmail && !verified.school)) {
+      return ok(challengeFor());
+    }
+    confirmedEmails.add(account.email);
+    verifying = null;
+    return loginSuccess(account);
   },
   true,
 );

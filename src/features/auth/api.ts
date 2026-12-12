@@ -2,13 +2,15 @@ import { axiosInstance, axiosPrivate } from "~/lib/config/axios";
 import { isCustomerApp, isVendorApp } from "~/lib/config/features";
 import { getToken } from "~/lib/secure-storage";
 import { normalizePhone } from "./schemas";
-import type {
-  ForgotPasswordDTO,
-  LoginDTO,
-  LoginResponse,
-  ResetPasswordDTO,
-  Token,
-  User,
+import {
+  VerificationRequiredError,
+  type ForgotPasswordDTO,
+  type LoginDTO,
+  type LoginResponse,
+  type ResetPasswordDTO,
+  type Token,
+  type User,
+  type VerificationChallenge,
 } from "./types";
 
 // Endpoints are relative to the /api/v2 root (backend: routes/api.php,
@@ -49,22 +51,28 @@ const AuthService = {
   // POST /auth/login — `user_type` picks which account table is searched
   // (sellers for the vendor app, customers for the customer app). Failures are
   // HTTP 401 `{ result: false, message }`: "User not found", "Unauthorized"
-  // (wrong password), "User is banned", and for sellers "Your seller account
-  // is under review. We will notify you once approved.".
+  // (wrong password), "User is banned" (`code: suspended`), and for sellers
+  // "Your seller account is under review…" (`code: under_review`). A seller
+  // whose registration email is not confirmed gets HTTP 202 with a
+  // verification challenge and no token: thrown as VerificationRequiredError.
   login: async (data: LoginDTO): Promise<Token> => {
     const method = data.method ?? "email";
-    const { data: response } = await axiosInstance.post<LoginResponse>(
-      "/auth/login",
-      {
-        login_by: method,
-        // The API reads the phone number from the `email` field too.
-        email: method === "phone" ? normalizePhone(data.email) : data.email,
-        password: data.password,
-        user_type: data.userType ?? (isVendorApp ? "seller" : "customer"),
-        identity_matrix: LOGIN_IDENTITY_MATRIX,
-      },
-    );
-    return { access: response.access_token, userType: response.user?.type };
+    const { data: response } = await axiosInstance.post<
+      LoginResponse | VerificationChallenge
+    >("/auth/login", {
+      login_by: method,
+      // The API reads the phone number from the `email` field too.
+      email: method === "phone" ? normalizePhone(data.email) : data.email,
+      password: data.password,
+      user_type: data.userType ?? (isVendorApp ? "seller" : "customer"),
+      identity_matrix: LOGIN_IDENTITY_MATRIX,
+    });
+    if (response.code === "verification_required") {
+      throw new VerificationRequiredError(response as VerificationChallenge);
+    }
+    const login = response as LoginResponse;
+    if (!login.access_token) throw new Error("Sign-in failed. Try again.");
+    return { access: login.access_token, userType: login.user?.type };
   },
 
   logout: async (_data: { token: string }): Promise<void> => {
@@ -122,6 +130,58 @@ const AuthService = {
       },
     );
     return response;
+  },
+
+  // POST /seller/registration/verification/status — the current challenge.
+  verificationStatus: async (token: string) => {
+    const { data } = await axiosInstance.post<VerificationChallenge>(
+      "/seller/registration/verification/status",
+      { verification_token: token },
+    );
+    return data;
+  },
+
+  // POST /seller/registration/verification/confirm. While another email is
+  // still unconfirmed: the challenge; after the last one: the login response
+  // with `access_token`. A wrong/expired code is a 422 on `code`; an expired
+  // challenge a 422 on `verification_token` (log in again for new codes).
+  confirmVerification: async (input: {
+    token: string;
+    purpose: "account" | "school";
+    code: string;
+  }): Promise<
+    | { kind: "done"; token: Token }
+    | { kind: "challenge"; challenge: VerificationChallenge }
+  > => {
+    const { data } = await axiosInstance.post<
+      LoginResponse | VerificationChallenge
+    >("/seller/registration/verification/confirm", {
+      verification_token: input.token,
+      purpose: input.purpose,
+      code: input.code,
+    });
+    if (data.code === "verification_required") {
+      return { kind: "challenge", challenge: data as VerificationChallenge };
+    }
+    const login = data as LoginResponse;
+    if (!login.access_token) throw new Error("Verification failed. Try again.");
+    return {
+      kind: "done",
+      token: { access: login.access_token, userType: login.user?.type },
+    };
+  },
+
+  // POST /seller/registration/verification/resend — a new code for one email
+  // (60 s between resends: 422 on `code`).
+  resendVerification: async (input: {
+    token: string;
+    purpose: "account" | "school";
+  }) => {
+    const { data } = await axiosInstance.post<VerificationChallenge>(
+      "/seller/registration/verification/resend",
+      { verification_token: input.token, purpose: input.purpose },
+    );
+    return data;
   },
 
   // GET /auth/user — the authenticated user row.

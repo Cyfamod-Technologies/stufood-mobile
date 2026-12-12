@@ -15,7 +15,9 @@ export function getApiMessage(error: unknown): string | null {
 }
 
 /**
- * Classifies a failed POST /auth/login by the real AuthController messages:
+ * Classifies a failed POST /auth/login. AuthController sends `code`
+ * ("suspended", "under_review") on the seller 401s; the messages are the
+ * fallback for older backends:
  * - "User is banned"                                   -> suspended
  * - "Your seller account is under review. We will
  *    notify you once approved."                        -> under-review
@@ -24,6 +26,9 @@ export function getApiMessage(error: unknown): string | null {
  */
 export function classifyLoginError(error: unknown): LoginFailure {
   if (!isAxiosError(error) || error.response?.status !== 401) return "other";
+  const code = (error.response.data as { code?: unknown } | undefined)?.code;
+  if (code === "suspended") return "suspended";
+  if (code === "under_review") return "under-review";
   const message = (getApiMessage(error) ?? "").toLowerCase();
 
   if (message.includes("banned") || message.includes("suspended")) {
