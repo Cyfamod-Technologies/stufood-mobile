@@ -25,9 +25,8 @@ const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
 ];
 
 // Login board: Stufood lockup with the VENDOR pill, "Log in to your shop",
-// Email | Phone, password, Forgot password, then Log in pinned at the bottom.
-// Vendors register on the web, so there is no create-account link here (the
-// welcome screen links out).
+// Email | Phone, password, Forgot password, then Log in pinned at the bottom,
+// and a "Create a shop" link to the native registration form.
 export function VendorLoginScreen() {
   const { mutate: login, isPending, error } = useVendorLogin();
 
@@ -69,9 +68,18 @@ export function VendorLoginScreen() {
           <Button loading={isPending || isSubmitting} onPress={submit}>
             Log in
           </Button>
-          <Text tone="muted" className="text-center text-sm leading-5">
-            Vendors register on the web.
-          </Text>
+          <Pressable
+            onPress={() => router.push("/(auth)/register")}
+            accessibilityRole="link"
+            className="min-h-11 items-center justify-center"
+          >
+            <Text tone="muted" className="text-center text-sm leading-5">
+              New to Stufood?{" "}
+              <Text className="font-sans-bold text-sm text-brand-text">
+                Create a shop
+              </Text>
+            </Text>
+          </Pressable>
         </>
       }
     >

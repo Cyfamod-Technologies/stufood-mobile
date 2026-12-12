@@ -28,7 +28,6 @@ declare namespace NodeJS {
     /** Vendor app: web page where a seller registers a shop (the backend has
      * no seller registration API, so "Create a shop" opens this in the
      * browser). Falls back to `<api origin>/shop/registration/verification`. */
-    readonly EXPO_PUBLIC_WEB_REGISTRATION_URL?: string;
     /** Vendor app: support address used by "Contact support" (mailto:). */
     readonly EXPO_PUBLIC_SUPPORT_EMAIL?: string;
     /** Build-time only — source map upload. Never inlined into the bundle. */
