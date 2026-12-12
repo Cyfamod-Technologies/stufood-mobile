@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { QueryErrorState } from "~/components/query-error-state";
 import { Chip } from "~/components/ui/chip";
+import { EmptyState } from "~/components/ui/empty-state";
 import { ListRow } from "~/components/ui/list-row";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Text } from "~/components/ui/text";
@@ -16,8 +17,8 @@ import { useShopInfo } from "~/features/seller-shop/hooks";
 import { useMoneySettings, useRequestWithdrawal } from "../hooks";
 import { createWithdrawSchema, type WithdrawFormValues } from "../schemas";
 import {
-  currencySymbol,
   availableBalanceText,
+  currencySymbol,
   formatLike,
   parseMoney,
   parseTypedAmount,
@@ -90,6 +91,23 @@ export function WithdrawScreen() {
     return (
       <FormScreen title="Withdraw">
         <QueryErrorState what="your balance" onRetry={() => shop.refetch()} />
+      </FormScreen>
+    );
+  }
+
+  // TODO(backend V-03): proposed `bank_verified` on shop/info. Only an
+  // explicit false blocks withdrawals; absent (today's backend) or true
+  // behaves as before.
+  if (shop.data?.bank_verified === false) {
+    return (
+      <FormScreen title="Withdraw">
+        <EmptyState
+          icon="shield-checkmark-outline"
+          title="Your bank details need verifying"
+          message="Withdrawals open once your payout account has been verified. Check your bank details are correct; we'll let you know when they're verified."
+          actionLabel="Payout details"
+          onAction={() => router.push("/(tabs)/more/payout")}
+        />
       </FormScreen>
     );
   }

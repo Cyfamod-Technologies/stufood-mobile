@@ -33,6 +33,8 @@ export const FOOD_SHOP_SEED: ShopSeed = {
   bank_acc_name: "NGOZI EZE",
   bank_acc_no: "0456789123",
   bank_routing_no: "058",
+  // Proposed field (V-03): the main demo shop's bank details are verified.
+  bank_verified: true,
   balance: 34200,
 };
 
