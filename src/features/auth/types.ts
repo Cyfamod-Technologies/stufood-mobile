@@ -1,3 +1,5 @@
+import type { SHOP_BUSINESS_CATEGORY } from "./constants";
+
 export interface Token {
   access: string;
   /** Account type from the login response (`customer`, `delivery_boy`, `seller`). */
@@ -40,6 +42,9 @@ export interface VerificationChallenge {
   delivery_failed: boolean;
 }
 
+/** `student_status` of POST /seller/shops/create. */
+export type StudentStatus = "student" | "non_student";
+
 /** One row of GET /schools (SchoolResource; active schools only). */
 export interface School {
   id: number;
@@ -52,6 +57,25 @@ export interface School {
   slug: string | null;
   logo_id: number | null;
   logo_url: string | null;
+}
+
+/**
+ * Body of POST /seller/shops/create (SellerRegistrationRequest). The vendor
+ * app always sends `business_category: "food"` (Stufood); it is never a user
+ * choice. `school_id` / `school_email` only for students.
+ */
+export interface RegisterShopDTO {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+  shop_name: string;
+  address: string;
+  business_category: typeof SHOP_BUSINESS_CATEGORY;
+  student_status: StudentStatus;
+  school_id?: number;
+  school_email?: string;
 }
 
 /** Shape returned by GET /auth/user (the authenticated `User` row). */

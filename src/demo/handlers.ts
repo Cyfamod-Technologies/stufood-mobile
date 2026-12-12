@@ -9,12 +9,18 @@ import type {
   RawOrderSummary,
 } from "~/features/seller-orders/types";
 import { demoControl } from "./control";
-import { DEMO_ACCOUNTS, DEMO_RESET_CODE, findAccount } from "./data/accounts";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_RESET_CODE,
+  REGISTERED_ACCOUNTS,
+  findAccount,
+} from "./data/accounts";
 import { CATEGORY_TREE, categoryName } from "./data/categories";
 import { customerById } from "./data/customers";
 import { AUTO_REPLIES } from "./data/messages";
 import { COMMISSION_RATE, MINIMUM_WITHDRAWAL } from "./data/money";
 import { PAYMENT_LABELS, orderSubtotal, orderTotal } from "./data/orders";
+import { DEMO_SCHOOLS, TAKEN_SCHOOL_EMAIL } from "./data/schools";
 import { SUPPORT_REPLIES } from "./data/support";
 import { VERIFICATION_FORM } from "./data/verification";
 import { getDb, refreshShop } from "./db";
@@ -144,14 +150,19 @@ function sessionFor(account: DemoAccount): DemoDataSet {
   return account.kind === "food" ? "food" : "fresh";
 }
 
+/** Who owns the empty shop now (the last account that signed in to it). */
+let freshOwner: DemoAccount | null = null;
+
 function loginSuccess(account: DemoAccount): DemoResult {
   // A fresh login clears the "expire my session" demo tool.
   demoControl.sessionExpired = false;
+  const set = sessionFor(account);
+  if (set === "fresh") claimFreshShop(account);
   return {
     data: {
       result: true,
       message: "Successfully logged in",
-      access_token: tokenFor(sessionFor(account)),
+      access_token: tokenFor(set),
       token_type: "Bearer",
       expires_at: null,
       user: {
@@ -165,6 +176,21 @@ function loginSuccess(account: DemoAccount): DemoResult {
       },
     },
   };
+}
+
+/** Puts the signed-in account's details on the empty demo shop. */
+function claimFreshShop(account: DemoAccount) {
+  freshOwner = account;
+  const shop = getDb("fresh").shop;
+  shop.email = account.email;
+  shop.phone = account.phone;
+  shop.user_id = account.userId;
+  if (account.shop) {
+    shop.name = account.shop.name;
+    shop.address = account.shop.address;
+  } else {
+    shop.name = `${account.name.split(" ")[0]}'s Store`;
+  }
 }
 
 // --- Registration email check (SellerEmailVerification) -------------------
@@ -236,7 +262,10 @@ on(
       return fail(401, "User is banned", { code: "suspended", user: null });
     }
 
-    if (account.kind === "verify" && !confirmedEmails.has(account.email)) {
+    if (
+      (account.kind === "verify" || account.kind === "registered") &&
+      !confirmedEmails.has(account.email)
+    ) {
       return { status: 202, data: startVerification(account) };
     }
 
@@ -292,11 +321,117 @@ on(
   true,
 );
 
+// GET /schools: active schools, Laravel pagination (per_page max 100).
+on(
+  "GET",
+  /^\/schools$/,
+  ({ query }) =>
+    ok(
+      paginate(
+        DEMO_SCHOOLS,
+        query,
+        Math.min(100, Math.max(1, asNumber(query.per_page) || 20)),
+      ),
+    ),
+  true,
+);
+
+// POST /seller/shops/create (ShopController::store + SellerRegistrationRequest).
+on(
+  "POST",
+  /^\/seller\/shops\/create$/,
+  ({ body }) => {
+    const errors: Record<string, string[]> = {};
+    const text = (key: string) => asString(body[key]).trim();
+    const required: [string, string][] = [
+      ["name", "Name is required"],
+      ["email", "Email is required"],
+      ["phone", "The phone field is required."],
+      ["password", "Password is required"],
+      ["shop_name", "Shop name is required"],
+      ["address", "Address is required"],
+      ["student_status", "Student status is required"],
+    ];
+    required.forEach(([key, error]) => {
+      if (!text(key)) errors[key] = [error];
+    });
+    if (text("business_category") !== "food") {
+      errors.business_category = ["Business category is invalid"];
+    }
+    const email = text("email").toLowerCase();
+    const password = asString(body.password);
+    if (password && password.length < 6) errors.password = ["Min 6 characters"];
+    if (password !== asString(body.password_confirmation)) {
+      errors.password = ["Confirm password do not matched"];
+    }
+
+    const existing = email ? findAccount(email) : undefined;
+    if (existing) errors.email = ["Email should be unique"];
+
+    const student = text("student_status") === "student";
+    let schoolEmail: string | undefined;
+    if (student) {
+      const school = DEMO_SCHOOLS.find(
+        (s) => s.id === asNumber(body.school_id),
+      );
+      schoolEmail = text("school_email").toLowerCase();
+      if (!school) {
+        errors.school_id = ["School is required for student sellers"];
+      } else if (!schoolEmail) {
+        errors.school_email = ["School email is required for student sellers"];
+      } else if (
+        schoolEmail === TAKEN_SCHOOL_EMAIL ||
+        REGISTERED_ACCOUNTS.some((a) => a.schoolEmail === schoolEmail)
+      ) {
+        errors.school_email = [
+          "This school email is already linked to another account. Please log in to that account or contact support.",
+        ];
+      } else if (school.student_email_domains.length === 0) {
+        errors.school_email = [
+          "Student email verification is not available for this school yet. Please contact support.",
+        ];
+      } else if (
+        !school.student_email_domains.includes(schoolEmail.split("@")[1] ?? "")
+      ) {
+        errors.school_email = [
+          "Use a student email address from one of your selected school's approved domains.",
+        ];
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      return fail(422, Object.values(errors).flat()[0], {
+        message: Object.values(errors).flat(),
+        errors,
+      });
+    }
+
+    const account: DemoAccount = {
+      kind: "registered",
+      label: "Registered shop",
+      hint: "Created in this session",
+      email,
+      phone: text("phone"),
+      password,
+      userId: 4030 + REGISTERED_ACCOUNTS.length,
+      name: text("name"),
+      shop: { name: text("shop_name"), address: text("address"), student },
+      schoolEmail: student ? schoolEmail : undefined,
+    };
+    REGISTERED_ACCOUNTS.push(account);
+    return { status: 201, data: startVerification(account) };
+  },
+  true,
+);
+
 on("GET", /^\/auth\/logout$/, () => message("Successfully logged out"));
 
 on("GET", /^\/auth\/user$/, (request) => {
   const db = dbOf(request);
-  const account = DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
+  const account =
+    request.set === "fresh" && freshOwner
+      ? freshOwner
+      : DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
   return ok({
     id: db.shop.user_id,
     name: account?.name ?? "Demo seller",
