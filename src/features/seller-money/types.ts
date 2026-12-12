@@ -22,6 +22,10 @@ export interface WithdrawalItem {
   amount: string;
   /** Translated label: "Pending" or "Paid". */
   status: string;
+  /** 0 = pending, anything else = paid. */
+  status_code?: number;
+  /** The seller's note on the request ("" when none). */
+  message?: string;
   /** `d-m-Y`. */
   created_at: string;
 }
@@ -32,6 +36,8 @@ export interface CommissionItem {
   order_code: string;
   /** Raw number (not formatted): the commission taken by the platform. */
   admin_commission: number | string;
+  /** `admin_commission` formatted as money. */
+  admin_commission_formatted?: string;
   /** Formatted money string: what the seller earned on the order. */
   seller_earning: string;
   /** `d-m-Y`. */

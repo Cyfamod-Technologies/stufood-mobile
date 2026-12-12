@@ -17,6 +17,7 @@ import { useMoneySettings, useRequestWithdrawal } from "../hooks";
 import { createWithdrawSchema, type WithdrawFormValues } from "../schemas";
 import {
   currencySymbol,
+  availableBalanceText,
   formatLike,
   parseMoney,
   parseTypedAmount,
@@ -40,9 +41,10 @@ export function WithdrawScreen() {
   const settings = useMoneySettings();
   const withdraw = useRequestWithdrawal();
 
-  const balanceText = shop.data?.admin_to_pay;
+  const balanceText = availableBalanceText(shop.data);
   const balance = parseMoney(balanceText);
-  const min = settings.data?.minimumWithdraw ?? null;
+  const min =
+    shop.data?.minimum_withdrawal ?? settings.data?.minimumWithdraw ?? null;
 
   const schema = useMemo(
     () =>
@@ -163,7 +165,7 @@ export function WithdrawScreen() {
         multiline
         textAlignVertical="top"
         className="min-h-[72px]"
-        maxLength={500}
+        maxLength={240}
       />
 
       <Card className="overflow-hidden p-0">

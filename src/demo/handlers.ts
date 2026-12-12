@@ -807,7 +807,8 @@ on("GET", /^\/seller\/commission-list$/, (request) => {
     data: page.data.map((c) => ({
       id: c.id,
       order_code: c.orderCode,
-      admin_commission: c.commission,
+      admin_commission: c.commission.toFixed(2),
+      admin_commission_formatted: naira(c.commission),
       seller_earning: naira(c.earning),
       created_at: dmy(c.at),
     })),
@@ -818,10 +819,13 @@ on("POST", /^\/seller\/withdraw-request\/store$/, (request) => {
   const db = dbOf(request);
   const amount = asNumber(request.body.amount);
   if (amount < MINIMUM_WITHDRAWAL) {
-    return refuse(`Minimum withdrawal amount is ${naira(MINIMUM_WITHDRAWAL)}`);
+    const text = `The amount field must be at least ${MINIMUM_WITHDRAWAL}.`;
+    return fail(422, text, { errors: { amount: [text] } });
   }
   if (amount > db.balance) {
-    return refuse("You do not have enough balance to withdraw this amount");
+    const text =
+      "That amount exceeds your available balance after pending withdrawals.";
+    return fail(422, text, { errors: { amount: [text] } });
   }
   db.balance -= amount;
   db.withdrawals.push({
@@ -835,7 +839,10 @@ on("POST", /^\/seller\/withdraw-request\/store$/, (request) => {
     data: { status: "pending" },
     text: `Your withdrawal of ${naira(amount).replace(".00", "")} is being processed`,
   });
-  return message("Request has been sent successfully");
+  return {
+    status: 201,
+    data: { result: true, message: "Withdrawal request submitted" },
+  };
 });
 
 on("POST", /^\/business-settings$/, () =>
@@ -1068,3 +1075,6 @@ on("POST", /^\/seller\/products\/update\/(\d+)$/, (request, [id]) => {
   return { status: 201, data: { result: true, data: ticketRow(ticket) } };
   if (!ticket)
     return fail(404, "No query results for model [App\\Models\\Ticket]");
+      status_code: w.status === "Pending" ? 0 : 1,
+      message: "",
+  // Same 422 answers as Seller\WithdrawRequestController::store.
