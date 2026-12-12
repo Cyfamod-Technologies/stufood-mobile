@@ -31,7 +31,8 @@ export interface ShopInfo {
   bank_name: string | null;
   bank_acc_name: string | null;
   bank_acc_no: string | null;
-  bank_routing_no: string | null;
+  /** Integer column: may arrive as a number. */
+  bank_routing_no: string | number | null;
   /** Number of listings (the food items on the menu). */
   products: number;
   /** Delivered orders. */
