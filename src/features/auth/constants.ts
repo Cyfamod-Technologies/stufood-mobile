@@ -7,6 +7,9 @@ export const VENDOR_PASSWORD_MIN_LENGTH = 6;
 /** Support address for the "Contact support" action (optional). */
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? "";
 
+/** Seconds between two emailed codes (backend: 60 s, else 422 on `code`). */
+export const CODE_RESEND_SECONDS = 60;
+
 /**
  * Web page where a seller registers a shop. The backend has no seller
  * registration API (routes/api_seller.php has it commented out), so the vendor
