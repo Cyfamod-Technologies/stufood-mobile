@@ -1,3 +1,5 @@
+import type { ShopInfo } from "~/features/seller-shop/types";
+
 const MONTHS = [
   "Jan",
   "Feb",
@@ -100,4 +102,19 @@ export function tidyPaymentMethod(value: string): string {
 /** The currency symbol of an API-formatted money string ("₦86,400" gives "₦"). */
 export function currencySymbol(reference: string | null | undefined): string {
   return reference?.match(/^[^\d-]*/)?.[0]?.trim() ?? "";
+}
+
+/**
+ * What the seller can still withdraw, formatted like the API's money strings.
+ * `available_balance` (shop/info) is `admin_to_pay` minus the pending
+ * withdrawal requests, which is what WithdrawRequestController::store checks;
+ * older backends without it fall back to `admin_to_pay`.
+ */
+export function availableBalanceText(
+  shop: ShopInfo | undefined,
+): string | undefined {
+  if (!shop) return undefined;
+  return typeof shop.available_balance === "number"
+    ? formatLike(shop.admin_to_pay, shop.available_balance)
+    : shop.admin_to_pay;
 }

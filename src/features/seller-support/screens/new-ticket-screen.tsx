@@ -11,13 +11,18 @@ import { FormField } from "~/components/forms/form-field";
 import { FormScreen } from "~/features/seller-account/components/form-screen";
 import { useThemeColors } from "~/lib/colors";
 import { PhotoChip } from "../components/photo-chip";
-import { MAX_MESSAGE_LENGTH, MAX_SUBJECT_LENGTH } from "../constants";
+import {
+  isTicketPhotoEnabled,
+  MAX_MESSAGE_LENGTH,
+  MAX_SUBJECT_LENGTH,
+} from "../constants";
 import { useCreateTicket } from "../hooks";
 import { ticketSchema, type TicketValues } from "../schemas";
 import { usePhotoAttachment } from "../use-photo-attachment";
 import { SupportGate } from "../components/support-gate";
 
-// "Create a ticket": subject, details and an optional photo.
+// "Create a ticket": subject, details and an optional photo (the photo only
+// while isTicketPhotoEnabled: the API stores no attachments yet).
 function NewTicketForm() {
   const router = useRouter();
   const colors = useThemeColors();
@@ -89,34 +94,36 @@ function NewTicketForm() {
         maxLength={MAX_MESSAGE_LENGTH}
       />
 
-      <View className="gap-2">
-        <Text variant="label">Photo (optional)</Text>
-        <View className="flex-row">
-          {attachment.photo ? (
-            <PhotoChip
-              uri={attachment.photo.uri}
-              onRemove={attachment.remove}
-            />
-          ) : (
-            <Pressable
-              onPress={() => setSheetOpen(true)}
-              disabled={attachment.uploading}
-              accessibilityRole="button"
-              accessibilityLabel="Add photo"
-              className="h-[88px] w-[88px] items-center justify-center gap-0.5 rounded-[18px] border-[1.5px] border-dashed border-tint-border bg-tint active:opacity-80"
-            >
-              <Ionicons
-                name="camera-outline"
-                size={22}
-                color={colors["brand-text"]}
+      {isTicketPhotoEnabled ? (
+        <View className="gap-2">
+          <Text variant="label">Photo (optional)</Text>
+          <View className="flex-row">
+            {attachment.photo ? (
+              <PhotoChip
+                uri={attachment.photo.uri}
+                onRemove={attachment.remove}
               />
-              <Text className="font-sans-bold text-xs text-brand-text">
-                {attachment.uploading ? "Uploading…" : "Add photo"}
-              </Text>
-            </Pressable>
-          )}
+            ) : (
+              <Pressable
+                onPress={() => setSheetOpen(true)}
+                disabled={attachment.uploading}
+                accessibilityRole="button"
+                accessibilityLabel="Add photo"
+                className="h-[88px] w-[88px] items-center justify-center gap-0.5 rounded-[18px] border-[1.5px] border-dashed border-tint-border bg-tint active:opacity-80"
+              >
+                <Ionicons
+                  name="camera-outline"
+                  size={22}
+                  color={colors["brand-text"]}
+                />
+                <Text className="font-sans-bold text-xs text-brand-text">
+                  {attachment.uploading ? "Uploading…" : "Add photo"}
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <MediaPickerSheet
         visible={sheetOpen}

@@ -10,8 +10,14 @@ import type { DemoImageKey } from "./images";
 /** Data sets: the food shop, plus an empty shop for the approved account. */
 export type DemoDataSet = "food" | "fresh";
 
-/** Every demo login. The last two only exist to show the status screens. */
-export type DemoAccountKind = "food" | "review" | "suspended";
+/**
+ * Every demo login. `review`, `verify` and `suspended` show the status
+ * screens; `stuqet` is a Stuqet (product) seller who has to verify to join
+ * Stufood (proposed V-24 flow); `registered` is a shop created in this
+ * session through the registration form (never a login chip).
+ */
+export type DemoAccountKind =
+  "food" | "review" | "verify" | "suspended" | "stuqet" | "registered";
 
 export interface DemoAccount {
   kind: DemoAccountKind;
@@ -24,6 +30,10 @@ export interface DemoAccount {
   password: string;
   userId: number;
   name: string;
+  /** Registered in this session: the shop details from the form. */
+  shop?: { name: string; address: string; student: boolean };
+  /** Registered student: the school email to confirm too. */
+  schoolEmail?: string;
 }
 
 export interface DemoCustomer {

@@ -104,7 +104,12 @@ export function useReorder() {
   return useMutation({
     mutationFn: OrdersService.reorder,
     onSuccess: (cart) => {
-      queryClient.setQueryData(QUERY_KEYS.customer.cart, cart);
+      // Demo answers with the cart; the real `re-order` does not.
+      if (cart) queryClient.setQueryData(QUERY_KEYS.customer.cart, cart);
+      else
+        void queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.customer.cart,
+        });
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.customer.home,
       });

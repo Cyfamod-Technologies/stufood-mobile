@@ -50,7 +50,12 @@ export function DishRow({ dish, onPress, showVendor, closed }: DishRowProps) {
           <View className="flex-row items-center gap-1.5">
             <ShopLogo uri={dish.vendorLogo} name={dish.vendorName} size={24} />
             <Text variant="meta" numberOfLines={1} className="flex-1">
-              {`${dish.vendorName} · ${dish.prepMinutes} min`}
+              {[
+                dish.vendorName,
+                dish.prepMinutes > 0 ? `${dish.prepMinutes} min` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </Text>
           </View>
         ) : dish.description ? (

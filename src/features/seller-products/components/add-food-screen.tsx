@@ -9,6 +9,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormField } from "~/components/forms/form-field";
+import { QueryErrorState } from "~/components/query-error-state";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -23,9 +24,15 @@ import { Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { PhotoPicker } from "~/features/seller-uploads/components/photo-picker";
 import { usePhotoUploads } from "~/features/seller-uploads/hooks";
+import { notifySuccess } from "~/lib/utils/toast";
 import { DAYS, DELIVERY_OPTIONS } from "../constants";
 import { applyServerErrors, getValidationErrors } from "../errors";
-import { useCreateProduct, useProductCategories } from "../hooks";
+import {
+  useCreateProduct,
+  useProductCategories,
+  useProductForEdit,
+  useUpdateProduct,
+} from "../hooks";
 import {
   FOOD_DEFAULT_VALUES,
   FOOD_STEP_FIELDS,
@@ -34,7 +41,14 @@ import {
   type FoodStep,
 } from "../schemas";
 import type { PrepTimeUnit, StockMode } from "../types";
-import { buildFoodPayload, defaultHandlingTags } from "../utils";
+import {
+  buildFoodPayload,
+  buildFoodUpdatePayload,
+  defaultHandlingTags,
+  existingPhotos,
+  hasVariants,
+  toFoodFormValues,
+} from "../utils";
 import { CategoryField } from "./category-field";
 import { Chip as DayChip } from "./chip";
 import { FormScreen } from "./form-screen";
@@ -108,12 +122,26 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 
 // Add food: five steps (Photos, Name and category, Price and stock,
 // Availability with handling tags, Review). Sizes and add-ons from the design
-// are not offered: the food API has nowhere to store them yet.
-export function AddFoodScreen() {
+// are not offered in the app (the API stores them as display configuration
+// only, and an edit keeps what the website set).
+//
+// With `productId` the same steps edit an existing item: it is loaded from
+// GET /seller/products/edit/{id} and saved with POST
+// /seller/products/update/{id}.
+export function AddFoodScreen({
+  productId = null,
+}: {
+  productId?: number | null;
+}) {
   const router = useRouter();
+  const editing = productId !== null;
   const uploads = usePhotoUploads();
   const categories = useProductCategories();
-  const { mutate: createFood, isPending } = useCreateProduct();
+  const existing = useProductForEdit(productId);
+  const { mutate: createFood, isPending: creating } = useCreateProduct();
+  const { mutate: updateFood, isPending: updating } = useUpdateProduct();
+  const isPending = creating || updating;
+  const loaded = useRef(false);
   const [step, setStep] = useState<FoodStep>(1);
   const [serverNotice, setServerNotice] = useState<string[]>([]);
   // Once the vendor edits the tags themselves, a category change leaves them be.
@@ -131,6 +159,15 @@ export function AddFoodScreen() {
     resolver: zodResolver(foodSchema),
     defaultValues: FOOD_DEFAULT_VALUES,
   });
+
+  // Edit: fill the form and the photo picker once the item has loaded.
+  const { seed } = uploads;
+  useEffect(() => {
+    if (!existing.data || loaded.current) return;
+    loaded.current = true;
+    reset(toFoodFormValues(existing.data));
+    seed(existingPhotos(existing.data));
+  }, [existing.data, reset, seed]);
 
   const stockMode = useWatch({ control, name: "stock_mode" });
   const availabilityMode = useWatch({ control, name: "availability_mode" });
@@ -188,24 +225,45 @@ export function AddFoodScreen() {
     (values) => {
       if (blockedByPhotos) return;
       setServerNotice([]);
+      const onError = (error: unknown) => {
+        const errors = getValidationErrors(error);
+        if (!errors) return;
+        const { mapped, unmapped } = applyServerErrors<FoodFormValues>(
+          errors,
+          FIELD_MAP,
+          setError,
+        );
+        setServerNotice(unmapped);
+        const owner = STEPS.find(({ step: s }) =>
+          (FOOD_STEP_FIELDS[s] as readonly string[]).some((f) =>
+            mapped.includes(f as (typeof mapped)[number]),
+          ),
+        );
+        if (owner) setStep(owner.step);
+      };
+      if (editing && existing.data) {
+        updateFood(
+          {
+            id: existing.data.id,
+            payload: buildFoodUpdatePayload(
+              values,
+              uploads.uploadedIds,
+              existing.data,
+            ),
+          },
+          {
+            onSuccess: (message) => {
+              notifySuccess({ message: message || "Dish updated" });
+              router.back();
+            },
+            onError,
+          },
+        );
+        return;
+      }
       createFood(buildFoodPayload(values, uploads.uploadedIds), {
         onSuccess: () => router.replace("/menu/saved"),
-        onError: (error) => {
-          const errors = getValidationErrors(error);
-          if (!errors) return;
-          const { mapped, unmapped } = applyServerErrors<FoodFormValues>(
-            errors,
-            FIELD_MAP,
-            setError,
-          );
-          setServerNotice(unmapped);
-          const owner = STEPS.find(({ step: s }) =>
-            (FOOD_STEP_FIELDS[s] as readonly string[]).some((f) =>
-              mapped.includes(f as (typeof mapped)[number]),
-            ),
-          );
-          if (owner) setStep(owner.step);
-        },
+        onError,
       });
     },
     (errors) => setStep(firstStepWithError(errors)),
@@ -238,12 +296,39 @@ export function AddFoodScreen() {
   const meta = STEPS[step - 1];
   const values = getValues();
   const last = step === LAST_STEP;
+  const title = editing ? "Edit dish" : "Add dish";
+
+  if (editing && !existing.data) {
+    return (
+      <FormScreen title={title} footer={null}>
+        {existing.isError ? (
+          <QueryErrorState
+            what="this dish"
+            onRetry={() => void existing.refetch()}
+          />
+        ) : (
+          <Text tone="muted">Loading…</Text>
+        )}
+      </FormScreen>
+    );
+  }
+
+  if (editing && existing.data && hasVariants(existing.data)) {
+    return (
+      <FormScreen title={title} footer={null}>
+        <Notice tone="info" title="Edit this dish on the website">
+          It has options (sizes or colours with their own stock) that the app
+          cannot change yet.
+        </Notice>
+      </FormScreen>
+    );
+  }
 
   return (
     <FormScreen
       key={`step-${step}`}
-      title="Add dish"
-      demoFill={fill}
+      title={title}
+      demoFill={editing ? undefined : fill}
       onBack={goBack}
       footer={
         last ? (
@@ -252,7 +337,7 @@ export function AddFoodScreen() {
             loading={isPending}
             disabled={blockedByPhotos}
           >
-            Save dish
+            {editing ? "Save changes" : "Save dish"}
           </Button>
         ) : (
           <Button

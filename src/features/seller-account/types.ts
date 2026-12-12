@@ -8,29 +8,30 @@ export interface PickedImage {
   mimeType: string;
 }
 
-/** Fields of POST /seller/shop-update for the "shop profile" group. */
+/**
+ * Fields of POST /seller/shop-update for the "shop profile" group.
+ * SettingsController::updateShop is a validated partial update: only the
+ * fields sent change, and `logo`/`sliders` must be image uploads owned by the
+ * seller (422 "Choose an image uploaded by your account."). So the logo is
+ * only sent when it changed, and sliders/meta fields are not sent at all.
+ */
 export interface ShopProfilePayload {
   name: string;
   address: string;
+  /** "" clears it (empty strings reach the API as null). */
   phone: string;
-  /** Upload id of the logo (from /file/image-upload). */
-  logo: string | null;
-  // shop-update overwrites these with null when they are missing from the
-  // request, so the current values are always sent back.
-  meta_title: string | null;
-  meta_description: string | null;
-  sliders: string | null;
+  /** Upload id of a new logo (from /file/image-upload). */
+  logo?: string;
 }
 
-/** Fields of POST /seller/shop-update for the "payout" group (all six are
- * always sent: the server nulls any that are missing). */
+/** Fields of POST /seller/shop-update for the "payout" group. Turning on
+ * `bank_payment_status` needs bank name, account name and number (422). */
 export interface PayoutPayload {
   cash_on_delivery_status: 0 | 1;
   bank_payment_status: 0 | 1;
   bank_name: string;
   bank_acc_name: string;
   bank_acc_no: string;
-  bank_routing_no: string;
 }
 
 /** A bank the seller can pick, with the provider code the resolver needs. */

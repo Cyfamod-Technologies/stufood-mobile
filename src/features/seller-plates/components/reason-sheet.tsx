@@ -30,13 +30,19 @@ interface ReasonSheetProps {
    * order (no checklist).
    */
   items?: ReasonItem[];
+  /**
+   * Whether the customer is shown the reason and note. False for order
+   * cancellation until the backend stores the reason (TODO(backend V-07)),
+   * so the sheet does not promise it.
+   */
+  customerSeesReason?: boolean;
   onConfirm: (details: DeclineDetails) => void;
 }
 
 // The one reason list for declining a plate request and for cancelling any
-// order, so customers always see why. A reason is required; "Item not
-// available" asks which items (plates only) and "Other" asks for up to 140
-// characters; the optional note goes to the customer with any of them.
+// order. A reason is required; "Item not available" asks which items (plates
+// only) and "Other" asks for up to 140 characters; the optional note goes
+// with any of them (to the customer only when `customerSeesReason`).
 export function ReasonSheet(props: ReasonSheetProps) {
   return (
     <BottomSheet
@@ -54,6 +60,7 @@ function ReasonSheetBody({
   confirmLabel,
   loading,
   items,
+  customerSeesReason = true,
   onConfirm,
   onClose,
 }: ReasonSheetProps) {
@@ -139,11 +146,17 @@ function ReasonSheetBody({
             placeholder={
               reason === "other"
                 ? "Say what happened (required)"
-                : "Short note to the customer (optional)"
+                : customerSeesReason
+                  ? "Short note to the customer (optional)"
+                  : "Short note (optional)"
             }
             maxLength={OTHER_REASON_MAX}
             accessibilityLabel={
-              reason === "other" ? "Reason" : "Note to the customer"
+              reason === "other"
+                ? "Reason"
+                : customerSeesReason
+                  ? "Note to the customer"
+                  : "Note"
             }
           />
           <Text
@@ -159,6 +172,11 @@ function ReasonSheetBody({
       </ScrollView>
 
       <View className="gap-2.5 pt-2">
+        {customerSeesReason ? null : (
+          <Text variant="caption" tone="muted" className="text-center">
+            A reason is required. Customers can&apos;t see it in Stufood yet.
+          </Text>
+        )}
         <Button
           variant="destructive"
           loading={loading}

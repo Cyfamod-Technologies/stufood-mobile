@@ -6,7 +6,9 @@ import {
   TabBarLabel,
   useTabBarStyle,
 } from "~/components/ui/tab-bar";
-import { PlateAlertBanner } from "~/features/seller-plates/components/plate-alert-banner";
+// DISABLED(plate): plate requests are switched off. To re-enable, uncomment
+// this import, the banner at the bottom and the plate entries in FORM_SCREENS.
+// import { PlateAlertBanner } from "~/features/seller-plates/components/plate-alert-banner";
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -56,8 +58,8 @@ const TABS: TabConfig[] = [
  * forms, order details, withdraw, the More sub-screens and support. Keyed by
  * tab, then by the second path segment. */
 const FORM_SCREENS: Record<string, readonly string[]> = {
-  menu: ["add-food", "saved", "add-plate-item"],
-  orders: ["[id]", "plate"],
+  menu: ["add-food", "saved" /* DISABLED(plate): , "add-plate-item" */],
+  orders: ["[id]" /* DISABLED(plate): , "plate" */],
   money: ["withdraw", "withdraw-done"],
   more: [
     "payout",
@@ -118,7 +120,9 @@ export default function TabLayout() {
           />
         ))}
       </Tabs>
+      {/* DISABLED(plate): see the import above.
       <PlateAlertBanner />
+      */}
     </View>
   );
 }

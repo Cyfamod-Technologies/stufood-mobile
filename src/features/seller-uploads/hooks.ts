@@ -158,6 +158,28 @@ export function usePhotoUploads(max: number = MAX_PHOTOS) {
     [photos, upload],
   );
 
+  /**
+   * Starts the picker with photos that are already on the server (edit
+   * forms), cover first. Ignored once photos were added.
+   */
+  const seed = useCallback(
+    (existing: { id: number; url: string }[]) => {
+      setPhotos((prev) =>
+        prev.length > 0
+          ? prev
+          : existing.slice(0, max).map((photo) => ({
+              key: `existing-${photo.id}`,
+              uri: photo.url,
+              status: "done" as const,
+              progress: 100,
+              uploadId: photo.id,
+              filename: `photo-${photo.id}`,
+            })),
+      );
+    },
+    [max],
+  );
+
   const remove = useCallback((key: string) => {
     setPhotos((prev) => prev.filter((photo) => photo.key !== key));
   }, []);
@@ -168,6 +190,7 @@ export function usePhotoUploads(max: number = MAX_PHOTOS) {
     takePhoto,
     retry,
     remove,
+    seed,
     max,
     canAddMore: photos.length < max,
     isUploading: photos.some((photo) => photo.status === "uploading"),

@@ -82,11 +82,9 @@ function ShopSettingsForm({ shop }: { shop: ShopInfo }) {
         name: values.name,
         address: values.address,
         phone: values.phone,
-        logo: logo?.uploadId ?? shop.upload_id,
-        // shop-update clears these when absent, so send the current values.
-        meta_title: shop.title,
-        meta_description: shop.description,
-        sliders: shop.sliders_id,
+        // Only a new logo is sent: shop-update is a partial update, and an
+        // unchanged id is not re-checked for ownership.
+        ...(logo ? { logo: logo.uploadId } : {}),
       },
       {
         onSuccess: (message) => {

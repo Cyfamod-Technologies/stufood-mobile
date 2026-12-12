@@ -191,7 +191,9 @@ function DishContent({ dish }: { dish: Dish }) {
                   ? "Remove from favourites"
                   : "Add to favourites"
               }
-              onPress={() => favourite.mutate(dish.id)}
+              onPress={() =>
+                favourite.mutate({ id: dish.id, isFavourite: dish.isFavourite })
+              }
             />
           </View>
         </View>

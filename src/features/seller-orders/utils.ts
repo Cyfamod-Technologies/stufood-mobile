@@ -11,13 +11,18 @@ import type {
 const DELIVERY_STATUSES: DeliveryStatus[] = [
   "pending",
   "confirmed",
+  "ready_to_deliver",
   "picked_up",
   "on_the_way",
   "delivered",
   "cancelled",
 ];
 
-/** The list endpoint sends "picked up"; the detail endpoint "picked_up". */
+/**
+ * The list endpoint sends "picked up" / "ready to deliver"; the detail
+ * endpoint "picked_up" / "ready_to_deliver". Unknown values fall back to
+ * "pending".
+ */
 export function toDeliveryStatus(
   raw: string | null | undefined,
 ): DeliveryStatus {
@@ -62,6 +67,8 @@ export function mapOrderSummary(raw: RawOrderSummary): OrderSummary {
     date: raw.order_date,
     paymentStatus: toPaymentStatus(raw.payment_status),
     deliveryStatus: toDeliveryStatus(raw.delivery_status),
+    customer: raw.customer?.trim() ?? "",
+    items: raw.items?.trim() ?? "",
   };
 }
 
@@ -109,6 +116,7 @@ export function mapOrderDetail(id: number, raw: RawOrderDetail): OrderDetail {
     tax: raw.tax,
     shipping: raw.shipping_cost,
     couponDiscount: raw.coupon_discount,
+    note: raw.note?.trim() || null,
   };
 }
 

@@ -9,23 +9,22 @@ import type {
   RawOrderSummary,
 } from "~/features/seller-orders/types";
 import { demoControl } from "./control";
-import { DEMO_ACCOUNTS, DEMO_RESET_CODE, findAccount } from "./data/accounts";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_RESET_CODE,
+  REGISTERED_ACCOUNTS,
+  findAccount,
+} from "./data/accounts";
 import { CATEGORY_TREE, categoryName } from "./data/categories";
 import { customerById } from "./data/customers";
 import { AUTO_REPLIES } from "./data/messages";
 import { COMMISSION_RATE, MINIMUM_WITHDRAWAL } from "./data/money";
 import { PAYMENT_LABELS, orderSubtotal, orderTotal } from "./data/orders";
+import { DEMO_SCHOOLS, TAKEN_SCHOOL_EMAIL } from "./data/schools";
 import { SUPPORT_REPLIES } from "./data/support";
 import { VERIFICATION_FORM } from "./data/verification";
 import { getDb, refreshShop } from "./db";
-import {
-  dmy,
-  messageStamp,
-  monthDay,
-  naira,
-  notificationDate,
-  sqlDateTime,
-} from "./format";
+import { dmy, messageStamp, monthDay, naira, notificationDate } from "./format";
 import { demoImage } from "./images";
 import type {
   DemoAccount,
@@ -146,9 +145,150 @@ const changedPasswords = new Map<string, string>();
 /** The account a forgot-password flow is resetting. */
 let resettingAccount: DemoAccount | null = null;
 
+/** Accounts other than the food shop sign in to the empty shop. */
 function sessionFor(account: DemoAccount): DemoDataSet {
-  return account.kind === "review" ? "fresh" : (account.kind as DemoDataSet);
+  return account.kind === "food" ? "food" : "fresh";
 }
+
+/** Who owns the empty shop now (the last account that signed in to it). */
+let freshOwner: DemoAccount | null = null;
+
+function loginSuccess(account: DemoAccount): DemoResult {
+  // A fresh login clears the "expire my session" demo tool.
+  demoControl.sessionExpired = false;
+  const set = sessionFor(account);
+  if (set === "fresh") claimFreshShop(account);
+  return {
+    data: {
+      result: true,
+      message: "Successfully logged in",
+      access_token: tokenFor(set),
+      token_type: "Bearer",
+      expires_at: null,
+      user: {
+        id: account.userId,
+        type: "seller",
+        name: account.name,
+        email: account.email,
+        avatar: null,
+        phone: account.phone,
+        email_verified: true,
+      },
+    },
+  };
+}
+
+/** Puts the signed-in account's details on the empty demo shop. */
+function claimFreshShop(account: DemoAccount) {
+  freshOwner = account;
+  const shop = getDb("fresh").shop;
+  shop.email = account.email;
+  shop.phone = account.phone;
+  shop.user_id = account.userId;
+  if (account.shop) {
+    shop.name = account.shop.name;
+    shop.address = account.shop.address;
+  } else {
+    const first = account.name.split(" ")[0];
+    shop.name =
+      account.kind === "stuqet" ? `${first}'s Kitchen` : `${first}'s Store`;
+  }
+}
+
+const maskEmail = (email: string) => {
+  const [local, domain] = email.split("@");
+  return `${local.slice(0, 1)}***@${domain}`;
+};
+
+// --- Registration email check (SellerEmailVerification) -------------------
+
+/** Accounts whose registration emails are all confirmed in this session. */
+const confirmedEmails = new Set<string>();
+const VERIFICATION_TOKEN = "demo-verification-".padEnd(64, "0");
+let verifying: {
+  account: DemoAccount;
+  verified: { account: boolean; school: boolean };
+} | null = null;
+
+/** Confirmed purposes survive a new challenge, like the users timestamps. */
+const verifiedPurposes = new Map<
+  string,
+  { account: boolean; school: boolean }
+>();
+
+function startVerification(account: DemoAccount) {
+  const verified = verifiedPurposes.get(account.email) ?? {
+    account: false,
+    school: false,
+  };
+  verifiedPurposes.set(account.email, verified);
+  verifying = { account, verified };
+  return challengeFor();
+}
+
+/** HTTP 201 / 202 / challenge of SellerEmailVerification. */
+function challengeFor() {
+  const state = verifying as NonNullable<typeof verifying>;
+  const emails: {
+    purpose: "account" | "school";
+    email: string;
+    verified: boolean;
+  }[] = [
+    {
+      purpose: "account",
+      email: state.account.email,
+      verified: state.verified.account,
+    },
+  ];
+  if (state.account.schoolEmail) {
+    emails.push({
+      purpose: "school",
+      email: state.account.schoolEmail,
+      verified: state.verified.school,
+    });
+  }
+  return {
+    result: true,
+    code: "verification_required",
+    verification_token: VERIFICATION_TOKEN,
+    emails,
+    delivery_failed: false,
+  };
+}
+
+// --- Joining Stufood with a Stuqet account (PROPOSED V-24 contract) -------
+
+/** Stuqet accounts that joined Stufood in this session. */
+const joinedAccounts = new Set<string>();
+const JOIN_TOKEN = "demo-platform-join-".padEnd(64, "0");
+let joining: {
+  account: DemoAccount;
+  /** Shop details when the join started from the registration form. */
+  shop?: DemoAccount["shop"];
+  sentAt: number;
+  attempts: number;
+} | null = null;
+
+/** Proposed HTTP 202 of POST /auth/login and POST /seller/shops/create. */
+function joinRequired(account: DemoAccount, shop?: DemoAccount["shop"]) {
+  joining = { account, shop, sentAt: 0, attempts: 0 };
+  return {
+    status: 202,
+    data: {
+      result: true,
+      code: "platform_join_required",
+      message:
+        "You already have a Stuqet account. Verify your account to log in to Stufood.",
+      join_token: JOIN_TOKEN,
+      email: maskEmail(account.email),
+      existing_platform: "product",
+      platform: "food",
+    },
+  };
+}
+
+const needsJoin = (account: DemoAccount) =>
+  account.kind === "stuqet" && !joinedAccounts.has(account.email);
 
 on(
   "POST",
@@ -159,7 +299,18 @@ on(
 
     const password = changedPasswords.get(account.email) ?? account.password;
     if (asString(body.password) !== password) return fail(401, "Unauthorized");
-    if (account.kind === "suspended") return fail(401, "User is banned");
+    if (account.kind === "suspended") {
+      return fail(401, "User is banned", { code: "suspended", user: null });
+    }
+
+    if (needsJoin(account)) return joinRequired(account);
+
+    if (
+      (account.kind === "verify" || account.kind === "registered") &&
+      !confirmedEmails.has(account.email)
+    ) {
+      return { status: 202, data: startVerification(account) };
+    }
 
     if (account.kind === "review") {
       const attempts = (reviewAttempts.get(account.email) ?? 0) + 1;
@@ -168,28 +319,209 @@ on(
         return fail(
           401,
           "Your seller account is under review. We will notify you once approved.",
+          { code: "under_review", user: null },
         );
       }
     }
 
-    // A fresh login clears the "expire my session" demo tool.
-    demoControl.sessionExpired = false;
-    return {
-      data: {
-        result: true,
-        message: "Successfully logged in",
-        access_token: tokenFor(sessionFor(account)),
-        user: {
-          id: account.userId,
-          type: "seller",
-          name: account.name,
-          email: account.email,
-          avatar: null,
-          phone: account.phone,
-          email_verified: true,
-        },
-      },
+    return loginSuccess(account);
+  },
+  true,
+);
+
+on(
+  "POST",
+  /^\/seller\/registration\/verification\/(status|confirm|resend)$/,
+  ({ body, path }) => {
+    if (
+      !verifying ||
+      asString(body.verification_token) !== VERIFICATION_TOKEN
+    ) {
+      const text = "Verification expired. Log in to request new codes.";
+      return fail(422, text, { errors: { verification_token: [text] } });
+    }
+    if (path.endsWith("/status")) return ok(challengeFor());
+    const purpose = asString(body.purpose);
+    if (purpose !== "account" && purpose !== "school") {
+      const text = "The selected purpose is invalid.";
+      return fail(422, text, { errors: { purpose: [text] } });
+    }
+    if (path.endsWith("/resend")) return ok(challengeFor());
+
+    if (asString(body.code) !== DEMO_RESET_CODE) {
+      const text = "The verification code is incorrect.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    verifying.verified[purpose] = true;
+    const { account, verified } = verifying;
+    if (!verified.account || (account.schoolEmail && !verified.school)) {
+      return ok(challengeFor());
+    }
+    confirmedEmails.add(account.email);
+    verifying = null;
+    return loginSuccess(account);
+  },
+  true,
+);
+
+// GET /schools: active schools, Laravel pagination (per_page max 100).
+on(
+  "GET",
+  /^\/schools$/,
+  ({ query }) =>
+    ok(
+      paginate(
+        DEMO_SCHOOLS,
+        query,
+        Math.min(100, Math.max(1, asNumber(query.per_page) || 20)),
+      ),
+    ),
+  true,
+);
+
+// POST /seller/shops/create (ShopController::store + SellerRegistrationRequest).
+on(
+  "POST",
+  /^\/seller\/shops\/create$/,
+  ({ body }) => {
+    const errors: Record<string, string[]> = {};
+    const text = (key: string) => asString(body[key]).trim();
+    const required: [string, string][] = [
+      ["name", "Name is required"],
+      ["email", "Email is required"],
+      ["phone", "The phone field is required."],
+      ["password", "Password is required"],
+      ["shop_name", "Shop name is required"],
+      ["address", "Address is required"],
+      ["student_status", "Student status is required"],
+    ];
+    required.forEach(([key, error]) => {
+      if (!text(key)) errors[key] = [error];
+    });
+    if (text("business_category") !== "food") {
+      errors.business_category = ["Business category is invalid"];
+    }
+    const email = text("email").toLowerCase();
+    const password = asString(body.password);
+    if (password && password.length < 6) errors.password = ["Min 6 characters"];
+    if (password !== asString(body.password_confirmation)) {
+      errors.password = ["Confirm password do not matched"];
+    }
+
+    const existing = email ? findAccount(email) : undefined;
+    // PROPOSED (V-24): the right password of a Stuqet account answers 202.
+    // Only the password proves it: an email match alone stays a 422.
+    if (
+      existing &&
+      needsJoin(existing) &&
+      password === (changedPasswords.get(existing.email) ?? existing.password)
+    ) {
+      return joinRequired(existing, {
+        name: text("shop_name"),
+        address: text("address"),
+        student: text("student_status") === "student",
+      });
+    }
+    if (existing) errors.email = ["Email should be unique"];
+
+    const student = text("student_status") === "student";
+    let schoolEmail: string | undefined;
+    if (student) {
+      const school = DEMO_SCHOOLS.find(
+        (s) => s.id === asNumber(body.school_id),
+      );
+      schoolEmail = text("school_email").toLowerCase();
+      if (!school) {
+        errors.school_id = ["School is required for student sellers"];
+      } else if (!schoolEmail) {
+        errors.school_email = ["School email is required for student sellers"];
+      } else if (
+        schoolEmail === TAKEN_SCHOOL_EMAIL ||
+        REGISTERED_ACCOUNTS.some((a) => a.schoolEmail === schoolEmail)
+      ) {
+        errors.school_email = [
+          "This school email is already linked to another account. Please log in to that account or contact support.",
+        ];
+      } else if (school.student_email_domains.length === 0) {
+        errors.school_email = [
+          "Student email verification is not available for this school yet. Please contact support.",
+        ];
+      } else if (
+        !school.student_email_domains.includes(schoolEmail.split("@")[1] ?? "")
+      ) {
+        errors.school_email = [
+          "Use a student email address from one of your selected school's approved domains.",
+        ];
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      return fail(422, Object.values(errors).flat()[0], {
+        message: Object.values(errors).flat(),
+        errors,
+      });
+    }
+
+    const account: DemoAccount = {
+      kind: "registered",
+      label: "Registered shop",
+      hint: "Created in this session",
+      email,
+      phone: text("phone"),
+      password,
+      userId: 4030 + REGISTERED_ACCOUNTS.length,
+      name: text("name"),
+      shop: { name: text("shop_name"), address: text("address"), student },
+      schoolEmail: student ? schoolEmail : undefined,
     };
+    REGISTERED_ACCOUNTS.push(account);
+    return { status: 201, data: startVerification(account) };
+  },
+  true,
+);
+
+// PROPOSED (TODO(backend V-24)): /seller/platform-join/{send,resend,confirm}.
+on(
+  "POST",
+  /^\/seller\/platform-join\/(send|resend|confirm)$/,
+  ({ body, path }) => {
+    if (!joining || asString(body.join_token) !== JOIN_TOKEN) {
+      const text = "Verification expired. Log in to request a new code.";
+      return fail(422, text, { errors: { join_token: [text] } });
+    }
+    const now = Date.now();
+    if (path.endsWith("/send") || path.endsWith("/resend")) {
+      const waited = Math.floor((now - joining.sentAt) / 1000);
+      if (path.endsWith("/resend") && waited < 60) {
+        const text = "Wait 60 seconds before requesting another code.";
+        return fail(422, text, { errors: { code: [text] } });
+      }
+      joining.sentAt = now;
+      joining.attempts = 0;
+      return ok({
+        result: true,
+        message: `We sent a code to your email. Demo code: ${DEMO_RESET_CODE}`,
+        email: maskEmail(joining.account.email),
+        resend_available_in: 60,
+      });
+    }
+
+    if (!joining.sentAt || joining.attempts >= 5) {
+      const text =
+        "This code expired or has too many attempts. Request a new code.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    joining.attempts += 1;
+    if (asString(body.code) !== DEMO_RESET_CODE) {
+      const text = "The verification code is incorrect.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    const { account, shop } = joining;
+    joinedAccounts.add(account.email);
+    // The Stufood shop starts from the registration form when there was one.
+    if (shop) account.shop = shop;
+    joining = null;
+    return loginSuccess(account);
   },
   true,
 );
@@ -198,7 +530,10 @@ on("GET", /^\/auth\/logout$/, () => message("Successfully logged out"));
 
 on("GET", /^\/auth\/user$/, (request) => {
   const db = dbOf(request);
-  const account = DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
+  const account =
+    request.set === "fresh" && freshOwner
+      ? freshOwner
+      : DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
   return ok({
     id: db.shop.user_id,
     name: account?.name ?? "Demo seller",
@@ -262,15 +597,23 @@ on("POST", /^\/seller\/shop-update$/, (request) => {
   const { body } = request;
   const shop = db.shop;
 
-  // Payout group.
+  // Like SettingsController::updateShop, only the fields sent change.
+  // Payout fields.
   if ("bank_acc_no" in body || "cash_on_delivery_status" in body) {
-    shop.cash_on_delivery_status = asNumber(body.cash_on_delivery_status);
-    shop.bank_payment_status = asNumber(body.bank_payment_status);
-    shop.bank_name = asString(body.bank_name) || null;
-    shop.bank_acc_name = asString(body.bank_acc_name) || null;
-    shop.bank_acc_no = asString(body.bank_acc_no) || null;
-    shop.bank_routing_no = asString(body.bank_routing_no) || null;
-    return message("Payment info updated successfully");
+    const text = (key: string) => asString(body[key]) || null;
+    if ("cash_on_delivery_status" in body) {
+      shop.cash_on_delivery_status = asNumber(body.cash_on_delivery_status);
+    }
+    if ("bank_payment_status" in body) {
+      shop.bank_payment_status = asNumber(body.bank_payment_status);
+    }
+    if ("bank_name" in body) shop.bank_name = text("bank_name");
+    if ("bank_acc_name" in body) shop.bank_acc_name = text("bank_acc_name");
+    if ("bank_acc_no" in body) shop.bank_acc_no = text("bank_acc_no");
+    if ("bank_routing_no" in body) {
+      shop.bank_routing_no = text("bank_routing_no");
+    }
+    return message("Shop settings saved");
   }
 
   // Shop profile group.
@@ -282,21 +625,25 @@ on("POST", /^\/seller\/shop-update$/, (request) => {
       });
     }
     shop.name = name;
-    shop.address = asString(body.address) || null;
-    shop.phone = asString(body.phone) || null;
-    const logo = db.uploads.get(Number(body.logo));
-    if (logo) {
+    if ("address" in body) shop.address = asString(body.address) || null;
+    if ("phone" in body) shop.phone = asString(body.phone) || null;
+    if ("logo" in body) {
+      const logo = db.uploads.get(Number(body.logo));
+      if (!logo) {
+        const text = "Choose an image uploaded by your account.";
+        return fail(422, text, { errors: { logo: [text] } });
+      }
       shop.logo = logo;
       shop.upload_id = asString(body.logo);
     }
-    return message("Shop info updated successfully");
+    return message("Shop settings saved");
   }
 
   // Banners group.
   const ids = asString(body.sliders);
   shop.sliders = urisFor(db, ids);
   shop.sliders_id = ids || null;
-  return message("Shop banners updated successfully");
+  return message("Shop settings saved");
 });
 
 on("POST", /^\/file\/image-upload$/, (request) => {
@@ -387,6 +734,9 @@ on("GET", /^\/seller\/dashboard\/sales-stat$/, (request) => {
 
 function summary(order: DemoOrder): RawOrderSummary {
   return {
+    customer: customerById(order.customerId).name,
+    items: order.items.map((item) => item.name).join(", "),
+    payment_type: order.paymentType,
     id: order.id,
     order_code: order.code,
     total: naira(orderTotal(order)),
@@ -400,6 +750,9 @@ function detail(order: DemoOrder): RawOrderDetail {
   const customer = customerById(order.customerId);
   const street = customer.address.replace(/, Lagos, Nigeria$/, "");
   return {
+    id: order.id,
+    note: "",
+    tracking_code: "",
     order_code: order.code,
     total: naira(orderTotal(order)),
     order_date: dmy(order.createdAt),
@@ -474,7 +827,13 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     order.deliveryStatus === "delivered" ||
     order.deliveryStatus === "cancelled"
   ) {
-    return refuse("This order can no longer be changed.");
+    // Same answer as Seller\OrderController::updateStatus for closed orders.
+    return fail(422, "This order is closed and cannot be changed.", {
+      errors: { status: ["This order is closed and cannot be changed."] },
+    });
+  }
+  if (order.deliveryStatus === status) {
+    return message("Status is already up to date");
   }
 
   order.deliveryStatus = status;
@@ -495,16 +854,17 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     data: { order_id: order.id, order_code: order.code, status },
     text: `${order.code} is now ${status.replace(/_/g, " ")}`,
   });
-  return message("Delivery status has been updated");
+  return message("Order status updated");
 });
 
 on("POST", /^\/seller\/orders\/update-payment-status$/, (request) => {
   const order = dbOf(request).orders.find(
     (o) => o.id === asNumber(request.body.order_id),
   );
-  if (!order) return refuse("Order not found");
+  if (!order)
+    return fail(404, "No query results for model [App\\Models\\Order]");
   order.paymentStatus = "paid";
-  return message("Payment status has been updated");
+  return message("Order status updated");
 });
 
 // ---------------------------------------------------------------------------
@@ -639,6 +999,77 @@ on("POST", /^\/seller\/products\/add$/, (request) => {
   return message("Food has been inserted successfully");
 });
 
+/** The upload id of an image URI, registering bundled images on first use. */
+function uploadIdFor(db: DemoDb, uri: string): number {
+  for (const [id, stored] of db.uploads) if (stored === uri) return id;
+  const id = db.next.upload++;
+  db.uploads.set(id, uri);
+  return id;
+}
+
+// Seller\ProductDetailsCollection, the fields the edit form reads.
+on("GET", /^\/seller\/products\/edit\/(\d+)$/, (request, [id]) => {
+  const db = dbOf(request);
+  const listing = db.listings.find((l) => l.id === Number(id));
+  if (!listing)
+    return fail(404, "No query results for model [App\\Models\\Product]");
+  const photo = {
+    id: uploadIdFor(db, listing.thumbnail),
+    url: listing.thumbnail,
+  };
+  return ok({
+    data: {
+      id: listing.id,
+      lang: "en",
+      product_name: listing.name,
+      product_unit: listing.unit,
+      description: listing.description,
+      category_id: listing.categoryIds[0],
+      category_ids: listing.categoryIds,
+      listing_type: listing.listingType,
+      food_meta: listing.foodMeta ?? [],
+      food_availability: availabilityOf(listing, new Date()),
+      photos: { data: [photo] },
+      thumbnail_img: { data: [photo] },
+      tags: "",
+      unit_price: listing.unitPrice,
+      current_stock: listing.stock,
+      stocks: { data: [{ variant: "", qty: listing.stock }] },
+      variant_product: 0,
+      published: listing.published ? 1 : 0,
+      approved: listing.approved ? 1 : 0,
+    },
+    result: true,
+    status: 200,
+  });
+});
+
+on("POST", /^\/seller\/products\/update\/(\d+)$/, (request, [id]) => {
+  const db = dbOf(request);
+  const { body } = request;
+  const listing = db.listings.find((l) => l.id === Number(id));
+  if (!listing)
+    return fail(404, "No query results for model [App\\Models\\Product]");
+  const name = asString(body.name).trim();
+  if (!name) {
+    return fail(422, "The name field is required.", {
+      errors: { name: ["The name field is required."] },
+    });
+  }
+  const firstPhoto = urisFor(db, body.thumbnail_img || body.photos)[0];
+  listing.name = name;
+  listing.categoryIds = Array.isArray(body.category_ids)
+    ? (body.category_ids as unknown[]).map(Number)
+    : [asNumber(body.category_id)];
+  listing.unitPrice = asNumber(body.unit_price);
+  listing.unit = asString(body.unit) || null;
+  listing.stock = asNumber(body.current_stock);
+  if (firstPhoto) listing.thumbnail = firstPhoto;
+  listing.published = asString(body.button) !== "unpublish";
+  listing.foodMeta = (body.food_meta as FoodMeta | undefined) ?? null;
+  return message("Product has been updated successfully");
+});
+
 on("POST", /^\/seller\/product\/change-status$/, (request) => {
   const db = dbOf(request);
   const listing = db.listings.find((l) => l.id === asNumber(request.body.id));
@@ -726,7 +1157,8 @@ function rawNotification(
 ): RawNotification {
   return {
     id: entry.id,
-    isChecked: !unread,
+    isChecked: false,
+    read_at: unread ? null : entry.at.toISOString(),
     type: `App\\Notifications\\${entry.kind}Notification`,
     data: entry.data,
     notification_text: entry.text,
@@ -748,11 +1180,14 @@ on("GET", /^\/all-notification$/, (request) => {
   const rows = [...db.notifications]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .map((n) => rawNotification(n, n.unread));
-  // The real endpoint marks everything as read as a side effect.
-  db.notifications.forEach((n) => {
+  return ok({ data: rows, success: true, status: 200 });
+});
+
+on("GET", /^\/notifications\/mark-as-read$/, (request) => {
+  dbOf(request).notifications.forEach((n) => {
     n.unread = false;
   });
-  return ok({ data: rows });
+  return message("Notifications marked as read");
 });
 
 // ---------------------------------------------------------------------------
@@ -786,6 +1221,8 @@ on("GET", /^\/seller\/withdraw-request$/, (request) => {
       id: w.id,
       amount: naira(w.amount),
       status: w.status,
+      status_code: w.status === "Pending" ? 0 : 1,
+      message: "",
       created_at: dmy(w.at),
     })),
   });
@@ -801,7 +1238,8 @@ on("GET", /^\/seller\/commission-list$/, (request) => {
     data: page.data.map((c) => ({
       id: c.id,
       order_code: c.orderCode,
-      admin_commission: c.commission,
+      admin_commission: c.commission.toFixed(2),
+      admin_commission_formatted: naira(c.commission),
       seller_earning: naira(c.earning),
       created_at: dmy(c.at),
     })),
@@ -811,11 +1249,15 @@ on("GET", /^\/seller\/commission-list$/, (request) => {
 on("POST", /^\/seller\/withdraw-request\/store$/, (request) => {
   const db = dbOf(request);
   const amount = asNumber(request.body.amount);
+  // Same 422 answers as Seller\WithdrawRequestController::store.
   if (amount < MINIMUM_WITHDRAWAL) {
-    return refuse(`Minimum withdrawal amount is ${naira(MINIMUM_WITHDRAWAL)}`);
+    const text = `The amount field must be at least ${MINIMUM_WITHDRAWAL}.`;
+    return fail(422, text, { errors: { amount: [text] } });
   }
   if (amount > db.balance) {
-    return refuse("You do not have enough balance to withdraw this amount");
+    const text =
+      "That amount exceeds your available balance after pending withdrawals.";
+    return fail(422, text, { errors: { amount: [text] } });
   }
   db.balance -= amount;
   db.withdrawals.push({
@@ -829,7 +1271,10 @@ on("POST", /^\/seller\/withdraw-request\/store$/, (request) => {
     data: { status: "pending" },
     text: `Your withdrawal of ${naira(amount).replace(".00", "")} is being processed`,
   });
-  return message("Request has been sent successfully");
+  return {
+    status: 201,
+    data: { result: true, message: "Withdrawal request submitted" },
+  };
 });
 
 on("POST", /^\/business-settings$/, () =>
@@ -848,63 +1293,76 @@ on("POST", /^\/business-settings$/, () =>
 // Support tickets
 // ---------------------------------------------------------------------------
 
-function ticketSummary(ticket: DemoDb["tickets"][number]) {
+// Same shapes as Seller\SupportTicketController (ids as strings, `d-m-Y`
+// dates, the thread under `replies` with `mine`). `attachments` is the
+// proposed TODO(backend) extra the real API does not send yet.
+
+const TICKET_STATUS = {
+  pending: "Pending",
+  open: "Open",
+  solved: "Solved",
+} as const;
+
+function ticketRow(ticket: DemoDb["tickets"][number]) {
   return {
-    id: ticket.id,
-    code: ticket.code,
+    id: String(ticket.id),
     subject: ticket.subject,
-    status: ticket.status,
-    created_at: sqlDateTime(ticket.at),
+    date: dmy(ticket.at),
+    status: TICKET_STATUS[ticket.status],
   };
 }
 
-on("GET", /^\/seller\/support-tickets$/, (request) => {
-  const rows = [...dbOf(request).tickets].sort(
-    (a, b) => b.at.getTime() - a.at.getTime(),
-  );
-  const page = paginate(rows, request.query);
-  return ok({ data: page.data.map(ticketSummary), meta: page.meta });
+const ticketStamp = (at: Date) =>
+  `${dmy(at)} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+
+on("GET", /^\/seller\/support\/tickets$/, (request) => {
+  const rows = [...dbOf(request).tickets].sort((a, b) => b.id - a.id);
+  return ok({ data: rows.map(ticketRow) });
 });
 
-on("GET", /^\/seller\/support-tickets\/(\d+)$/, (request, [id]) => {
+on("GET", /^\/seller\/support\/tickets\/(\d+)$/, (request, [id]) => {
   const db = dbOf(request);
   const ticket = db.tickets.find((t) => t.id === Number(id));
-  if (!ticket) return fail(404, "Ticket not found");
+  if (!ticket)
+    return fail(404, "No query results for model [App\\Models\\Ticket]");
   const now = Date.now();
+  const account = DEMO_ACCOUNTS.find((a) => a.userId === db.shop.user_id);
   return ok({
-    data: {
-      ...ticketSummary(ticket),
-      messages: ticket.messages
-        .filter((m) => m.visibleAt <= now)
-        .sort((a, b) => a.at.getTime() - b.at.getTime())
-        .map((m) => ({
-          id: m.id,
-          body: m.body,
-          from_support: m.fromSupport,
-          sender_name: m.senderName,
-          attachments: m.attachments,
-          created_at: sqlDateTime(m.at),
-        })),
-    },
+    ...ticketRow(ticket),
+    replies: ticket.messages
+      .filter((m) => m.visibleAt <= now)
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .map((m, index) => ({
+        id: index === 0 ? 0 : m.id,
+        author: m.fromSupport
+          ? (m.senderName ?? "Support")
+          : (account?.name ?? "Demo seller"),
+        mine: !m.fromSupport,
+        when: ticketStamp(m.at),
+        text: m.body,
+        attachments: m.attachments,
+      })),
   });
 });
 
-on("POST", /^\/seller\/support-tickets$/, (request) => {
+on("POST", /^\/seller\/support\/tickets$/, (request) => {
   const db = dbOf(request);
   const subject = asString(request.body.subject).trim();
   const details = asString(request.body.details).trim();
-  if (!subject || !details) {
-    return fail(422, "The given data was invalid.", {
-      errors: {
-        ...(subject ? {} : { subject: ["The subject field is required."] }),
-        ...(details ? {} : { details: ["The details field is required."] }),
-      },
-    });
+  const errors: Record<string, string[]> = {};
+  if (subject.length < 3) {
+    errors.subject = ["The subject field must be at least 3 characters."];
+  }
+  if (details.length < 10) {
+    errors.details = ["The details field must be at least 10 characters."];
+  }
+  if (Object.keys(errors).length > 0) {
+    return fail(422, Object.values(errors)[0][0], { errors });
   }
   const id = db.next.ticket++;
   const now = new Date();
-  const code = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-  db.tickets.push({
+  const code = String(id);
+  const ticket: DemoDb["tickets"][number] = {
     id,
     code,
     subject,
@@ -921,17 +1379,23 @@ on("POST", /^\/seller\/support-tickets$/, (request) => {
         visibleAt: 0,
       },
     ],
-  });
-  return {
-    data: { result: true, message: "Ticket created", data: { id, code } },
   };
+  db.tickets.push(ticket);
+  return { status: 201, data: { result: true, data: ticketRow(ticket) } };
 });
 
-on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
+on("POST", /^\/seller\/support\/tickets\/(\d+)\/reply$/, (request, [id]) => {
   const db = dbOf(request);
   const ticket = db.tickets.find((t) => t.id === Number(id));
+  if (!ticket)
+    return fail(404, "No query results for model [App\\Models\\Ticket]");
   const reply = asString(request.body.reply).trim();
-  if (!ticket || !reply) return refuse("Reply could not be sent");
+  const attachments = urisFor(db, request.body.attachments);
+  // The real API requires `reply` (min 2); demo photos may go alone.
+  if (reply.length < 2 && attachments.length === 0) {
+    const text = "The reply field must be at least 2 characters.";
+    return fail(422, text, { errors: { reply: [text] } });
+  }
 
   const now = new Date();
   ticket.messages.push({
@@ -939,11 +1403,12 @@ on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
     body: reply,
     fromSupport: false,
     senderName: null,
-    attachments: urisFor(db, request.body.attachments),
+    attachments,
     at: now,
     visibleAt: 0,
   });
-  ticket.status = "open";
+  // Like the backend, a seller reply puts the ticket back to pending.
+  ticket.status = "pending";
   // Support answers a few seconds later.
   ticket.messages.push({
     id: db.next.ticketMessage++,
@@ -954,7 +1419,7 @@ on("POST", /^\/seller\/support-tickets\/(\d+)\/replies$/, (request, [id]) => {
     at: new Date(now.getTime() + 6000),
     visibleAt: now.getTime() + 6000,
   });
-  return message("Reply sent");
+  return message("Reply saved");
 });
 
 // ---------------------------------------------------------------------------

@@ -40,7 +40,7 @@ function useCartMutation<TVariables>(
         queryKey: QUERY_KEYS.customer.home,
       });
       void queryClient.invalidateQueries({
-        queryKey: ["customer", "checkout"],
+        queryKey: QUERY_KEYS.customer.checkouts,
       });
     },
     onError: onError ?? ((error) => handleApiError(error)),
@@ -110,7 +110,7 @@ export function useUpdateCartItem() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({
-        queryKey: ["customer", "checkout"],
+        queryKey: QUERY_KEYS.customer.checkouts,
       });
     },
   });

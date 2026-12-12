@@ -1,9 +1,23 @@
-import type { DeclineDetails } from "~/features/seller-plates/types";
+/** The reasons a vendor can give when cancelling an order. */
+export type CancelReasonKey =
+  | "item_unavailable"
+  | "too_busy"
+  | "closing_soon"
+  | "cannot_deliver"
+  | "combination"
+  | "other";
+
+export interface CancelDetails {
+  reason: CancelReasonKey;
+  /** Up to 140 characters (reason `other`) or an optional note. */
+  note: string;
+}
 
 /** Delivery statuses the backend stores on an order (order_details too). */
 export type DeliveryStatus =
   | "pending"
   | "confirmed"
+  | "ready_to_deliver"
   | "picked_up"
   | "on_the_way"
   | "delivered"
@@ -21,6 +35,10 @@ export interface OrderSummary {
   date: string;
   paymentStatus: PaymentStatus;
   deliveryStatus: DeliveryStatus;
+  /** Customer name from the shipping address ("" when unknown). */
+  customer: string;
+  /** Item names joined with ", " ("" when unknown). */
+  items: string;
 }
 
 export interface OrdersPage {
@@ -70,17 +88,25 @@ export interface OrderDetail {
   tax: string;
   shipping: string;
   couponDiscount: string;
+  /** What the customer wrote at checkout (`additional_info`), or null. */
+  note: string | null;
 }
 
 // ---- Raw API shapes ------------------------------------------------------
 
 export interface RawOrderSummary {
   id: number;
+  /** Name from the shipping address. */
+  customer?: string | null;
+  /** Item names joined with ", ". */
+  items?: string | null;
+  /** Raw payment_type, e.g. "cash_on_delivery". */
+  payment_type?: string | null;
   order_code: string;
   total: string;
   order_date: string;
   payment_status: string;
-  /** Underscores replaced by spaces, e.g. "picked up". */
+  /** Underscores replaced by spaces, e.g. "ready to deliver". */
   delivery_status: string;
 }
 
@@ -115,6 +141,10 @@ export interface RawOrderItem {
 }
 
 export interface RawOrderDetail {
+  id?: number;
+  /** Customer note (`additional_info`), "" when none. */
+  note?: string | null;
+  tracking_code?: string | null;
   order_code: string;
   total: string;
   order_date: string;
@@ -135,5 +165,5 @@ export interface UpdateDeliveryStatusInput {
   orderId: number;
   status: DeliveryStatus;
   /** Why the vendor cancelled (required when `status` is "cancelled"). */
-  cancel?: DeclineDetails;
+  cancel?: CancelDetails;
 }

@@ -3,9 +3,9 @@ import { EmptyState } from "~/components/ui/empty-state";
 import { FormScreen } from "~/features/seller-account/components/form-screen";
 import { isSupportTicketsEnabled } from "../constants";
 
-// Support tickets need endpoints the mobile API does not have yet
-// (TODO(backend), see api.ts). Behind the flag the screens render normally;
-// without it a deep link lands on this placeholder instead of a dead request.
+// Support tickets can be switched off with
+// EXPO_PUBLIC_ENABLE_SUPPORT_TICKETS="false"; a deep link then lands on this
+// placeholder instead of the screens.
 export function SupportGate({ children }: { children: ReactNode }) {
   if (isSupportTicketsEnabled) return children;
 

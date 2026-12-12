@@ -6,25 +6,33 @@ import type {
 } from "./types";
 import { toNotification, unwrapNotifications } from "./utils";
 
-// Shared customer routes (routes/api.php); sellers use them too.
+// Shared routes (routes/api.php, NotificationController); sellers use them too.
 const NotificationsService = {
   /**
-   * `all-notification` marks everything as read as a side effect, so the
-   * unread ids are fetched first to keep the unread dots.
+   * GET /all-notification: every notification, each with `read_at` (ISO, or
+   * null while unread). Reading the list does not mark anything as read; the
+   * screen calls `markAllRead` afterwards.
    */
   getAll: async (): Promise<SellerNotification[]> => {
-    const unread = await axiosPrivate.get<RawUnreadResponse>(
-      "/unread-notifications",
-    );
-    const unreadIds = new Set(
-      unwrapNotifications(unread.data.data).map((n) => n.id),
-    );
-
     const all =
       await axiosPrivate.get<RawNotificationList>("/all-notification");
-    return unwrapNotifications(all.data.data).map((raw) =>
-      toNotification(raw, unreadIds),
-    );
+    const rows = unwrapNotifications(all.data.data);
+
+    // Backends older than `read_at` on the resource: ask for the unread ids.
+    let unreadIds: Set<string>;
+    if (rows.length === 0 || rows.every((row) => "read_at" in row)) {
+      unreadIds = new Set(
+        rows.filter((row) => !row.read_at).map((row) => row.id),
+      );
+    } else {
+      const unread = await axiosPrivate.get<RawUnreadResponse>(
+        "/unread-notifications",
+      );
+      unreadIds = new Set(
+        unwrapNotifications(unread.data.data).map((n) => n.id),
+      );
+    }
+    return rows.map((raw) => toNotification(raw, unreadIds));
   },
 
   getUnreadCount: async (): Promise<number> => {
@@ -32,6 +40,11 @@ const NotificationsService = {
       "/unread-notifications",
     );
     return data.count ?? 0;
+  },
+
+  /** GET /notifications/mark-as-read: marks every unread notification read. */
+  markAllRead: async (): Promise<void> => {
+    await axiosPrivate.get("/notifications/mark-as-read");
   },
 };
 

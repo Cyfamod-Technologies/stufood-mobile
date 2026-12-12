@@ -178,6 +178,38 @@ export function useCreateProduct() {
   });
 }
 
+/** One food item loaded for the edit form (fresh on every open). */
+export function useProductForEdit(id: number | null) {
+  return useQuery({
+    queryKey: QUERY_KEYS.seller.products.detail(id ?? 0),
+    queryFn: () => SellerProductService.getForEdit(id as number),
+    enabled: id !== null && Number.isFinite(id),
+    staleTime: 0,
+    gcTime: 0,
+    meta: { suppressGlobalError: true },
+  });
+}
+
+/**
+ * Saves an edited food item. Like create, 422 errors are left for the form;
+ * the list, count and the item itself are refetched afterwards.
+ */
+export function useUpdateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: SellerProductService.update,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.seller.products.all,
+      }),
+    onError: (error) => {
+      if (getValidationErrors(error)) return;
+      reportError(error);
+    },
+  });
+}
+
 /** Deletes a dish from the menu, then refreshes the list and the count. */
 export function useDeleteProduct() {
   const queryClient = useQueryClient();

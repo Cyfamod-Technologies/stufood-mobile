@@ -14,10 +14,8 @@ interface StatusHeroProps {
   /** Solid core diameter. */
   core: number;
   iconSize: number;
-  /** Extra soft circle between ring and core (password updated, fingerprint). */
+  /** Extra soft circle between ring and core (password updated, all set). */
   halo?: number;
-  /** Rounded-square core (fingerprint) instead of a circle. */
-  squircle?: boolean;
   /** `danger` is the red variant used by "Account suspended". */
   tone?: "brand" | "danger";
 }
@@ -31,7 +29,6 @@ export function StatusHero({
   core,
   iconSize,
   halo,
-  squircle,
   tone = "brand",
 }: StatusHeroProps) {
   const colors = useThemeColors();
@@ -84,7 +81,7 @@ export function StatusHero({
             height: core,
             left: coreOffset,
             top: coreOffset,
-            borderRadius: squircle ? 28 : core / 2,
+            borderRadius: core / 2,
           },
           SHADOWS.button,
         ]}

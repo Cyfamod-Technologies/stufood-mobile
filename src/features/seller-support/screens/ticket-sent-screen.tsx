@@ -20,7 +20,7 @@ function TicketSent() {
           Ticket sent
         </Text>
         <Text tone="muted" className="max-w-[310px] text-center text-[17px]">
-          {`Your ticket${code ? ` #${code}` : ""} is open. We will reply in the ticket thread, and you can add replies and photos there.`}
+          {`Your ticket${code ? ` #${code}` : ""} is open. We will reply in the ticket thread, and you can add replies there.`}
         </Text>
       </View>
       <View

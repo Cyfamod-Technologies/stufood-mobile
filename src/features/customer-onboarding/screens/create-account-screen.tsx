@@ -20,7 +20,13 @@ import { getApiMessage } from "~/features/auth/errors";
 import type { IdentifierMethod } from "~/features/auth/types";
 import { isSocialLoginEnabled } from "~/lib/config/features";
 import { useThemeColors } from "~/lib/colors";
-import { useConfirmContactCode, useSendContactCode, useSignup } from "../hooks";
+import { isDemoMode } from "~/demo/flag";
+import {
+  openRolePicker,
+  useConfirmContactCode,
+  useSendContactCode,
+  useSignup,
+} from "../hooks";
 import {
   CODE_LENGTH,
   SIGNUP_PASSWORD_MIN,
@@ -45,9 +51,12 @@ const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
 const mmss = (seconds: number) => `00:${String(seconds).padStart(2, "0")}`;
 
 // Create account (Page 1, board 2): the form, then "Verify your email" with six
-// code boxes. The contact is verified BEFORE the account exists: "Create
-// account" sends the code, the sixth digit checks it, and only then is the
-// account created and the role picker opens.
+// code boxes. Demo mode follows the approved design: the contact is verified
+// BEFORE the account exists ("Create account" sends the code, the sixth digit
+// checks it, then the account is created). The real API has no pre-signup
+// verification (TODO(backend), see docs/customer-api-integration.md), so there
+// "Create account" creates the account first and the code screen only shows
+// when the backend sent a code; the code then confirms the signed-in account.
 export function CreateAccountScreen() {
   const colors = useThemeColors();
   const [stage, setStage] = useState<Stage>("form");
@@ -101,16 +110,35 @@ export function CreateAccountScreen() {
 
   const changeMethod = (next: IdentifierMethod) => setValue("method", next);
 
+  const showCodeStage = () => {
+    setStage("code");
+    setCode("");
+    setCodeError(null);
+    setSecondsLeft(RESEND_SECONDS);
+  };
+
+  const createAccount = () => {
+    const values = getValues();
+    signup.mutate(
+      {
+        name: values.name,
+        method: values.method,
+        contact: contactValue(),
+        password: values.password,
+      },
+      {
+        onSuccess: (result) => {
+          if (!result.verified) showCodeStage();
+        },
+      },
+    );
+  };
+
   const requestCode = () => {
     sendCode.mutate(
       { method, contact: contactValue() },
       {
-        onSuccess: () => {
-          setStage("code");
-          setCode("");
-          setCodeError(null);
-          setSecondsLeft(RESEND_SECONDS);
-        },
+        onSuccess: showCodeStage,
       },
     );
   };
@@ -121,13 +149,8 @@ export function CreateAccountScreen() {
       { method, contact: contactValue(), code: digits },
       {
         onSuccess: () => {
-          const values = getValues();
-          signup.mutate({
-            name: values.name,
-            method: values.method,
-            contact: contactValue(),
-            password: values.password,
-          });
+          if (isDemoMode) createAccount();
+          else openRolePicker();
         },
         onError: (error) =>
           setCodeError(
@@ -151,7 +174,8 @@ export function CreateAccountScreen() {
     setValue("password", sample.password, { shouldValidate: true });
   };
 
-  const submit = handleSubmit(requestCode);
+  // Demo: verify first. Real API: create the account first.
+  const submit = handleSubmit(isDemoMode ? requestCode : createAccount);
 
   if (stage === "code") {
     const busy = confirmCode.isPending || signup.isPending;
@@ -369,7 +393,7 @@ export function CreateAccountScreen() {
 
         <Button
           disabled={!agree}
-          loading={sendCode.isPending || isSubmitting}
+          loading={sendCode.isPending || signup.isPending || isSubmitting}
           onPress={submit}
         >
           Create account

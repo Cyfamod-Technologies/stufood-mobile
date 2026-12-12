@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { useEffect } from "react";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ShopLogo } from "~/components/shop-logo";
@@ -13,9 +13,13 @@ import { cn } from "~/lib/utils/helpers";
 import { useFoodNav } from "~/features/customer-food/navigation";
 import { useRoleStore } from "~/lib/stores/role-store";
 import { useRiderNotifications } from "~/features/rider-account/hooks";
-import { isBuildPlateEnabled } from "~/features/customer-plate/flag";
-import { usePlateRequests } from "~/features/customer-plate/hooks";
-import { plateNotifications } from "~/features/customer-plate/notifications";
+// DISABLED(plate): "Build your plate" is switched off. To re-enable,
+// uncomment these imports and every DISABLED(plate) block below, use the
+// commented `plateItems` instead of the empty list, and add `useState`
+// (react) and `router` (expo-router) back.
+// import { isBuildPlateEnabled } from "~/features/customer-plate/flag";
+// import { usePlateRequests } from "~/features/customer-plate/hooks";
+// import { plateNotifications } from "~/features/customer-plate/notifications";
 import { useMarkNotificationsRead, useNotifications } from "../hooks";
 import type { AppNotification } from "../types";
 
@@ -125,14 +129,18 @@ export function NotificationsScreen() {
   const customer = useNotifications();
   const rider = useRiderNotifications();
   const markRead = useMarkNotificationsRead();
-  const plates = usePlateRequests();
+  // DISABLED(plate):
+  // const plates = usePlateRequests();
   const query = role === "rider" ? rider : customer;
-  // Plate events come first: they are the ones with a clock on them.
-  const [now] = useState(() => Date.now());
-  const plateItems =
-    role === "customer" && isBuildPlateEnabled
-      ? plateNotifications(plates.data ?? [], now)
-      : [];
+  const pull = usePullToRefresh([query.refetch]);
+  // DISABLED(plate):
+  // // Plate events come first: they are the ones with a clock on them.
+  // const [now] = useState(() => Date.now());
+  // const plateItems =
+  //   role === "customer" && isBuildPlateEnabled
+  //     ? plateNotifications(plates.data ?? [], now)
+  //     : [];
+  const plateItems: AppNotification[] = [];
   const items = [...plateItems, ...(query.data ?? [])];
   const hasUnread = items.some((n) => n.unread);
 
@@ -146,6 +154,12 @@ export function NotificationsScreen() {
 
   return (
     <ScrollView
+      refreshControl={
+        <RefreshControl
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.onRefresh()}
+        />
+      }
       className="flex-1 bg-transparent"
       contentContainerStyle={{
         paddingTop: insets.top + 12,
@@ -192,12 +206,15 @@ export function NotificationsScreen() {
           onOpen={
             role === "customer"
               ? (item) => {
-                  if (item.plateId) {
-                    router.push({
-                      pathname: "/plate/request",
-                      params: { id: String(item.plateId) },
-                    });
-                  } else if (item.orderId) nav.openTrack(item.orderId);
+                  // DISABLED(plate): plate events never appear while the
+                  // feature is off; re-enable by restoring this branch:
+                  // if (item.plateId) {
+                  //   router.push({
+                  //     pathname: "/plate/request",
+                  //     params: { id: String(item.plateId) },
+                  //   });
+                  // } else
+                  if (item.orderId) nav.openTrack(item.orderId);
                 }
               : undefined
           }

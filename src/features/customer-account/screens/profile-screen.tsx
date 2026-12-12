@@ -49,7 +49,7 @@ function LogoutSheet({
       visible={visible}
       onClose={onClose}
       title="Log out of Stufood?"
-      subtitle="You will need your password or fingerprint to log in again."
+      subtitle="You will need your password to log in again."
     >
       <View className="gap-3">
         <Button
