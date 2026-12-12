@@ -31,6 +31,12 @@ export interface TimeSlot {
 /** `food_meta` as the backend stores and returns it (normalizeFoodMeta). */
 export interface FoodMeta {
   short_description?: string;
+  ingredients?: string;
+  special_instructions?: string;
+  /** Configured on the web; kept as-is when the app edits the item. */
+  sizes?: unknown[];
+  addons?: unknown[];
+  combo_deals?: unknown[];
   availability_mode?: AvailabilityMode;
   available_days?: FoodDay[];
   time_slots?: TimeSlot[];
@@ -71,12 +77,10 @@ export interface SellerProduct {
   /** Main category name. */
   category: string;
   featured: boolean;
-  /**
-   * Admin approval. NOT returned by the list endpoint yet (backend audit B5),
-   * so this is undefined today and the "Awaiting approval" badge stays hidden
-   * until the field is added.
-   */
+  /** Admin approval (false while `product_approve_by_admin` holds it back).
+   * Optional only for older backends that did not send it. */
   approved?: boolean;
+  num_of_sale?: number;
 }
 
 /** Laravel paginator meta (the list uses `paginate(10)`). */
@@ -123,6 +127,12 @@ export interface CategoryOption {
 /** food_meta sent on create. */
 export interface FoodMetaPayload {
   short_description: string;
+  /** Kept from the stored item on edit (not editable in the app). */
+  ingredients?: string;
+  special_instructions?: string;
+  sizes?: unknown[];
+  addons?: unknown[];
+  combo_deals?: unknown[];
   delivery_options: DeliveryOption[];
   prep_time_value: number;
   prep_time_unit: PrepTimeUnit;
@@ -154,11 +164,54 @@ export interface CreateProductPayload {
   /** Comma-separated upload ids. */
   photos?: string;
   thumbnail_img?: string;
-  /** Hidden field: the API throws without it ("[]" = Tagify JSON). */
+  /** Food: plain tag names (or the Tagify "[]" for none). */
   tags: string[];
   /** Hidden field: publish | unpublish | draft. */
   button: "publish" | "unpublish" | "draft";
   food_meta?: FoodMetaPayload;
+}
+
+/** One upload of `photos.data` / `thumbnail_img.data` in the edit resource. */
+export interface RawUpload {
+  id: number;
+  url: string;
+}
+
+/**
+ * `data` of GET /seller/products/edit/{id} (Seller\ProductDetailsCollection),
+ * the fields the food form reads.
+ */
+export interface ProductForEdit {
+  id: number;
+  lang: string;
+  product_name: string;
+  product_unit: string | null;
+  description: string | null;
+  category_id: number;
+  category_ids: number[];
+  listing_type: string | null;
+  food_meta: FoodMeta | [] | null;
+  photos: { data: RawUpload[] };
+  thumbnail_img: { data: RawUpload[] };
+  /** Comma-separated tag names, e.g. "spicy,rice". */
+  tags: string | null;
+  unit_price: number | string;
+  current_stock: number | string | null;
+  stocks?: { data: { qty: number | string; variant: string }[] };
+  variant_product: number | boolean;
+  published: number | boolean;
+  approved: number | boolean;
+}
+
+/** Body of POST /seller/products/update/{id}: the full create body + `lang`. */
+export interface UpdateProductPayload extends CreateProductPayload {
+  lang: string;
+  description?: string;
+}
+
+export interface UpdateProductInput {
+  id: number;
+  payload: UpdateProductPayload;
 }
 
 export interface ChangeStatusInput {

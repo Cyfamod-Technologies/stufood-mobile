@@ -984,3 +984,74 @@ export function resolveRoute(
   }
   return null;
 }
+/** The upload id of an image URI, registering bundled images on first use. */
+function uploadIdFor(db: DemoDb, uri: string): number {
+  for (const [id, stored] of db.uploads) if (stored === uri) return id;
+  const id = db.next.upload++;
+  db.uploads.set(id, uri);
+  return id;
+}
+
+// Seller\ProductDetailsCollection, the fields the edit form reads.
+on("GET", /^\/seller\/products\/edit\/(\d+)$/, (request, [id]) => {
+  const db = dbOf(request);
+  const listing = db.listings.find((l) => l.id === Number(id));
+  if (!listing)
+    return fail(404, "No query results for model [App\\Models\\Product]");
+  const photo = {
+    id: uploadIdFor(db, listing.thumbnail),
+    url: listing.thumbnail,
+  };
+  return ok({
+    data: {
+      id: listing.id,
+      lang: "en",
+      product_name: listing.name,
+      product_unit: listing.unit,
+      description: listing.description,
+      category_id: listing.categoryIds[0],
+      category_ids: listing.categoryIds,
+      listing_type: listing.listingType,
+      food_meta: listing.foodMeta ?? [],
+      food_availability: availabilityOf(listing, new Date()),
+      photos: { data: [photo] },
+      thumbnail_img: { data: [photo] },
+      tags: "",
+      unit_price: listing.unitPrice,
+      current_stock: listing.stock,
+      stocks: { data: [{ variant: "", qty: listing.stock }] },
+      variant_product: 0,
+      published: listing.published ? 1 : 0,
+      approved: listing.approved ? 1 : 0,
+    },
+    result: true,
+    status: 200,
+  });
+});
+
+on("POST", /^\/seller\/products\/update\/(\d+)$/, (request, [id]) => {
+  const db = dbOf(request);
+  const { body } = request;
+  const listing = db.listings.find((l) => l.id === Number(id));
+  if (!listing)
+    return fail(404, "No query results for model [App\\Models\\Product]");
+  const name = asString(body.name).trim();
+  if (!name) {
+    return fail(422, "The name field is required.", {
+      errors: { name: ["The name field is required."] },
+    });
+  }
+  const firstPhoto = urisFor(db, body.thumbnail_img || body.photos)[0];
+  listing.name = name;
+  listing.categoryIds = Array.isArray(body.category_ids)
+    ? (body.category_ids as unknown[]).map(Number)
+    : [asNumber(body.category_id)];
+  listing.unitPrice = asNumber(body.unit_price);
+  listing.unit = asString(body.unit) || null;
+  listing.stock = asNumber(body.current_stock);
+  if (firstPhoto) listing.thumbnail = firstPhoto;
+  listing.published = asString(body.button) !== "unpublish";
+  listing.foodMeta = (body.food_meta as FoodMeta | undefined) ?? null;
+  return message("Product has been updated successfully");
+});
+

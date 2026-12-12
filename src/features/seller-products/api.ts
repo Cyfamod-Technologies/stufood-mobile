@@ -4,7 +4,9 @@ import type {
   ChangeStatusInput,
   CreateProductPayload,
   ListProductsParams,
+  ProductForEdit,
   SellerProductsPage,
+  UpdateProductInput,
 } from "./types";
 
 const SellerProductService = {
@@ -36,6 +38,28 @@ const SellerProductService = {
       result: boolean;
       message: string;
     }>("/seller/products/add", payload);
+    return data.message;
+  },
+
+  /** GET /seller/products/edit/{id}: one own item for the edit form (404
+   * when it is not the seller's). */
+  getForEdit: async (id: number): Promise<ProductForEdit> => {
+    const { data } = await axiosPrivate.get<{ data: ProductForEdit }>(
+      `/seller/products/edit/${id}`,
+    );
+    return data.data;
+  },
+
+  /**
+   * POST /seller/products/update/{id}: a FULL submission (same rules as add,
+   * plus `lang`). Stock rows, categories and the published state are
+   * replaced, so the payload carries everything the form does not edit.
+   */
+  update: async ({ id, payload }: UpdateProductInput): Promise<string> => {
+    const { data } = await axiosPrivate.post<{
+      result: boolean;
+      message: string;
+    }>(`/seller/products/update/${id}`, payload);
     return data.message;
   },
 
