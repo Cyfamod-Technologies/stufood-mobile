@@ -147,6 +147,21 @@ function CustomerCard({ order }: { order: OrderDetail }) {
           </Pressable>
         </View>
       ) : null}
+      {order.note ? (
+        <View className="flex-row items-start gap-2.5">
+          <Ionicons
+            name="chatbox-ellipses-outline"
+            size={18}
+            color={colors["muted-foreground"]}
+          />
+          <Text
+            className="flex-1 text-sm leading-5"
+            accessibilityLabel={`Customer note: ${order.note}`}
+          >
+            {order.note}
+          </Text>
+        </View>
+      ) : null}
     </Card>
   );
 }

@@ -3,6 +3,7 @@ import { Text } from "~/components/ui/text";
 import { Badge } from "~/components/ui/badge";
 import { Skeleton } from "~/components/ui/skeleton";
 import { SHADOWS } from "~/lib/colors";
+import { DELIVERY_LABELS } from "../constants";
 import { formatOrderDate } from "../utils";
 import type { OrderSummary } from "../types";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "./status-badge";
@@ -12,9 +13,8 @@ interface OrderCardProps {
   onPress: (order: OrderSummary) => void;
 }
 
-// Row of the orders list: code (+ "New" while pending), date and total, then
-// the delivery and payment badges. The list API has no customer name, item
-// count or payment method, so those are not shown.
+// Row of the orders list: code (+ "New" while pending), customer and items,
+// date and total, then the delivery and payment badges.
 export function OrderCard({ order, onPress }: OrderCardProps) {
   const date = formatOrderDate(order.date);
 
@@ -22,7 +22,7 @@ export function OrderCard({ order, onPress }: OrderCardProps) {
     <Pressable
       onPress={() => onPress(order)}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${order.code}, ${order.total}, ${order.deliveryStatus.replace("_", " ")}, ${order.paymentStatus}. Opens order details`}
+      accessibilityLabel={`Order ${order.code}${order.customer ? ` for ${order.customer}` : ""}, ${order.total}, ${DELIVERY_LABELS[order.deliveryStatus]}, ${order.paymentStatus}. Opens order details`}
       style={SHADOWS.card}
       className="gap-2.5 rounded-card border border-card-border bg-card px-4 py-3.5 active:opacity-90"
     >
@@ -33,6 +33,11 @@ export function OrderCard({ order, onPress }: OrderCardProps) {
         {order.deliveryStatus === "pending" ? <Badge label="New" /> : null}
         <DeliveryStatusBadge status={order.deliveryStatus} />
       </View>
+      {order.customer || order.items ? (
+        <Text variant="meta" numberOfLines={1}>
+          {[order.customer, order.items].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
       <View className="flex-row items-center justify-between gap-2">
         <Text variant="meta">Placed {date}</Text>
         <View className="flex-row items-center gap-2">

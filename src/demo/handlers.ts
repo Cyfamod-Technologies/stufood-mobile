@@ -474,7 +474,13 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     order.deliveryStatus === "delivered" ||
     order.deliveryStatus === "cancelled"
   ) {
-    return refuse("This order can no longer be changed.");
+    // Same answer as Seller\OrderController::updateStatus for closed orders.
+    return fail(422, "This order is closed and cannot be changed.", {
+      errors: { status: ["This order is closed and cannot be changed."] },
+    });
+  }
+  if (order.deliveryStatus === status) {
+    return message("Status is already up to date");
   }
 
   order.deliveryStatus = status;
@@ -495,16 +501,17 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     data: { order_id: order.id, order_code: order.code, status },
     text: `${order.code} is now ${status.replace(/_/g, " ")}`,
   });
-  return message("Delivery status has been updated");
+  return message("Order status updated");
 });
 
 on("POST", /^\/seller\/orders\/update-payment-status$/, (request) => {
   const order = dbOf(request).orders.find(
     (o) => o.id === asNumber(request.body.order_id),
   );
-  if (!order) return refuse("Order not found");
+  if (!order)
+    return fail(404, "No query results for model [App\\Models\\Order]");
   order.paymentStatus = "paid";
-  return message("Payment status has been updated");
+  return message("Order status updated");
 });
 
 // ---------------------------------------------------------------------------
@@ -734,6 +741,9 @@ function rawNotification(
     date: notificationDate(entry.at),
   };
 }
+    customer: customerById(order.customerId).name,
+    items: order.items.map((item) => item.name).join(", "),
+    payment_type: order.paymentType,
 
 on("GET", /^\/unread-notifications$/, (request) => {
   const unread = dbOf(request).notifications.filter((n) => n.unread);
@@ -747,6 +757,9 @@ on("GET", /^\/all-notification$/, (request) => {
   const db = dbOf(request);
   const rows = [...db.notifications]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
+    id: order.id,
+    note: "",
+    tracking_code: "",
     .map((n) => rawNotification(n, n.unread));
   // The real endpoint marks everything as read as a side effect.
   db.notifications.forEach((n) => {

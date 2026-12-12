@@ -6,7 +6,8 @@ import { Text } from "~/components/ui/text";
 import { DELIVERY_LABELS, DELIVERY_STEPS } from "../constants";
 import type { DeliveryStatus } from "../types";
 
-// Five-step progress: Pending, Confirmed, Picked up, On the way, Delivered.
+// Six-step progress: Pending, Confirmed, Ready, Picked up, On the way,
+// Delivered (backend delivery_status values, cancelled is shown separately).
 // Past steps get a check, the current one an orange dot, the rest are empty.
 export function OrderStepper({ status }: { status: DeliveryStatus }) {
   const colors = useThemeColors();
