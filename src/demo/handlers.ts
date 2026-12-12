@@ -387,6 +387,9 @@ on("GET", /^\/seller\/dashboard\/sales-stat$/, (request) => {
 
 function summary(order: DemoOrder): RawOrderSummary {
   return {
+    customer: customerById(order.customerId).name,
+    items: order.items.map((item) => item.name).join(", "),
+    payment_type: order.paymentType,
     id: order.id,
     order_code: order.code,
     total: naira(orderTotal(order)),
@@ -400,6 +403,9 @@ function detail(order: DemoOrder): RawOrderDetail {
   const customer = customerById(order.customerId);
   const street = customer.address.replace(/, Lagos, Nigeria$/, "");
   return {
+    id: order.id,
+    note: "",
+    tracking_code: "",
     order_code: order.code,
     total: naira(orderTotal(order)),
     order_date: dmy(order.createdAt),
@@ -474,7 +480,13 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     order.deliveryStatus === "delivered" ||
     order.deliveryStatus === "cancelled"
   ) {
-    return refuse("This order can no longer be changed.");
+    // Same answer as Seller\OrderController::updateStatus for closed orders.
+    return fail(422, "This order is closed and cannot be changed.", {
+      errors: { status: ["This order is closed and cannot be changed."] },
+    });
+  }
+  if (order.deliveryStatus === status) {
+    return message("Status is already up to date");
   }
 
   order.deliveryStatus = status;
@@ -495,16 +507,17 @@ on("POST", /^\/seller\/orders\/update-delivery-status$/, (request) => {
     data: { order_id: order.id, order_code: order.code, status },
     text: `${order.code} is now ${status.replace(/_/g, " ")}`,
   });
-  return message("Delivery status has been updated");
+  return message("Order status updated");
 });
 
 on("POST", /^\/seller\/orders\/update-payment-status$/, (request) => {
   const order = dbOf(request).orders.find(
     (o) => o.id === asNumber(request.body.order_id),
   );
-  if (!order) return refuse("Order not found");
+  if (!order)
+    return fail(404, "No query results for model [App\\Models\\Order]");
   order.paymentStatus = "paid";
-  return message("Payment status has been updated");
+  return message("Order status updated");
 });
 
 // ---------------------------------------------------------------------------

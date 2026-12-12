@@ -7,6 +7,7 @@ type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 const DELIVERY_VARIANTS: Record<DeliveryStatus, BadgeVariant> = {
   pending: "warning",
   confirmed: "default",
+  ready_to_deliver: "default",
   picked_up: "outline",
   on_the_way: "outline",
   delivered: "success",

@@ -112,7 +112,8 @@ function patchCache(
 /**
  * Change an order's delivery status. Optimistic (docs/optimistic-updates.md):
  * every cached orders query is patched at once and rolled back if the request
- * fails. Delivered/cancelled locks are enforced by the UI, not the backend.
+ * fails. Delivered/cancelled orders are locked by the UI and by the backend
+ * (422 "This order is closed and cannot be changed.").
  */
 export function useUpdateDeliveryStatus() {
   const queryClient = useQueryClient();
