@@ -49,10 +49,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
+/** Shops registered through the form in this session (until reload). */
+export const REGISTERED_ACCOUNTS: DemoAccount[] = [];
+
 export function findAccount(identifier: string): DemoAccount | undefined {
   const value = identifier.trim().toLowerCase();
   const digits = value.replace(/[^\d]/g, "");
-  return DEMO_ACCOUNTS.find(
+  return [...REGISTERED_ACCOUNTS, ...DEMO_ACCOUNTS].find(
     (account) =>
       account.email === value ||
       (digits.length >= 7 && account.phone.endsWith(digits.slice(-10))),

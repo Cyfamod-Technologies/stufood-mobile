@@ -28,6 +28,8 @@ export const QUERY_KEYS = {
   seller: {
     shop: ["seller", "shop"] as const,
     dashboard: ["seller", "dashboard"] as const,
+    /** Every active school (all pages of GET /schools), for registration. */
+    schools: ["seller", "schools"] as const,
     orders: {
       all: ["seller", "orders"] as const,
       list: (params?: SearchParams) =>

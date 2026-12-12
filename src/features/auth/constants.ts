@@ -27,3 +27,17 @@ export function resolveWebRegistrationUrl(): string | null {
   const origin = api?.match(/^(https?:\/\/[^/]+)/i)?.[1];
   return origin ? `${origin}/shop/registration/verification` : null;
 }
+
+/**
+ * `business_category` sent by the vendor app's shop registration. Stufood is
+ * food only (Stuqet, the website, sends "product"). Never a user choice.
+ */
+export const SHOP_BUSINESS_CATEGORY = "food" as const;
+
+/** Length limits of POST /seller/shops/create (SellerRegistrationRequest). */
+export const REGISTER_LIMITS = {
+  name: 255,
+  email: 255,
+  phone: 20,
+  shopName: 255,
+} as const;

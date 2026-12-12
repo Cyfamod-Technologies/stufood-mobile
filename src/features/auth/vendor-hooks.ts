@@ -1,10 +1,11 @@
 import { isAxiosError } from "axios";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
 import { saveToken, setRememberMe } from "~/lib/secure-storage";
 import { handleApiError } from "~/lib/utils/error-handler";
+import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { notifyError, notifyInfo } from "~/lib/utils/toast";
 import AuthService from "./api";
 import { classifyLoginError } from "./errors";
@@ -15,6 +16,7 @@ import {
   VerificationRequiredError,
   type ForgotPasswordDTO,
   type LoginDTO,
+  type RegisterShopDTO,
   type ResetPasswordDTO,
 } from "./types";
 
@@ -181,6 +183,39 @@ export function useResendVendorEmailCode() {
         return;
       }
       handleApiError(error);
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Native shop registration
+// ---------------------------------------------------------------------------
+
+/** Every active school (all pages), for the registration school picker. */
+export function useRegistrationSchools(enabled = true) {
+  return useQuery({
+    queryKey: QUERY_KEYS.seller.schools,
+    queryFn: AuthService.listSchools,
+    enabled,
+    staleTime: 10 * 60 * 1000,
+    meta: { suppressGlobalError: true },
+  });
+}
+
+/**
+ * POST /seller/shops/create. HTTP 201 hands the challenge to the Confirm
+ * email screen, whose last confirm signs the seller in. Field errors (422)
+ * are mapped by the screen (see registration.ts).
+ */
+export function useRegisterShop() {
+  return useMutation({
+    mutationFn: (input: RegisterShopDTO) => AuthService.registerShop(input),
+    meta: { suppressGlobalError: true },
+    onSuccess: (challenge) => {
+      pendingVerification.set(challenge, true);
+      // Replace: going back to a form whose account now exists would only
+      // produce "email already used".
+      router.replace("/(auth)/verify-email");
     },
   });
 }

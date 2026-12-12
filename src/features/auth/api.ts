@@ -7,7 +7,9 @@ import {
   type ForgotPasswordDTO,
   type LoginDTO,
   type LoginResponse,
+  type RegisterShopDTO,
   type ResetPasswordDTO,
+  type School,
   type Token,
   type User,
   type VerificationChallenge,
@@ -73,6 +75,47 @@ const AuthService = {
     const login = response as LoginResponse;
     if (!login.access_token) throw new Error("Sign-in failed. Try again.");
     return { access: login.access_token, userType: login.user?.type };
+  },
+
+  // POST /seller/shops/create (ShopController::store, public, throttle 6/min).
+  // HTTP 201: the SellerEmailVerification challenge (no login token): one
+  // code for the account email, plus one for the school email of a student.
+  // HTTP 422 `{ result: false, message: string[], errors }` for validation
+  // (email already used: 422 on `email`; school email linked to another
+  // account: 422 on `school_email`).
+  registerShop: async (
+    input: RegisterShopDTO,
+  ): Promise<VerificationChallenge> => {
+    const { data } = await axiosInstance.post<VerificationChallenge>(
+      "/seller/shops/create",
+      { ...input, phone: normalizePhone(input.phone) },
+    );
+    if (data.code !== "verification_required" || !data.verification_token) {
+      throw new Error("Registration failed. Try again.");
+    }
+    return data;
+  },
+
+  // GET /schools (SchoolController::index): active schools with their
+  // `student_email_domains`, Laravel pagination (`meta.last_page`, max 100 per
+  // page). Every page is fetched so no school is silently missing.
+  listSchools: async (): Promise<School[]> => {
+    const schools: School[] = [];
+    for (let page = 1, last = 1; page <= last; page += 1) {
+      const { data } = await axiosInstance.get<{
+        data: School[];
+        meta?: { last_page?: number };
+      }>("/schools", { params: { page, per_page: 100 } });
+      schools.push(...(data.data ?? []));
+      // Stop at 50 pages (5,000 schools) in case `last_page` is ever wrong.
+      last = Math.min(data.meta?.last_page ?? 1, 50);
+    }
+    return schools.map((school) => ({
+      ...school,
+      student_email_domains: (school.student_email_domains ?? []).map(
+        (domain) => domain.toLowerCase(),
+      ),
+    }));
   },
 
   logout: async (_data: { token: string }): Promise<void> => {
