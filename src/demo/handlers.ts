@@ -726,7 +726,8 @@ function rawNotification(
 ): RawNotification {
   return {
     id: entry.id,
-    isChecked: !unread,
+    isChecked: false,
+    read_at: unread ? null : entry.at.toISOString(),
     type: `App\\Notifications\\${entry.kind}Notification`,
     data: entry.data,
     notification_text: entry.text,
@@ -754,11 +755,14 @@ on("GET", /^\/all-notification$/, (request) => {
     note: "",
     tracking_code: "",
     .map((n) => rawNotification(n, n.unread));
-  // The real endpoint marks everything as read as a side effect.
-  db.notifications.forEach((n) => {
+  return ok({ data: rows, success: true, status: 200 });
+});
+
+on("GET", /^\/notifications\/mark-as-read$/, (request) => {
+  dbOf(request).notifications.forEach((n) => {
     n.unread = false;
   });
-  return ok({ data: rows });
+  return message("Notifications marked as read");
 });
 
 // ---------------------------------------------------------------------------
