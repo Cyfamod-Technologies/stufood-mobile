@@ -19,6 +19,20 @@ export interface LoginDTO {
   userType?: "customer" | "delivery_boy";
 }
 
+/** One row of GET /schools (SchoolResource; active schools only). */
+export interface School {
+  id: number;
+  name: string;
+  /**
+   * Approved student mailbox domains, lowercase (`students.example.edu.ng`).
+   * Empty: student registration is unavailable for this school.
+   */
+  student_email_domains: string[];
+  slug: string | null;
+  logo_id: number | null;
+  logo_url: string | null;
+}
+
 /** Shape returned by GET /auth/user (the authenticated `User` row). */
 export interface User {
   id?: number;
