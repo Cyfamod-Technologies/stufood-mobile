@@ -61,6 +61,8 @@ export interface AddressView {
   stateId: number;
   cityId: number;
   areaId: number | null;
+  /** Real API only (the address routes require it). */
+  countryId?: number;
 }
 
 export interface AddressInput {
@@ -99,4 +101,6 @@ export interface PlaceOrderInput {
 export interface Option {
   id: number;
   name: string;
+  /** States only: the country the state belongs to. */
+  countryId?: number;
 }

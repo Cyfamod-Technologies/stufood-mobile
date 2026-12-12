@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { handleApiError } from "~/lib/utils/error-handler";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
+import type { AddressInput } from "~/features/customer-cart/types";
 import AccountService from "./api";
 
 export function useSchools(search: string) {
@@ -66,13 +67,22 @@ export function useAddresses() {
   return useQuery({
     queryKey: QUERY_KEYS.customer.addresses,
     queryFn: AccountService.addresses,
+    staleTime: 60_000,
   });
 }
 
 export function useSaveAddress() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: AccountService.saveAddress,
+    // The address routes need `country_id`; it comes from the picked state.
+    mutationFn: async (input: AddressInput & { id?: number }) => {
+      const states = await queryClient.ensureQueryData({
+        queryKey: QUERY_KEYS.customer.states,
+        queryFn: AccountService.states,
+      });
+      const countryId = states.find((s) => s.id === input.stateId)?.countryId;
+      return AccountService.saveAddress({ ...input, countryId });
+    },
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.customer.addresses,
