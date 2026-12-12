@@ -255,15 +255,23 @@ on("POST", /^\/seller\/shop-update$/, (request) => {
   const { body } = request;
   const shop = db.shop;
 
-  // Payout group.
+  // Like SettingsController::updateShop, only the fields sent change.
+  // Payout fields.
   if ("bank_acc_no" in body || "cash_on_delivery_status" in body) {
-    shop.cash_on_delivery_status = asNumber(body.cash_on_delivery_status);
-    shop.bank_payment_status = asNumber(body.bank_payment_status);
-    shop.bank_name = asString(body.bank_name) || null;
-    shop.bank_acc_name = asString(body.bank_acc_name) || null;
-    shop.bank_acc_no = asString(body.bank_acc_no) || null;
-    shop.bank_routing_no = asString(body.bank_routing_no) || null;
-    return message("Payment info updated successfully");
+    const text = (key: string) => asString(body[key]) || null;
+    if ("cash_on_delivery_status" in body) {
+      shop.cash_on_delivery_status = asNumber(body.cash_on_delivery_status);
+    }
+    if ("bank_payment_status" in body) {
+      shop.bank_payment_status = asNumber(body.bank_payment_status);
+    }
+    if ("bank_name" in body) shop.bank_name = text("bank_name");
+    if ("bank_acc_name" in body) shop.bank_acc_name = text("bank_acc_name");
+    if ("bank_acc_no" in body) shop.bank_acc_no = text("bank_acc_no");
+    if ("bank_routing_no" in body) {
+      shop.bank_routing_no = text("bank_routing_no");
+    }
+    return message("Shop settings saved");
   }
 
   // Shop profile group.
@@ -275,21 +283,25 @@ on("POST", /^\/seller\/shop-update$/, (request) => {
       });
     }
     shop.name = name;
-    shop.address = asString(body.address) || null;
-    shop.phone = asString(body.phone) || null;
-    const logo = db.uploads.get(Number(body.logo));
-    if (logo) {
+    if ("address" in body) shop.address = asString(body.address) || null;
+    if ("phone" in body) shop.phone = asString(body.phone) || null;
+    if ("logo" in body) {
+      const logo = db.uploads.get(Number(body.logo));
+      if (!logo) {
+        const text = "Choose an image uploaded by your account.";
+        return fail(422, text, { errors: { logo: [text] } });
+      }
       shop.logo = logo;
       shop.upload_id = asString(body.logo);
     }
-    return message("Shop info updated successfully");
+    return message("Shop settings saved");
   }
 
   // Banners group.
   const ids = asString(body.sliders);
   shop.sliders = urisFor(db, ids);
   shop.sliders_id = ids || null;
-  return message("Shop banners updated successfully");
+  return message("Shop settings saved");
 });
 
 on("POST", /^\/file\/image-upload$/, (request) => {

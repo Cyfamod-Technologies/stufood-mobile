@@ -38,27 +38,27 @@ function isFieldType(type: string | undefined): type is VerificationFieldType {
 }
 
 const AccountService = {
-  // POST /seller/shop-update (name + address + phone + logo group).
+  // POST /seller/shop-update (partial: name, address, phone, new logo).
+  // Success: `{ result: true, message: "Shop settings saved" }`.
   updateShopProfile: async (payload: ShopProfilePayload): Promise<string> => {
     const { data } = await axiosPrivate.post<{ message?: string }>(
       "/seller/shop-update",
       payload,
     );
-    return data.message ?? "Shop info updated successfully";
+    return data.message ?? "Shop settings saved";
   },
 
-  // POST /seller/shop-update (payment group).
+  // POST /seller/shop-update (payment fields only).
   updatePayout: async (payload: PayoutPayload): Promise<string> => {
     const { data } = await axiosPrivate.post<{ message?: string }>(
       "/seller/shop-update",
       payload,
     );
-    return data.message ?? "Payment info updated successfully";
+    return data.message ?? "Shop settings saved";
   },
 
-  // POST /seller/shop-update (sliders only). A request without name/address
-  // and without the payment, social or location keys takes the "sliders"
-  // branch of ShopController::update.
+  // POST /seller/shop-update (sliders only): comma-separated upload ids, each
+  // an image owned by the seller; "" clears them.
   updateBanners: async (payload: BannersPayload): Promise<string> => {
     const { data } = await axiosPrivate.post<{ message?: string }>(
       "/seller/shop-update",
