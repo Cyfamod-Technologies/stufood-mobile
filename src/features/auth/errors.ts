@@ -6,7 +6,11 @@ import type { LoginFailure } from "./types";
 export function getApiMessage(error: unknown): string | null {
   if (!isAxiosError(error)) return null;
   const data = error.response?.data as ApiErrorResponse | undefined;
-  const message = data?.message ?? data?.detail ?? data?.error;
+  const raw: unknown = data?.message ?? data?.detail ?? data?.error;
+  // Validation failures in AuthController (signup, login) send a list.
+  const message = Array.isArray(raw)
+    ? raw.filter((part) => typeof part === "string").join(" ")
+    : raw;
   return typeof message === "string" && message.length > 0 ? message : null;
 }
 

@@ -1,5 +1,6 @@
 import { axiosInstance, axiosPrivate } from "~/lib/config/axios";
-import { isVendorApp } from "~/lib/config/features";
+import { isCustomerApp, isVendorApp } from "~/lib/config/features";
+import { getToken } from "~/lib/secure-storage";
 import { normalizePhone } from "./schemas";
 import type {
   ForgotPasswordDTO,
@@ -14,6 +15,27 @@ import type {
 // `v2/auth` group, AuthController + PasswordResetController).
 const resolveIdentifier = (data: ForgotPasswordDTO) =>
   data.method === "phone" ? normalizePhone(data.identifier) : data.identifier;
+
+/**
+ * AuthController::login answers 401 "Identity matrix error" to every customer
+ * login without a non-empty `identity_matrix` (PayhereUtility::
+ * create_wallet_reference only checks it is not empty; it is not a secret).
+ * Sellers and riders skip the check, so sending it always is harmless.
+ */
+const LOGIN_IDENTITY_MATRIX = "stuqet-mobile";
+
+/**
+ * The customer password reset (CustomerPasswordReset) runs only with
+ * `user_type=customer` and an email; it emails a code that is checked against
+ * that email. Phone resets, and the vendor app, keep the legacy path that
+ * finds the account by the code alone (PasswordResetController).
+ */
+const customerResetType = (method: ForgotPasswordDTO["method"] | undefined) =>
+  isCustomerApp && method === "email" ? { user_type: "customer" } : {};
+
+// The signed-in user's id, cached per token. The cart and checkout routes
+// (CartController, ShippingController…) take `user_id` in the body.
+let cachedUser: { token: string; id: number } | null = null;
 
 const AuthService = {
   // POST /auth/login — `user_type` picks which account table is searched
@@ -31,6 +53,7 @@ const AuthService = {
         email: method === "phone" ? normalizePhone(data.email) : data.email,
         password: data.password,
         user_type: data.userType ?? (isVendorApp ? "seller" : "customer"),
+        identity_matrix: LOGIN_IDENTITY_MATRIX,
       },
     );
     return { access: response.access_token, userType: response.user?.type };
@@ -41,12 +64,17 @@ const AuthService = {
   },
 
   // POST /auth/password/forget_request — emails (or texts) a 6-digit code.
-  // 404 "User is not found" when no account matches. Note: the endpoint is not
-  // scoped to a user type, so it also accepts customer accounts.
+  // Legacy path: 404 "User is not found" when no account matches. Customer
+  // path (`user_type=customer`, email only): always "If the account exists…",
+  // 422 when asked again within a minute.
   forgotPassword: async (data: ForgotPasswordDTO) => {
     const { data: response } = await axiosInstance.post(
       "/auth/password/forget_request",
-      { send_code_by: data.method, email_or_phone: resolveIdentifier(data) },
+      {
+        send_code_by: data.method,
+        email_or_phone: resolveIdentifier(data),
+        ...customerResetType(data.method),
+      },
     );
     return response;
   },
@@ -55,17 +83,34 @@ const AuthService = {
   resendResetCode: async (data: ForgotPasswordDTO) => {
     const { data: response } = await axiosInstance.post(
       "/auth/password/resend_code",
-      { verify_by: data.method, email_or_phone: resolveIdentifier(data) },
+      {
+        verify_by: data.method,
+        email_or_phone: resolveIdentifier(data),
+        ...customerResetType(data.method),
+      },
     );
     return response;
   },
 
-  // POST /auth/password/confirm_reset — the account is found by the code alone
-  // (HTTP 200 `{ result: false, message: "No user is found" }` when wrong).
+  // POST /auth/password/confirm_reset. Legacy path: the account is found by
+  // the code alone (HTTP 200 `{ result: false, message: "No user is found" }`
+  // when wrong). Customer path: email + code + password (min 8, confirmed);
+  // a wrong or expired code is a 422 on `verification_code`.
   resetPassword: async (data: ResetPasswordDTO) => {
+    const customer = customerResetType(data.method);
     const { data: response } = await axiosInstance.post(
       "/auth/password/confirm_reset",
-      { verification_code: data.code, password: data.password },
+      {
+        verification_code: data.code,
+        password: data.password,
+        ...("user_type" in customer && data.identifier
+          ? {
+              ...customer,
+              email_or_phone: data.identifier.trim(),
+              password_confirmation: data.password,
+            }
+          : {}),
+      },
     );
     return response;
   },
@@ -74,6 +119,16 @@ const AuthService = {
   getProfile: async (): Promise<User> => {
     const { data: response } = await axiosPrivate.get<User>("/auth/user");
     return { ...response, full_name: response.name };
+  },
+
+  /** Id of the signed-in user (GET /auth/user once per token). */
+  currentUserId: async (): Promise<number> => {
+    const token = (await getToken()) ?? "";
+    if (cachedUser && cachedUser.token === token) return cachedUser.id;
+    const { data } = await axiosPrivate.get<User>("/auth/user");
+    if (typeof data.id !== "number") throw new Error("No signed-in user");
+    cachedUser = { token, id: data.id };
+    return data.id;
   },
 };
 

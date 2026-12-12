@@ -27,6 +27,11 @@ export interface User {
   phone?: string | null;
   /** Alias of `name`, kept for the customer settings screen. */
   full_name?: string;
+  /** `customer`, `delivery_boy` or `seller`. */
+  user_type?: string;
+  /** Avatar URL (AuthController::user adds it). */
+  avatar_url?: string | null;
+  email_verified?: boolean;
 }
 
 /** Response of POST /auth/login (Sanctum bearer token; it does not expire). */
@@ -52,11 +57,14 @@ export interface ForgotPasswordDTO {
   method: IdentifierMethod;
 }
 
-/** POST /auth/password/confirm_reset. The backend looks the account up by the
- * emailed code alone, so no identifier is sent. */
+/** POST /auth/password/confirm_reset. The legacy path looks the account up by
+ * the code alone; the customer path (email) also needs the email. */
 export interface ResetPasswordDTO {
   code: string;
   password: string;
+  /** Customer app: the email or phone the code was sent to. */
+  identifier?: string;
+  method?: IdentifierMethod;
 }
 
 /** Outcome of a failed login, derived from the backend's 401 message. */
