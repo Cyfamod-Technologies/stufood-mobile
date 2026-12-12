@@ -38,6 +38,7 @@ import { formatNaira, itemsLabel } from "~/lib/utils/format";
 import { DishRow } from "../components/dish-row";
 import { MODE_LABEL } from "../components/vendor-row";
 import { useMenu, useToggleVendorFavourite } from "../hooks";
+import { etaLabel } from "../mappers";
 import { useFoodNav } from "../navigation";
 
 const COVER = 230;
@@ -190,7 +191,12 @@ export function RestaurantScreen() {
                         ? "Remove from favourites"
                         : "Add to favourites"
                     }
-                    onPress={() => favourite.mutate(vendor.id)}
+                    onPress={() =>
+                      favourite.mutate({
+                        id: vendor.id,
+                        isFavourite: vendor.isFavourite,
+                      })
+                    }
                   />
                   <RoundIconButton
                     icon="share-outline"
@@ -234,10 +240,25 @@ export function RestaurantScreen() {
 
             <View className="gap-3 px-5 pt-3">
               {vendor.isOpen ? (
-                <DeliveryPill
-                  title={`Delivery time: ${Math.max(5, vendor.etaMinutes - 10)}-${vendor.etaMinutes + 5} min`}
-                  subtitle={`Fee ${formatNaira(vendor.deliveryFee)}${vendor.minOrder ? ` · Min order ${formatNaira(vendor.minOrder)}` : ""}`}
-                />
+                etaLabel(vendor) !== null || vendor.deliveryFee !== null ? (
+                  <DeliveryPill
+                    title={
+                      etaLabel(vendor)
+                        ? `Delivery time: ${etaLabel(vendor)}`
+                        : "Delivery"
+                    }
+                    subtitle={[
+                      vendor.deliveryFee !== null
+                        ? `Fee ${formatNaira(vendor.deliveryFee)}`
+                        : "Fee shown at checkout",
+                      vendor.minOrder
+                        ? `Min order ${formatNaira(vendor.minOrder)}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                ) : null
               ) : (
                 <Notice tone="info" title="Closed right now">
                   {`${vendor.opensLabel ?? "Check back later"}. Browse the menu for later.`}

@@ -1,6 +1,6 @@
-// Customer-app food catalogue DTOs. The backend has no food endpoints for the
-// customer app yet (its public API is the product storefront), so these are the
-// proposed contract; see the TODO(backend) notes in api.ts.
+// Customer-app food catalogue view models. Demo mode serves them from the
+// proposed `/food/*` contract; against the real API they are mapped from the
+// product/shop resources (mappers.ts, raw shapes at the end of this file).
 
 export type FulfilmentMode = "delivery" | "pickup" | "dine_in";
 
@@ -21,11 +21,12 @@ export interface VendorSummary {
   cover: string | null;
   rating: number;
   reviewCount: number;
-  /** Minutes from order to the door. */
-  etaMinutes: number;
+  /** Minutes from order to the door; null when unknown (real API, TODO(backend)). */
+  etaMinutes: number | null;
   /** Minutes the kitchen needs. */
   prepMinutes: number;
-  deliveryFee: number;
+  /** Null when unknown (real API: the fee is computed at checkout). */
+  deliveryFee: number | null;
   isOpen: boolean;
   /** "Opens 11:00" when closed. */
   opensLabel: string | null;
@@ -114,4 +115,113 @@ export interface SearchParams {
 export interface SearchResults {
   dishes: DishSummary[];
   vendors: VendorSummary[];
+}
+
+// ---------------------------------------------------------------------------
+// Backend shapes (real API). The customer food catalogue is read from the
+// generic product/shop endpoints; dishes are the rows with
+// `listing_type === "food"`. See docs/customer-api-integration.md.
+// ---------------------------------------------------------------------------
+
+/** `food_meta` of a food listing (FoodListingRules). Sizes and add-ons have no ids. */
+export interface RawFoodMeta {
+  short_description?: string | null;
+  ingredients?: string | null;
+  availability_mode?: "always" | "scheduled" | null;
+  available_days?: string[] | null;
+  time_slots?: { start?: string | null; end?: string | null }[] | null;
+  stock_mode?: "limited" | "unlimited" | null;
+  /** Absolute prices (Large 3500 against a 2500 base), not deltas. */
+  sizes?: { name?: string | null; price?: number | string | null }[] | null;
+  addons?: { name?: string | null; price?: number | string | null }[] | null;
+  delivery_options?: string[] | null;
+  prep_time_value?: number | string | null;
+  prep_time_unit?: "minutes" | "hours" | null;
+}
+
+/** FoodAvailability::forProduct. */
+export interface RawFoodAvailability {
+  is_available: boolean;
+  status:
+    "available" | "sold_out" | "unpublished" | "outside_schedule" | string;
+  timezone?: string;
+}
+
+/** ProductMiniCollection item (products/search, best-seller, products/seller/{id}…). */
+export interface RawProductMini {
+  id: number;
+  slug: string;
+  name: string;
+  listing_type: "food" | "product" | "service" | string | null;
+  food_meta: RawFoodMeta | null;
+  food_availability: RawFoodAvailability | null;
+  thumbnail_image: string | null;
+  main_price: string;
+  stroked_price: string;
+  rating: number;
+  review_count: number;
+}
+
+/** ProductDetailCollection item (GET /products/{slug}/{user_id}). */
+export interface RawProductDetail extends RawProductMini {
+  seller_id: number;
+  shop_id: number;
+  shop_slug: string;
+  shop_name: string;
+  shop_logo: string | null;
+  description: string | null;
+  calculable_price: number;
+  choice_options: { name: string; title: string; options: string[] }[];
+}
+
+/** ShopCollection item (GET /shops, /shop/user/{id}). */
+export interface RawShop {
+  id: number;
+  slug: string;
+  name: string;
+  logo: string | null;
+  rating: number | null;
+  followers?: number;
+  is_following?: boolean;
+}
+
+/** ShopDetailsCollection (GET /shops/details/{slug}); display fields only. */
+export interface RawShopDetails extends RawShop {
+  user_id: number;
+  review_count?: number;
+  address?: string | null;
+  sliders?: string[];
+}
+
+/** FollowSellerResource (GET /followed-seller). */
+export interface RawFollowedShop {
+  shop_id: number;
+  shop_slug: string;
+  shop_name: string;
+  shop_logo: string | null;
+  shop_rating: number | null;
+  shop_num_of_reviews: number | null;
+}
+
+/** CategoryCollection item. */
+export interface RawCategory {
+  id: number;
+  slug: string;
+  name: string;
+  icon?: string | null;
+  banner?: string | null;
+  cover_image?: string | null;
+}
+
+/** GET /wishlists item. */
+export interface RawWishlistItem {
+  id: number;
+  product: { id: number; slug: string };
+}
+
+/** Laravel paginated resource. */
+export interface RawPage<T> {
+  data: T[];
+  meta?: { current_page: number; last_page: number };
+  links?: { next: string | null };
 }

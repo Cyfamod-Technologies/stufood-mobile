@@ -7,6 +7,7 @@ import { cn } from "~/lib/utils/helpers";
 import { formatNaira } from "~/lib/utils/format";
 import type { VendorSummary } from "../types";
 import { useToggleVendorFavourite } from "../hooks";
+import { etaLabel } from "../mappers";
 
 interface VendorCardProps {
   vendor: VendorSummary;
@@ -27,7 +28,7 @@ export function VendorCard({
   const colors = useThemeColors();
   const favourite = useToggleVendorFavourite();
   const open = vendor.isOpen;
-  const eta = `${Math.max(5, vendor.etaMinutes - 10)}-${vendor.etaMinutes + 5} min`;
+  const eta = etaLabel(vendor);
 
   return (
     <Pressable
@@ -75,7 +76,9 @@ export function VendorCard({
           </View>
         ) : null}
         <Pressable
-          onPress={() => favourite.mutate(vendor.id)}
+          onPress={() =>
+            favourite.mutate({ id: vendor.id, isFavourite: vendor.isFavourite })
+          }
           accessibilityRole="button"
           accessibilityLabel={
             vendor.isFavourite ? "Remove from favourites" : "Add to favourites"
@@ -107,21 +110,33 @@ export function VendorCard({
         <Text variant="meta" numberOfLines={1}>
           {vendor.categories.join(" · ")}
         </Text>
-        <View className="flex-row items-center gap-1.5">
-          <Ionicons
-            name="time-outline"
-            size={16}
-            color={colors["muted-foreground"]}
-          />
-          <Text variant="meta">{eta}</Text>
-          <Text variant="meta">·</Text>
-          <Ionicons
-            name="bicycle-outline"
-            size={16}
-            color={colors["muted-foreground"]}
-          />
-          <Text variant="meta">{`${formatNaira(vendor.deliveryFee)} delivery`}</Text>
-        </View>
+        {eta !== null || vendor.deliveryFee !== null ? (
+          <View className="flex-row items-center gap-1.5">
+            {eta !== null ? (
+              <>
+                <Ionicons
+                  name="time-outline"
+                  size={16}
+                  color={colors["muted-foreground"]}
+                />
+                <Text variant="meta">{eta}</Text>
+              </>
+            ) : null}
+            {eta !== null && vendor.deliveryFee !== null ? (
+              <Text variant="meta">·</Text>
+            ) : null}
+            {vendor.deliveryFee !== null ? (
+              <>
+                <Ionicons
+                  name="bicycle-outline"
+                  size={16}
+                  color={colors["muted-foreground"]}
+                />
+                <Text variant="meta">{`${formatNaira(vendor.deliveryFee)} delivery`}</Text>
+              </>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </Pressable>
   );
