@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "~/components/ui/button";
 import { Notice } from "~/components/ui/notice";
 import { Text } from "~/components/ui/text";
-import { isBiometricAvailable } from "~/features/auth/biometrics";
 import { AuthField } from "~/features/auth/components/auth-field";
 import { DemoAccounts } from "~/features/auth/components/demo-accounts";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
@@ -21,9 +18,6 @@ import {
 } from "~/features/auth/schemas";
 import type { IdentifierMethod } from "~/features/auth/types";
 import { useVendorLogin } from "~/features/auth/vendor-hooks";
-import { useThemeColors } from "~/lib/colors";
-import { hasToken, isBiometricEnabled } from "~/lib/secure-storage";
-import { notifyInfo } from "~/lib/utils/toast";
 
 const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
   { label: "Email", value: "email" },
@@ -31,15 +25,11 @@ const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
 ];
 
 // Login board: Stufood lockup with the VENDOR pill, "Log in to your shop",
-// Email | Phone, password, Forgot password, then Log in and an outline
-// "Use fingerprint" button pinned at the bottom. Vendors register on the web, so there is no
-// create-account link here (the welcome screen links out).
+// Email | Phone, password, Forgot password, then Log in pinned at the bottom.
+// Vendors register on the web, so there is no create-account link here (the
+// welcome screen links out).
 export function VendorLoginScreen() {
-  const { unlock } = useLocalSearchParams<{ unlock?: string }>();
   const { mutate: login, isPending, error } = useVendorLogin();
-  const colors = useThemeColors();
-  const [canUnlock, setCanUnlock] = useState(false);
-  const autoOpened = useRef(false);
 
   const {
     control,
@@ -52,32 +42,6 @@ export function VendorLoginScreen() {
     defaultValues: { method: "email", identifier: "", password: "" },
   });
   const method = useWatch({ control, name: "method" });
-
-  // The fingerprint button needs all three: the user turned it on, the device
-  // can do it, and a session token is still stored to unlock.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      Promise.all([
-        isBiometricEnabled(),
-        hasToken(),
-        isBiometricAvailable(),
-      ]).then(([enabled, stored, hardware]) => {
-        if (active) setCanUnlock(enabled && stored && hardware);
-      });
-      return () => {
-        active = false;
-      };
-    }, []),
-  );
-
-  // Cold start with a stored session and fingerprint on: open the sheet.
-  useEffect(() => {
-    if (unlock === "1" && canUnlock && !autoOpened.current) {
-      autoOpened.current = true;
-      router.push("/(auth)/fingerprint-login");
-    }
-  }, [unlock, canUnlock]);
 
   // Suspended / under review navigate to their own screens instead.
   const failure = error ? classifyLoginError(error) : null;
@@ -104,26 +68,6 @@ export function VendorLoginScreen() {
         <>
           <Button loading={isPending || isSubmitting} onPress={submit}>
             Log in
-          </Button>
-          <Button
-            variant="outline"
-            icon={
-              <Ionicons
-                name="finger-print"
-                size={22}
-                color={colors.foreground}
-              />
-            }
-            onPress={() =>
-              canUnlock
-                ? router.push("/(auth)/fingerprint-login")
-                : notifyInfo({
-                    message:
-                      "Log in once, then turn on fingerprint to use it here",
-                  })
-            }
-          >
-            Use fingerprint
           </Button>
           <Text tone="muted" className="text-center text-sm leading-5">
             Vendors register on the web.

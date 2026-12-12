@@ -2,15 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
-import {
-  saveToken,
-  setRememberMe,
-  wasBiometricPrompted,
-} from "~/lib/secure-storage";
+import { saveToken, setRememberMe } from "~/lib/secure-storage";
 import { handleApiError } from "~/lib/utils/error-handler";
 import { notifyInfo } from "~/lib/utils/toast";
 import AuthService from "./api";
-import { isBiometricAvailable } from "./biometrics";
 import { classifyLoginError } from "./errors";
 import { pendingLogin } from "./pending-login";
 import { resetSessionExpiry } from "./session-expiry";
@@ -19,7 +14,7 @@ import type { ForgotPasswordDTO, LoginDTO } from "./types";
 // Vendor-app auth hooks. Route changes live here (not in hooks.ts) because the
 // screens they navigate to exist only in the vendor route tree.
 
-/** Stores the session and routes on: fingerprint offer once, else the app. */
+/** Stores the session and opens the app. */
 export async function startVendorSession(
   access: string,
   remember: boolean,
@@ -30,10 +25,7 @@ export async function startVendorSession(
   await setRememberMe(remember);
   pendingLogin.clear();
   resetSessionExpiry();
-
-  const offerFingerprint =
-    (await isBiometricAvailable()) && !(await wasBiometricPrompted());
-  router.replace(offerFingerprint ? "/(auth)/enable-fingerprint" : "/(tabs)");
+  router.replace("/(tabs)");
 }
 
 export function useVendorLogin() {
