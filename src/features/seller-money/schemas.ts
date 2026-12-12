@@ -37,7 +37,8 @@ export const createWithdrawSchema = ({ min, max, format }: WithdrawLimits) =>
           });
         }
       }),
-    message: z.string().trim().max(500, "Keep the note under 500 characters"),
+    // WithdrawRequestController::store: `message` max 240.
+    message: z.string().trim().max(240, "Keep the note under 240 characters"),
   });
 
 export type WithdrawFormValues = z.infer<

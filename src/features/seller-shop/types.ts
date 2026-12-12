@@ -1,4 +1,7 @@
-/** `data` of GET /seller/shop/info (ShopDetailsCollection). */
+/**
+ * `data` of GET /seller/shop/info (Seller\ShopSettingsResource: the public
+ * ShopDetailsCollection fields plus the private settings and balances).
+ */
 export interface ShopInfo {
   id: number;
   user_id: number;
@@ -35,4 +38,12 @@ export interface ShopInfo {
   orders: number;
   /** Formatted money string of paid sales. */
   sales: string;
+  /** Shop followers (ShopSettingsResource). */
+  followers?: number;
+  /** `admin_to_pay` minus pending withdrawal requests, in naira (numeric). */
+  available_balance?: number;
+  /** Sum of the pending withdrawal requests, in naira. */
+  pending_withdrawal?: number;
+  /** `minimum_seller_amount_withdraw` business setting (default 5000). */
+  minimum_withdrawal?: number;
 }

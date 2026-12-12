@@ -58,14 +58,15 @@ const MoneyService = {
     return data;
   },
 
-  // POST /seller/withdraw-request/store. Failures come back as HTTP 200
-  // `{ result: false, message }` and are turned into rejections by axios.ts.
+  // POST /seller/withdraw-request/store: 201 `{ result: true, message }`.
+  // Below the minimum or above the available balance is a Laravel 422 on
+  // `amount`; a 403 means the account is not an active seller.
   requestWithdrawal: async (payload: WithdrawPayload): Promise<string> => {
     const { data } = await axiosPrivate.post<{ message?: string }>(
       "/seller/withdraw-request/store",
       payload,
     );
-    return data.message ?? "Request has been sent successfully";
+    return data.message ?? "Withdrawal request submitted";
   },
 
   // POST /business-settings { keys } returns the raw rows `{ type, value }`.
