@@ -1,8 +1,10 @@
 import type { VehicleKind } from "~/features/rider-account/types";
 import { HANDLING_PRIORITY, HANDLING_TAGS, SIZE_LABEL } from "./constants";
+import { money } from "~/features/customer-food/mappers";
 import type {
   DeliveryDetail,
   DeliveryItem,
+  DeliveryStop,
   DeliveryItemType,
   DeliveryLine,
   HandlingTag,
@@ -42,12 +44,23 @@ export function defaultHandlingTags(
   return tags;
 }
 
-/** Fills the item-type, package-count and tag fields an older backend omits. */
+/**
+ * Fills the fields the backend omits: item type, package count and tags
+ * (TODO(backend)), and the display fields the real order resource lacks
+ * (`amount` from `grand_total`, `date_label` from `date`; vendor name and
+ * drop-off area are left empty when unknown).
+ */
 export function withItemDefaults<T extends DeliveryItem>(raw: T): T {
   const item_type = raw.item_type ?? "food";
   const tags = raw.handling_tags;
   return {
     ...raw,
+    amount:
+      typeof raw.amount === "number" ? raw.amount : money(raw.grand_total),
+    pickup_name: raw.pickup_name ?? "",
+    pickup_logo: raw.pickup_logo ?? null,
+    dropoff_area: raw.dropoff_area ?? "",
+    date_label: raw.date_label ?? raw.date ?? "",
     item_type,
     package_count: raw.package_count > 0 ? raw.package_count : 1,
     handling_tags:
@@ -57,13 +70,54 @@ export function withItemDefaults<T extends DeliveryItem>(raw: T): T {
   };
 }
 
+/**
+ * The real rider detail is the customer order resource
+ * (PurchaseHistoryCollection): stops come from `shop_name`/`shop_logo` and
+ * `shipping_address`, cash from `payment_type`, lines from
+ * purchase-history-items.
+ */
+export interface RawRiderOrder {
+  shop_name?: string;
+  shop_logo?: string | null;
+  seller_address?: unknown;
+  shipping_address?: {
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    phone?: string | null;
+  } | null;
+}
+
 /** The same for a detail, which also knows the item names (for Liquid) and size. */
-export function withDetailDefaults(raw: DeliveryDetail): DeliveryDetail {
+export function withDetailDefaults(
+  raw: DeliveryDetail & RawRiderOrder,
+  lines?: DeliveryLine[],
+): DeliveryDetail {
   const base = withItemDefaults(raw);
-  const items: DeliveryLine[] = Array.isArray(raw.items) ? raw.items : [];
+  const items: DeliveryLine[] = Array.isArray(raw.items)
+    ? raw.items
+    : (lines ?? []);
+  const to = raw.shipping_address;
+  const pickup: DeliveryStop = raw.pickup ?? {
+    name: raw.shop_name ?? "",
+    address: typeof raw.seller_address === "string" ? raw.seller_address : "",
+    phone: "",
+    logo: raw.shop_logo ?? null,
+  };
+  const dropoff: DeliveryStop = raw.dropoff ?? {
+    name: to?.name ?? "",
+    address: [to?.address, to?.city].filter(Boolean).join(", "),
+    phone: to?.phone ?? "",
+  };
   const names = items.map((line) => line.name);
   return {
     ...base,
+    pickup_name: base.pickup_name || pickup.name,
+    dropoff_area: base.dropoff_area || dropoff.address,
+    pickup,
+    dropoff,
+    cash:
+      typeof raw.cash === "boolean" ? raw.cash : /cash/i.test(raw.payment_type),
     size: raw.size ?? "medium",
     items,
     handling_note: raw.handling_note ?? null,
