@@ -189,9 +189,16 @@ function claimFreshShop(account: DemoAccount) {
     shop.name = account.shop.name;
     shop.address = account.shop.address;
   } else {
-    shop.name = `${account.name.split(" ")[0]}'s Store`;
+    const first = account.name.split(" ")[0];
+    shop.name =
+      account.kind === "stuqet" ? `${first}'s Kitchen` : `${first}'s Store`;
   }
 }
+
+const maskEmail = (email: string) => {
+  const [local, domain] = email.split("@");
+  return `${local.slice(0, 1)}***@${domain}`;
+};
 
 // --- Registration email check (SellerEmailVerification) -------------------
 
@@ -249,6 +256,40 @@ function challengeFor() {
   };
 }
 
+// --- Joining Stufood with a Stuqet account (PROPOSED V-24 contract) -------
+
+/** Stuqet accounts that joined Stufood in this session. */
+const joinedAccounts = new Set<string>();
+const JOIN_TOKEN = "demo-platform-join-".padEnd(64, "0");
+let joining: {
+  account: DemoAccount;
+  /** Shop details when the join started from the registration form. */
+  shop?: DemoAccount["shop"];
+  sentAt: number;
+  attempts: number;
+} | null = null;
+
+/** Proposed HTTP 202 of POST /auth/login and POST /seller/shops/create. */
+function joinRequired(account: DemoAccount, shop?: DemoAccount["shop"]) {
+  joining = { account, shop, sentAt: 0, attempts: 0 };
+  return {
+    status: 202,
+    data: {
+      result: true,
+      code: "platform_join_required",
+      message:
+        "You already have a Stuqet account. Verify your account to log in to Stufood.",
+      join_token: JOIN_TOKEN,
+      email: maskEmail(account.email),
+      existing_platform: "product",
+      platform: "food",
+    },
+  };
+}
+
+const needsJoin = (account: DemoAccount) =>
+  account.kind === "stuqet" && !joinedAccounts.has(account.email);
+
 on(
   "POST",
   /^\/auth\/login$/,
@@ -261,6 +302,8 @@ on(
     if (account.kind === "suspended") {
       return fail(401, "User is banned", { code: "suspended", user: null });
     }
+
+    if (needsJoin(account)) return joinRequired(account);
 
     if (
       (account.kind === "verify" || account.kind === "registered") &&
@@ -366,6 +409,19 @@ on(
     }
 
     const existing = email ? findAccount(email) : undefined;
+    // PROPOSED (V-24): the right password of a Stuqet account answers 202.
+    // Only the password proves it: an email match alone stays a 422.
+    if (
+      existing &&
+      needsJoin(existing) &&
+      password === (changedPasswords.get(existing.email) ?? existing.password)
+    ) {
+      return joinRequired(existing, {
+        name: text("shop_name"),
+        address: text("address"),
+        student: text("student_status") === "student",
+      });
+    }
     if (existing) errors.email = ["Email should be unique"];
 
     const student = text("student_status") === "student";
@@ -420,6 +476,52 @@ on(
     };
     REGISTERED_ACCOUNTS.push(account);
     return { status: 201, data: startVerification(account) };
+  },
+  true,
+);
+
+// PROPOSED (TODO(backend V-24)): /seller/platform-join/{send,resend,confirm}.
+on(
+  "POST",
+  /^\/seller\/platform-join\/(send|resend|confirm)$/,
+  ({ body, path }) => {
+    if (!joining || asString(body.join_token) !== JOIN_TOKEN) {
+      const text = "Verification expired. Log in to request a new code.";
+      return fail(422, text, { errors: { join_token: [text] } });
+    }
+    const now = Date.now();
+    if (path.endsWith("/send") || path.endsWith("/resend")) {
+      const waited = Math.floor((now - joining.sentAt) / 1000);
+      if (path.endsWith("/resend") && waited < 60) {
+        const text = "Wait 60 seconds before requesting another code.";
+        return fail(422, text, { errors: { code: [text] } });
+      }
+      joining.sentAt = now;
+      joining.attempts = 0;
+      return ok({
+        result: true,
+        message: `We sent a code to your email. Demo code: ${DEMO_RESET_CODE}`,
+        email: maskEmail(joining.account.email),
+        resend_available_in: 60,
+      });
+    }
+
+    if (!joining.sentAt || joining.attempts >= 5) {
+      const text =
+        "This code expired or has too many attempts. Request a new code.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    joining.attempts += 1;
+    if (asString(body.code) !== DEMO_RESET_CODE) {
+      const text = "The verification code is incorrect.";
+      return fail(422, text, { errors: { code: [text] } });
+    }
+    const { account, shop } = joining;
+    joinedAccounts.add(account.email);
+    // The Stufood shop starts from the registration form when there was one.
+    if (shop) account.shop = shop;
+    joining = null;
+    return loginSuccess(account);
   },
   true,
 );

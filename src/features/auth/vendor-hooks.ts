@@ -11,6 +11,11 @@ import AuthService from "./api";
 import { classifyLoginError } from "./errors";
 import { pendingLogin } from "./pending-login";
 import { pendingVerification } from "./pending-verification";
+import {
+  PlatformJoinRequiredError,
+  PlatformJoinService,
+  pendingJoin,
+} from "./platform-join";
 import { resetSessionExpiry } from "./session-expiry";
 import {
   VerificationRequiredError,
@@ -48,6 +53,13 @@ export function useVendorLogin() {
       if (error instanceof VerificationRequiredError) {
         pendingVerification.set(error.challenge, variables.remember ?? true);
         router.push("/(auth)/verify-email");
+        return;
+      }
+      // TODO(backend V-24): existing Stuqet account, not on Stufood yet
+      // (proposed HTTP 202 `platform_join_required`).
+      if (error instanceof PlatformJoinRequiredError) {
+        pendingJoin.set(error.challenge, variables.remember ?? true);
+        router.push("/(auth)/existing-account");
         return;
       }
       // Suspended / under review have their own screens; everything else is
@@ -216,6 +228,104 @@ export function useRegisterShop() {
       // Replace: going back to a form whose account now exists would only
       // produce "email already used".
       router.replace("/(auth)/verify-email");
+    },
+    onError: (error) => {
+      // TODO(backend V-24): the email + password belong to an existing
+      // Stuqet account (proposed HTTP 202 `platform_join_required`).
+      if (error instanceof PlatformJoinRequiredError) {
+        pendingJoin.set(error.challenge, true);
+        router.push("/(auth)/existing-account");
+      }
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Existing Stuqet account joining Stufood. TODO(backend V-24): proposed
+// routes, see platform-join.ts. Only server answers move this flow on.
+// ---------------------------------------------------------------------------
+
+function leaveExpiredJoin() {
+  pendingJoin.clear();
+  notifyError({
+    message: "Your verification expired",
+    description: "Log in again to get a new code.",
+  });
+  router.replace("/(auth)/login");
+}
+
+/** "Verify": emails a code to the account email, then opens the code screen. */
+export function useSendPlatformJoinCode() {
+  return useMutation({
+    mutationFn: (joinToken: string) => PlatformJoinService.send(joinToken),
+    meta: { suppressGlobalError: true },
+    onSuccess: (sent) => {
+      pendingJoin.markSent(sent.email);
+      router.push("/(auth)/verify-join");
+    },
+    onError: (error) => {
+      if (hasFieldError(error, "join_token")) {
+        leaveExpiredJoin();
+        return;
+      }
+      handleApiError(error);
+    },
+  });
+}
+
+export function useResendPlatformJoinCode() {
+  return useMutation({
+    mutationFn: (joinToken: string) => PlatformJoinService.resend(joinToken),
+    meta: { suppressGlobalError: true },
+    onSuccess: (sent) => {
+      pendingJoin.markSent(sent.email);
+      notifyInfo({
+        message: "Code sent again",
+        description: "Check your inbox.",
+      });
+    },
+    onError: (error) => {
+      if (hasFieldError(error, "join_token")) {
+        leaveExpiredJoin();
+        return;
+      }
+      handleApiError(error);
+    },
+  });
+}
+
+/**
+ * Confirms the emailed code. The server answers the normal login response
+ * and the seller is signed in like any login; under review / suspended use
+ * their screens. A wrong or expired code (422 on `code`) is shown inline.
+ */
+export function useConfirmPlatformJoin() {
+  return useMutation({
+    mutationFn: PlatformJoinService.confirm,
+    meta: { suppressGlobalError: true },
+    onSuccess: async (token) => {
+      const remember = pendingJoin.get()?.remember ?? true;
+      pendingJoin.clear();
+      await startVendorSession(token.access, remember);
+    },
+    onError: (error) => {
+      if (hasFieldError(error, "join_token")) {
+        leaveExpiredJoin();
+        return;
+      }
+      switch (classifyLoginError(error)) {
+        case "suspended":
+          pendingJoin.clear();
+          router.replace("/(auth)/suspended");
+          break;
+        case "under-review":
+          // No password is held, so "Check again" there sends to login.
+          pendingJoin.clear();
+          router.replace("/(auth)/under-review");
+          break;
+        default:
+          break;
+      }
     },
   });
 }

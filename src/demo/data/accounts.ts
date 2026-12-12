@@ -38,6 +38,16 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     name: "Sade Bello",
   },
   {
+    kind: "stuqet",
+    label: "Stuqet seller",
+    hint: "Has a Stuqet (product) shop: verify with code 123456 to join Stufood. Also try registering with this email and password",
+    email: "seller@stuqet.com",
+    phone: "08063456789",
+    password: DEMO_PASSWORD,
+    userId: 4026,
+    name: "Tunde Ade",
+  },
+  {
     kind: "suspended",
     label: "Suspended",
     hint: "Shows the suspended screen",
