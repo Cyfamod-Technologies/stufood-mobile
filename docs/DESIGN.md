@@ -205,7 +205,7 @@ feature code. Pushed screens slide in from the right (and back out to the
 right, with the iOS swipe-back gesture): that is set once in
 `src/components/plain-stack.tsx`, which also gives each screen an opaque
 background so the screen underneath never shows
-through. A transparent modal (the fingerprint sheet) fades instead. Do not add
+through. A transparent modal is left without that background. Do not add
 entrance animations to whole screens or list rows.
 
 ## Notifications (toasts)
