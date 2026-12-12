@@ -138,8 +138,11 @@ and by Profile > "Switch to ordering food" / "Become a rider".
   stacks outside the tabs for onboarding.
 - Features: `customer-onboarding`, `customer-food`, `customer-cart`,
   `customer-orders`, `customer-account`, `rider-onboarding`, `rider-deliveries`,
-  `rider-account`. The customer food endpoints (`/food/*`) and the rider
-  application routes are proposals; each `api.ts` lists them as `TODO(backend)`.
+  `rider-account`. Demo mode serves the proposed `/food/*` and rider
+  application routes; against the real API each `api.ts` maps the generic
+  routes (products, shops, carts, purchase-history, notifications) to the same
+  view models, and the pieces the backend cannot serve stay `TODO(backend)`.
+  See [customer-api-integration.md](./customer-api-integration.md).
 
 ### Planned: Build your plate
 
@@ -228,8 +231,9 @@ Behavior:
   holding the in-memory token with `setAuthToken` / `clearAuthToken` /
   `isAuthenticated`. Server/profile data stays in TanStack Query.
 - **Endpoints** — `src/features/auth/api.ts` defines `login`, `logout`,
-  `forgotPassword`, `resetPassword`, and `getProfile`. Point these at your
-  backend (they're marked with a `TODO`).
+  `forgotPassword`, `resetPassword`, `getProfile` and `currentUserId` against
+  the `v2/auth` routes (customer logins send `identity_matrix`; customer email
+  resets send `user_type=customer`).
 
 ## Theming
 
