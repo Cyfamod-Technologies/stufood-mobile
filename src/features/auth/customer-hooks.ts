@@ -9,7 +9,7 @@ import { handleApiError } from "~/lib/utils/error-handler";
 import { notifyInfo, notifySuccess } from "~/lib/utils/toast";
 import { queryClient } from "~/providers/tanstack-query";
 import AuthService from "./api";
-import { classifyLoginError } from "./errors";
+import { classifyLoginError, getApiMessage } from "./errors";
 import { resetSessionExpiry } from "./session-expiry-state";
 import type { ForgotPasswordDTO, LoginDTO, ResetPasswordDTO } from "./types";
 
@@ -90,6 +90,12 @@ export function useCustomerForgotPassword() {
     },
     onError: (error, variables) => {
       handleApiError(error, {
+        // Customer reset: "Please wait one minute before requesting another code."
+        422: () =>
+          notifyInfo({
+            message:
+              getApiMessage(error) ?? "Wait a minute, then ask for a new code.",
+          }),
         404: () =>
           notifyInfo({
             message:
@@ -122,7 +128,7 @@ export function useCustomerResetPassword(
 ) {
   return useMutation({
     mutationFn: async (data: ResetPasswordDTO) => {
-      await AuthService.resetPassword(data);
+      await AuthService.resetPassword({ ...data, identifier, method });
       return loginAnyRole({
         email: identifier,
         method,
@@ -135,13 +141,13 @@ export function useCustomerResetPassword(
       void startSilently(token.access, token.userType);
     },
     onError: (error) => {
-      handleApiError(error, {
-        400: () =>
-          notifyInfo({
-            message: "That code is wrong or has expired.",
-            description: "Check the code, or tap Resend code for a new one.",
-          }),
-      });
+      const wrongCode = () =>
+        notifyInfo({
+          message: "That code is wrong or has expired.",
+          description: "Check the code, or tap Resend code for a new one.",
+        });
+      // 400: legacy `{ result: false }`; 422: the customer reset's validation.
+      handleApiError(error, { 400: wrongCode, 422: wrongCode });
     },
     meta: { suppressGlobalError: true },
   });

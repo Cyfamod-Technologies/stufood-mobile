@@ -27,8 +27,8 @@ export interface OrderSummary {
   /** Delivered and not rated yet. */
   canRate: boolean;
   paymentType: "online" | "cash";
-  /** Minutes from placing to the door (vendor estimate). */
-  etaMinutes: number;
+  /** Minutes from placing to the door (vendor estimate); null when unknown. */
+  etaMinutes: number | null;
 }
 
 export interface OrderLine {
@@ -107,7 +107,8 @@ export interface ReviewInput {
 }
 
 export interface AppNotification {
-  id: number;
+  /** Database notifications use uuid strings in the real API. */
+  id: number | string;
   title: string;
   body: string;
   /** "2m", "20m", "3d". */
@@ -129,4 +130,61 @@ export interface AppNotification {
   vendorLogo: string | null;
   /** Set on "Build your plate" events: opens that plate request. */
   plateId?: number | null;
+}
+
+// ---------------------------------------------------------------------------
+// Backend shapes (real API): PurchaseHistoryController, NotificationController.
+// ---------------------------------------------------------------------------
+
+/** PurchaseHistoryItemsCollection item. */
+export interface RawOrderLine {
+  id: number;
+  product_id: number;
+  product_name: string;
+  variation: string | null;
+  price: string;
+  quantity: number;
+  reviewed: boolean;
+  reviewable: boolean;
+}
+
+/** PurchaseHistoryCollection item (customer orders, rider order details). */
+export interface RawOrder {
+  id: number;
+  code: string;
+  shop_name: string;
+  shop_slug?: string;
+  shop_logo: string | null;
+  items?: RawOrderLine[];
+  shipping_address: {
+    name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    phone?: string | null;
+  } | null;
+  seller_address?: unknown;
+  payment_type: string;
+  shipping_type: string | null;
+  payment_status: "paid" | "unpaid" | string;
+  delivery_status: string;
+  delivery_status_string?: string;
+  grand_total: string;
+  plane_grand_total?: number;
+  coupon_discount: string;
+  shipping_cost: string;
+  subtotal: string;
+  /** "d-m-Y". */
+  date: string;
+}
+
+/** GET /all-notification item. `data` depends on the notification class. */
+export interface RawNotification {
+  id: string;
+  read_at: string | null;
+  type?: string;
+  data: { order_id?: number; order_code?: string; status?: string } | null;
+  notification_text: string;
+  image: string | null;
+  /** "December 12 2026, 10:15 am". */
+  date: string;
 }

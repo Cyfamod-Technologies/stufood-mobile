@@ -4,7 +4,6 @@ import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "~/components/ui/text";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
-import { cn } from "~/lib/utils/helpers";
 import { notifyInfo } from "~/lib/utils/toast";
 
 type Provider = "google" | "apple";
@@ -99,46 +98,6 @@ export function SocialRound({ provider, onPress }: SocialProps) {
       className="h-14 w-14 items-center justify-center rounded-full border border-border bg-field active:opacity-90"
     >
       <Ionicons name={config.icon} size={24} color={colors.foreground} />
-    </Pressable>
-  );
-}
-
-interface FingerprintButtonProps {
-  onPress: () => void;
-  /** 56px next to "Log in" (default) or the 72px hero inside the sheet. */
-  large?: boolean;
-  disabled?: boolean;
-}
-
-// Tinted round fingerprint button: next to "Log in" and inside the unlock sheet.
-export function FingerprintButton({
-  onPress,
-  large,
-  disabled,
-}: FingerprintButtonProps) {
-  const colors = useThemeColors();
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={
-        large ? "Scan fingerprint" : "Log in with fingerprint"
-      }
-      className={cn(
-        "items-center justify-center rounded-full border active:opacity-80",
-        large
-          ? "h-[72px] w-[72px] border-tint-border bg-tint-border"
-          : "h-[52px] w-[52px] border-border bg-field",
-        disabled && "opacity-50",
-      )}
-    >
-      <Ionicons
-        name={large ? "finger-print" : "shield-checkmark-outline"}
-        size={large ? 36 : 22}
-        color={large ? colors["brand-text"] : colors.primary}
-      />
     </Pressable>
   );
 }

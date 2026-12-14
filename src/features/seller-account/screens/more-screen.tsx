@@ -155,7 +155,7 @@ export function MoreScreen() {
         visible={confirming}
         onClose={() => setConfirming(false)}
         title="Log out of Stufood Vendor?"
-        message="You will need your password or fingerprint to log in again."
+        message="You will need your password to log in again."
         icon="log-out-outline"
         tone="error"
         destructive

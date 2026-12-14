@@ -1,10 +1,23 @@
-import type { DeliveryStatus, PaymentStatus } from "./types";
+import type { CancelReasonKey, DeliveryStatus, PaymentStatus } from "./types";
 
 export const ORDERS_PER_PAGE = 10;
+
+export const CANCEL_NOTE_MAX = 140;
+
+/** The reasons offered when a vendor cancels an order. */
+export const CANCEL_REASONS: { key: CancelReasonKey; label: string }[] = [
+  { key: "item_unavailable", label: "Item not available" },
+  { key: "too_busy", label: "Shop is too busy" },
+  { key: "closing_soon", label: "Closing soon or closed" },
+  { key: "cannot_deliver", label: "Can't deliver to that area" },
+  { key: "combination", label: "Combination not possible" },
+  { key: "other", label: "Other" },
+];
 
 export const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
   pending: "Pending",
   confirmed: "Confirmed",
+  ready_to_deliver: "Ready",
   picked_up: "Picked up",
   on_the_way: "On the way",
   delivered: "Delivered",
@@ -15,6 +28,7 @@ export const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
 export const DELIVERY_STEPS: DeliveryStatus[] = [
   "pending",
   "confirmed",
+  "ready_to_deliver",
   "picked_up",
   "on_the_way",
   "delivered",
@@ -24,6 +38,7 @@ export const DELIVERY_STEPS: DeliveryStatus[] = [
 export const STATUS_OPTIONS: { value: DeliveryStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
+  { value: "ready_to_deliver", label: "Ready for pickup" },
   { value: "picked_up", label: "Picked up" },
   { value: "on_the_way", label: "On the way" },
   { value: "delivered", label: "Delivered" },
@@ -36,6 +51,7 @@ export const DELIVERY_FILTERS: { value: DeliveryStatus | ""; label: string }[] =
     { value: "", label: "All" },
     { value: "pending", label: "Pending" },
     { value: "confirmed", label: "Confirmed" },
+    { value: "ready_to_deliver", label: "Ready" },
     { value: "picked_up", label: "Picked up" },
     { value: "on_the_way", label: "On the way" },
     { value: "delivered", label: "Delivered" },

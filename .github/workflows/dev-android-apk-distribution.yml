@@ -61,10 +61,10 @@ jobs:
 
       - name: Validate required GitHub secrets
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           EXPO_PUBLIC_SENTRY_DSN_CUSTOMER: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN_CUSTOMER }}
           EXPO_PUBLIC_SENTRY_DSN_VENDOR: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN_VENDOR }}
-          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH || vars.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT_CUSTOMER: ${{ secrets.SENTRY_PROJECT_CUSTOMER }}
           SENTRY_PROJECT_VENDOR: ${{ secrets.SENTRY_PROJECT_VENDOR }}
@@ -93,7 +93,11 @@ jobs:
 
           for name in "${required_vars[@]}"; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Missing GitHub Actions secret: ${name}"
+              if [[ "$name" == "EXPO_PUBLIC_API_BASE_URL" || "$name" == "EXPO_PUBLIC_ENABLE_THEME_SWITCH" ]]; then
+                echo "::error::Missing GitHub Actions secret or repository variable: ${name}"
+              else
+                echo "::error::Missing GitHub Actions secret: ${name}"
+              fi
               missing=1
             fi
           done
@@ -159,13 +163,14 @@ jobs:
       - name: Create production env file for native builds
         run: |
           cat > .env.prod <<'EOF'
-          EXPO_PUBLIC_API_BASE_URL=${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL=${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           EXPO_PUBLIC_SENTRY_DSN_CUSTOMER=${{ secrets.EXPO_PUBLIC_SENTRY_DSN_CUSTOMER }}
           EXPO_PUBLIC_SENTRY_DSN_VENDOR=${{ secrets.EXPO_PUBLIC_SENTRY_DSN_VENDOR }}
           SENTRY_PROJECT_CUSTOMER=${{ secrets.SENTRY_PROJECT_CUSTOMER }}
           SENTRY_PROJECT_VENDOR=${{ secrets.SENTRY_PROJECT_VENDOR }}
           SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
-          EXPO_PUBLIC_ENABLE_THEME_SWITCH=${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_ENABLE_THEME_SWITCH=${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH || vars.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_SYSTEM_KEY=${{ secrets.EXPO_PUBLIC_SYSTEM_KEY || vars.EXPO_PUBLIC_SYSTEM_KEY }}
           EOF
 
       - name: Print runner resources before build

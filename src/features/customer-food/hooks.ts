@@ -7,12 +7,13 @@ import {
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { handleApiError } from "~/lib/utils/error-handler";
 import FoodService from "./api";
-import type { SearchParams } from "./types";
+import type { Dish, SearchParams, VendorMenu } from "./types";
 
 export function useHome() {
   return useQuery({
     queryKey: QUERY_KEYS.customer.home,
     queryFn: FoodService.home,
+    staleTime: 60_000,
   });
 }
 
@@ -29,6 +30,7 @@ export function useMenu(vendorId: number) {
     queryKey: QUERY_KEYS.customer.menu(vendorId),
     queryFn: () => FoodService.menu(vendorId),
     enabled: Number.isFinite(vendorId),
+    staleTime: 60_000,
   });
 }
 
@@ -37,6 +39,7 @@ export function useDish(id: number) {
     queryKey: QUERY_KEYS.customer.dish(id),
     queryFn: () => FoodService.dish(id),
     enabled: Number.isFinite(id),
+    staleTime: 60_000,
   });
 }
 
@@ -57,24 +60,74 @@ export function useTrending() {
   });
 }
 
-/** Heart toggles: refetch what shows hearts (Home, menus, dish) afterwards. */
-function useFavouriteToggle(call: (id: number) => Promise<boolean>) {
+interface FavouriteInput {
+  id: number;
+  /** Current state; the real API has separate add and remove routes. */
+  isFavourite: boolean;
+}
+
+/**
+ * Heart toggles. Optimistic on the screen that shows the heart (the dish or
+ * the vendor menu), rolled back on error, then everything that shows hearts
+ * is refetched (docs/optimistic-updates.md).
+ */
+function useFavouriteToggle(
+  call: (id: number, isFavourite: boolean) => Promise<boolean>,
+  kind: "dish" | "vendor",
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: call,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["customer", "menu"] });
-      void queryClient.invalidateQueries({ queryKey: ["customer", "dish"] });
+    mutationFn: ({ id, isFavourite }: FavouriteInput) => call(id, isFavourite),
+    meta: { suppressGlobalError: true },
+    onMutate: async ({ id, isFavourite }: FavouriteInput) => {
+      const key =
+        kind === "dish"
+          ? QUERY_KEYS.customer.dish(id)
+          : QUERY_KEYS.customer.menu(id);
+      await queryClient.cancelQueries({ queryKey: key });
+      if (kind === "dish") {
+        const previous = queryClient.getQueryData<Dish>(key);
+        if (previous) {
+          queryClient.setQueryData<Dish>(key, {
+            ...previous,
+            isFavourite: !isFavourite,
+          });
+        }
+        return { key, previous };
+      }
+      const previous = queryClient.getQueryData<VendorMenu>(key);
+      if (previous) {
+        queryClient.setQueryData<VendorMenu>(key, {
+          ...previous,
+          vendor: { ...previous.vendor, isFavourite: !isFavourite },
+        });
+      }
+      return { key, previous };
+    },
+    onError: (error, _input, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(context.key, context.previous);
+      }
+      handleApiError(error);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.customer.menus,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.customer.dishes,
+      });
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.customer.home,
       });
-      void queryClient.invalidateQueries({ queryKey: ["customer", "search"] });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.customer.searches,
+      });
     },
-    onError: (error) => handleApiError(error),
   });
 }
 
 export const useToggleVendorFavourite = () =>
-  useFavouriteToggle(FoodService.toggleVendorFavourite);
+  useFavouriteToggle(FoodService.toggleVendorFavourite, "vendor");
 export const useToggleDishFavourite = () =>
-  useFavouriteToggle(FoodService.toggleDishFavourite);
+  useFavouriteToggle(FoodService.toggleDishFavourite, "dish");

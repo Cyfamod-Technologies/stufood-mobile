@@ -12,14 +12,12 @@ import Animated, {
 import { LogoMark, LogoWordmark } from "~/components/logo";
 import { MOTION } from "~/lib/design-tokens";
 import AuthService from "~/features/auth/api";
-import { isBiometricAvailable } from "~/features/auth/biometrics";
 import { VendorChip } from "~/features/auth/components/brand-mark";
 import { useAuthStore } from "~/hooks/use-auth-store";
 import {
   deleteToken,
   getRememberMe,
   getToken,
-  isBiometricEnabled,
   wasOnboardingSeen,
 } from "~/lib/secure-storage";
 import { useThemeStore } from "~/lib/stores/theme-store";
@@ -50,13 +48,6 @@ async function resolveDestination(): Promise<Destination> {
     return toWelcome;
   }
 
-  // Fingerprint on: land on login and let it open the unlock sheet. The
-  // session is only activated once the sensor confirms.
-  if ((await isBiometricEnabled()) && (await isBiometricAvailable())) {
-    return () =>
-      router.replace({ pathname: "/(auth)/login", params: { unlock: "1" } });
-  }
-
   useAuthStore.getState().setAuthToken({ access: token });
   return () => router.replace("/(tabs)");
 }
@@ -64,8 +55,7 @@ async function resolveDestination(): Promise<Destination> {
 // Splash: a dark tile with the Stufood mark scales in, then the wordmark and
 // the VENDOR pill fade up (150 / 300 ms apart). "Reduce motion" skips the
 // movement and fades everything in over 200 ms. Doubles as the app's entry
-// route: it routes to the intro slides, Welcome, the fingerprint unlock or
-// straight into the tabs.
+// route: it routes to the intro slides, Welcome or straight into the tabs.
 export function VendorSplashScreen() {
   const isDark = useThemeStore((s) => s.theme) === "dark";
   const reduced = useReducedMotion();

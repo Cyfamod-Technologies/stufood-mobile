@@ -3,12 +3,12 @@ import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
 import { saveToken } from "~/lib/secure-storage";
-import AuthService from "~/features/auth/api";
 import { getApiMessage } from "~/features/auth/errors";
+import { isDemoMode } from "~/demo/flag";
 import { handleApiError } from "~/lib/utils/error-handler";
 import { notifyError, notifyInfo } from "~/lib/utils/toast";
 import { useRoleStore } from "~/lib/stores/role-store";
-import OnboardingService, { type SignupInput } from "./api";
+import OnboardingService, { type SignupInput, type SignupResult } from "./api";
 import type { IdentifierMethod } from "~/features/auth/types";
 
 export function useSendContactCode() {
@@ -40,27 +40,30 @@ export function useConfirmContactCode() {
   });
 }
 
-/** Creates the account, signs in with it and moves on to the role picker. */
+async function storeSession(access: string) {
+  useAuthStore.getState().setAuthToken({ access });
+  axiosPrivate.defaults.headers.common["Authorization"] = `Bearer ${access}`;
+  await saveToken(access);
+  useRoleStore.getState().setRole("customer");
+}
+
+/** The role picker (next) decides the side of the app. */
+export const openRolePicker = () => router.replace("/(auth)/role");
+
+/**
+ * Creates the account and keeps its session (the signup answers with a
+ * token). In demo mode the contact was verified first, so the role picker
+ * opens straight away. Against the real API the signup
+ * returns the token; when the backend sent a code (`verified` false) the
+ * screen asks for it before the role picker.
+ */
 export function useSignup() {
   return useMutation({
-    mutationFn: async (input: SignupInput) => {
-      await OnboardingService.signup(input);
-      return AuthService.login({
-        email: input.contact,
-        password: input.password,
-        method: input.method,
-        userType: "customer",
-      });
-    },
-    onSuccess: async (token) => {
-      // The role picker (next) decides the side of the app, so start the
-      // session without opening Home.
-      useAuthStore.getState().setAuthToken({ access: token.access });
-      axiosPrivate.defaults.headers.common["Authorization"] =
-        `Bearer ${token.access}`;
-      await saveToken(token.access);
-      useRoleStore.getState().setRole("customer");
-      router.replace("/(auth)/role");
+    mutationFn: (input: SignupInput): Promise<SignupResult> =>
+      OnboardingService.signup(input),
+    onSuccess: async (result) => {
+      await storeSession(result.access);
+      if (isDemoMode || result.verified) openRolePicker();
     },
     onError: (error) => {
       const text = getApiMessage(error);

@@ -13,23 +13,29 @@ import { Chip } from "~/components/ui/chip";
 import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { ScreenHeader } from "~/components/ui/screen-header";
 import { QueryErrorState } from "~/components/query-error-state";
-import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
-import {
-  PlateRequestCard,
-  PlateRequestCardSkeleton,
-} from "~/features/seller-plates/components/plate-request-card";
-import { useNeedsResponse } from "~/features/seller-plates/hooks";
+// DISABLED(plate): plate requests are switched off. To re-enable, uncomment
+// every DISABLED(plate) block in this file and drop the plate-free lines that
+// replace them (each block says which).
+// import { isPlateRequestsEnabled } from "~/features/seller-plates/config";
+// import {
+//   PlateRequestCard,
+//   PlateRequestCardSkeleton,
+// } from "~/features/seller-plates/components/plate-request-card";
+// import { useNeedsResponse } from "~/features/seller-plates/hooks";
 import { DELIVERY_FILTERS, PAYMENT_FILTERS } from "../constants";
 import { useOrders } from "../hooks";
 import type { DeliveryStatus, OrderSummary, PaymentStatus } from "../types";
 import { OrderCard, OrderCardSkeleton } from "./order-card";
 
-// "needs_response" is the plate-request chip: it is not an order status, so it
-// never reaches the orders API.
-type FilterValue = DeliveryStatus | "" | "needs_response";
+// DISABLED(plate): to re-enable, use this instead of the line below:
+// // "needs_response" is the plate-request chip: it is not an order status, so
+// // it never reaches the orders API.
+// type FilterValue = DeliveryStatus | "" | "needs_response";
+type FilterValue = DeliveryStatus | "";
 
 function parseStatusParam(value: string | undefined): FilterValue {
-  if (value === "needs_response" && isPlateRequestsEnabled) return value;
+  // DISABLED(plate):
+  // if (value === "needs_response" && isPlateRequestsEnabled) return value;
   const match = DELIVERY_FILTERS.find((f) => f.value && f.value === value);
   return match ? (match.value as DeliveryStatus) : "";
 }
@@ -47,7 +53,8 @@ export function OrdersScreen() {
   const [delivery, setDelivery] = useState<FilterValue>(
     parseStatusParam(params.status),
   );
-  const plates = useNeedsResponse();
+  // DISABLED(plate):
+  // const plates = useNeedsResponse();
   const [payment, setPayment] = useState<PaymentStatus | "">("");
   const [pulling, setPulling] = useState(false);
 
@@ -62,7 +69,9 @@ export function OrdersScreen() {
     }
   }
 
-  const onlyPlates = delivery === "needs_response";
+  // DISABLED(plate): to re-enable, use this instead of `onlyPlates = false`:
+  // const onlyPlates = delivery === "needs_response";
+  const onlyPlates = false;
   const query = useOrders(
     {
       deliveryStatus: onlyPlates ? undefined : delivery || undefined,
@@ -92,38 +101,44 @@ export function OrdersScreen() {
 
   const refresh = useCallback(() => {
     setPulling(true);
-    Promise.all([
-      onlyPlates ? Promise.resolve() : refetch(),
-      isPlateRequestsEnabled ? plates.refetch() : Promise.resolve(),
-    ]).finally(() => setPulling(false));
-  }, [refetch, plates, onlyPlates]);
+    // DISABLED(plate): to re-enable, use this instead of the two lines below:
+    // Promise.all([
+    //   onlyPlates ? Promise.resolve() : refetch(),
+    //   isPlateRequestsEnabled ? plates.refetch() : Promise.resolve(),
+    // ]).finally(() => setPulling(false));
+    // }, [refetch, plates, onlyPlates]);
+    refetch().finally(() => setPulling(false));
+  }, [refetch]);
 
-  // Plate requests sit above the orders: all of them under "All", only the
-  // ones waiting for an answer under "Needs response", none under the order
-  // status chips.
-  const plateRows = !isPlateRequestsEnabled
-    ? []
-    : onlyPlates
-      ? plates.pending
-      : delivery === "" && payment === ""
-        ? (plates.data ?? [])
-        : [];
-  const filterOptions = useMemo(
-    () =>
-      isPlateRequestsEnabled
-        ? [
-            {
-              value: "needs_response" as const,
-              label: plates.pending.length
-                ? `Needs response ${plates.pending.length}`
-                : "Needs response",
-              icon: "timer-outline" as const,
-            },
-            ...DELIVERY_FILTERS,
-          ]
-        : DELIVERY_FILTERS,
-    [plates.pending.length],
-  );
+  // DISABLED(plate): to re-enable, use this instead of the two lines below it:
+  // // Plate requests sit above the orders: all of them under "All", only the
+  // // ones waiting for an answer under "Needs response", none under the order
+  // // status chips.
+  // const plateRows = !isPlateRequestsEnabled
+  //   ? []
+  //   : onlyPlates
+  //     ? plates.pending
+  //     : delivery === "" && payment === ""
+  //       ? (plates.data ?? [])
+  //       : [];
+  // const filterOptions = useMemo(
+  //   () =>
+  //     isPlateRequestsEnabled
+  //       ? [
+  //           {
+  //             value: "needs_response" as const,
+  //             label: plates.pending.length
+  //               ? `Needs response ${plates.pending.length}`
+  //               : "Needs response",
+  //             icon: "timer-outline" as const,
+  //           },
+  //           ...DELIVERY_FILTERS,
+  //         ]
+  //       : DELIVERY_FILTERS,
+  //   [plates.pending.length],
+  // );
+  const plateRows: never[] = [];
+  const filterOptions = DELIVERY_FILTERS;
 
   const header = (
     <View className="gap-4 pb-2">
@@ -145,7 +160,8 @@ export function OrdersScreen() {
           <Chip
             key={option.value || "all"}
             label={option.label}
-            icon={"icon" in option ? option.icon : undefined}
+            // DISABLED(plate): only the plate chip had an icon:
+            // icon={"icon" in option ? option.icon : undefined}
             selected={option.value === delivery}
             onPress={() => setDelivery(option.value)}
           />
@@ -159,19 +175,22 @@ export function OrdersScreen() {
           />
         ))}
       </View>
+      {/* DISABLED(plate): see the imports above.
       {plates.isPending && isPlateRequestsEnabled && !query.isPending ? (
         <PlateRequestCardSkeleton />
       ) : null}
       {plateRows.map((request) => (
         <PlateRequestCard key={request.id} request={request} />
       ))}
+      */}
     </View>
   );
 
   let empty: ReactElement | null;
   if (onlyPlates) {
+    // DISABLED(plate): `plates.isPending ||` removed from the next line.
     empty =
-      plates.isPending || plateRows.length > 0 ? null : (
+      plateRows.length > 0 ? null : (
         <EmptyState
           icon="checkmark-done-outline"
           title="Nothing needs a response"

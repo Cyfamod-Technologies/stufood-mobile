@@ -8,6 +8,7 @@ import {
   buildCommissions,
   buildPayments,
   buildWithdrawals,
+  MINIMUM_WITHDRAWAL,
 } from "./data/money";
 import { buildTickets } from "./data/support";
 import { FOOD_SHOP_SEED, packageExpiry } from "./data/shops";
@@ -51,6 +52,8 @@ const FRESH_SHOP: ShopInfo = {
   bank_acc_name: null,
   bank_acc_no: null,
   bank_routing_no: null,
+  // Proposed field (V-03): unverified, so Withdraw shows the blocked state.
+  bank_verified: false,
   products: 0,
   orders: 0,
   sales: "₦0.00",
@@ -116,7 +119,16 @@ export function refreshShop(db: DemoDb): ShopInfo {
     (o) => o.deliveryStatus === "delivered",
   ).length;
   db.shop.sales = naira(paid.reduce((sum, o) => sum + orderTotal(o), 0));
-  db.shop.admin_to_pay = naira(db.balance);
+  // `db.balance` is what can still be withdrawn; like the backend,
+  // `admin_to_pay` also holds the withdrawals that are pending.
+  const pending = db.withdrawals
+    .filter((w) => w.status === "Pending")
+    .reduce((sum, w) => sum + w.amount, 0);
+  db.shop.admin_to_pay = naira(db.balance + pending);
+  db.shop.pending_withdrawal = pending;
+  db.shop.available_balance = db.balance;
+  db.shop.minimum_withdrawal = MINIMUM_WITHDRAWAL;
+  db.shop.followers = db.shop.followers ?? 0;
   db.shop.package_invalid_at = packageExpiry(db.now);
   return db.shop;
 }

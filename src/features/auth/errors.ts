@@ -6,12 +6,18 @@ import type { LoginFailure } from "./types";
 export function getApiMessage(error: unknown): string | null {
   if (!isAxiosError(error)) return null;
   const data = error.response?.data as ApiErrorResponse | undefined;
-  const message = data?.message ?? data?.detail ?? data?.error;
+  const raw: unknown = data?.message ?? data?.detail ?? data?.error;
+  // Validation failures in AuthController (signup, login) send a list.
+  const message = Array.isArray(raw)
+    ? raw.filter((part) => typeof part === "string").join(" ")
+    : raw;
   return typeof message === "string" && message.length > 0 ? message : null;
 }
 
 /**
- * Classifies a failed POST /auth/login by the real AuthController messages:
+ * Classifies a failed POST /auth/login. AuthController sends `code`
+ * ("suspended", "under_review") on the seller 401s; the messages are the
+ * fallback for older backends:
  * - "User is banned"                                   -> suspended
  * - "Your seller account is under review. We will
  *    notify you once approved."                        -> under-review
@@ -20,6 +26,9 @@ export function getApiMessage(error: unknown): string | null {
  */
 export function classifyLoginError(error: unknown): LoginFailure {
   if (!isAxiosError(error) || error.response?.status !== 401) return "other";
+  const code = (error.response.data as { code?: unknown } | undefined)?.code;
+  if (code === "suspended") return "suspended";
+  if (code === "under_review") return "under-review";
   const message = (getApiMessage(error) ?? "").toLowerCase();
 
   if (message.includes("banned") || message.includes("suspended")) {

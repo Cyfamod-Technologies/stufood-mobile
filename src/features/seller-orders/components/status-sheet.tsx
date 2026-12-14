@@ -16,9 +16,11 @@ interface StatusSheetProps {
   onCancelOrder: () => void;
 }
 
-// "Update delivery status" sheet. The backend does not enforce locks, so the
-// app asks for confirmation before the two final statuses. There is no
-// tracking code field: the API has nowhere to store one.
+// "Update delivery status" sheet, offered for every open order (not
+// delivered, not cancelled). The backend refuses changes to delivered and
+// cancelled orders (422) but allows any other jump, so the app asks for
+// confirmation before the two final statuses; cancelling needs a reason. There is no tracking code
+// field: the seller API has nowhere to store one.
 export function StatusSheet({
   visible,
   onClose,
@@ -54,7 +56,8 @@ function StatusSheetBody({
       return;
     }
     if (selected === "cancelled") {
-      // The reason sheet confirms (and the customer sees the reason).
+      // Vendors may cancel any open order, but must give a reason: the
+      // reason sheet asks for it and confirms.
       onCancelOrder();
       return;
     }

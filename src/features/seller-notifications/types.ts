@@ -8,6 +8,8 @@ export type NotificationFilter = "all" | "orders" | "menu" | "payouts";
 export interface RawNotification {
   id: string;
   isChecked: boolean;
+  /** ISO timestamp, null while unread (missing on older backends). */
+  read_at?: string | null;
   /** Laravel notification class, e.g. "App\\Notifications\\OrderNotification". */
   type: string;
   data: Record<string, unknown>;

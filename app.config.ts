@@ -249,20 +249,6 @@ export default ({ config }: ConfigContext): ExpoConfig =>
             "Allow $(PRODUCT_NAME) to use your camera so you can take photos to upload.",
         },
       ],
-      // Vendor app only: fingerprint / Face ID unlock. The plugin adds the iOS
-      // NSFaceIDUsageDescription string (without it Face ID cannot be used) and
-      // the Android biometric permissions.
-      ...(ROUTE === "vendor"
-        ? ([
-            [
-              "expo-local-authentication",
-              {
-                faceIDPermission:
-                  "Allow $(PRODUCT_NAME) to use Face ID to unlock your shop account.",
-              },
-            ],
-          ] satisfies NonNullable<ExpoConfig["plugins"]>)
-        : []),
       [
         "expo-build-properties",
         {

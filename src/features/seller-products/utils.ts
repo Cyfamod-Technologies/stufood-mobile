@@ -1,13 +1,17 @@
 import type { HandlingTagKey } from "~/components/ui/handling-tag";
-import { DAYS, LOW_STOCK_THRESHOLD } from "./constants";
+import { DAYS, DEFAULT_SCHEDULE_DAYS, LOW_STOCK_THRESHOLD } from "./constants";
 import { normaliseNumber } from "./schemas";
 import type { FoodFormValues } from "./schemas";
 import type {
   CategoryNode,
   CategoryOption,
   CreateProductPayload,
+  FoodDay,
   FoodMeta,
+  ProductForEdit,
+  RawUpload,
   SellerProduct,
+  UpdateProductPayload,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -221,6 +225,124 @@ export function buildFoodPayload(
       auto_stock_based: limited,
       manual_override: values.sold_out ? "sold_out" : "auto",
       handling_tags: values.handling_tags,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Edit (GET /seller/products/edit/{id} -> form -> POST products/update/{id})
+// ---------------------------------------------------------------------------
+
+function metaOf(product: ProductForEdit): FoodMeta {
+  const meta = product.food_meta;
+  return meta && !Array.isArray(meta) ? meta : {};
+}
+
+const truthy = (value: number | boolean | string | null | undefined) =>
+  value === true || Number(value) === 1;
+
+/** "2500.00" / 2500 -> "2500"; 2500.5 -> "2500.50". */
+function priceText(value: number | string): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "";
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+}
+
+/** Variant (size/colour) items are edited on the website only. */
+export function hasVariants(product: ProductForEdit): boolean {
+  return truthy(product.variant_product);
+}
+
+/** Saved photos for the picker: the cover first, then the others. */
+export function existingPhotos(product: ProductForEdit): RawUpload[] {
+  const cover = product.thumbnail_img?.data ?? [];
+  const rest = product.photos?.data ?? [];
+  const seen = new Set<number>();
+  return [...cover, ...rest].filter((photo) => {
+    if (seen.has(photo.id)) return false;
+    seen.add(photo.id);
+    return Boolean(photo.url);
+  });
+}
+
+/** The stored item as form values (fields the app does not edit are kept by
+ * `buildFoodUpdatePayload`). */
+export function toFoodFormValues(product: ProductForEdit): FoodFormValues {
+  const meta = metaOf(product);
+  const limited = meta.stock_mode !== "unlimited";
+  const stock =
+    product.stocks?.data?.reduce((sum, row) => sum + Number(row.qty || 0), 0) ??
+    Number(product.current_stock ?? 0);
+  const slot = meta.time_slots?.[0];
+  const days = (meta.available_days ?? []).filter((day): day is FoodDay =>
+    DAYS.some((d) => d.value === day),
+  );
+  const unit = (product.product_unit ?? "").trim();
+
+  return {
+    name: product.product_name ?? "",
+    category_id: product.category_id ? String(product.category_id) : "",
+    short_description: meta.short_description ?? "",
+    delivery_options:
+      meta.delivery_options && meta.delivery_options.length > 0
+        ? meta.delivery_options
+        : ["delivery"],
+    prep_time_value:
+      meta.prep_time_value != null ? String(meta.prep_time_value) : "",
+    prep_time_unit: meta.prep_time_unit ?? "minutes",
+    unit_price: priceText(product.unit_price),
+    unit: /^[A-Za-z\s]+$/.test(unit) ? unit : "portion",
+    stock_mode: limited ? "limited" : "unlimited",
+    current_stock: limited ? String(Math.max(0, stock)) : "",
+    availability_mode:
+      meta.availability_mode === "scheduled" ? "scheduled" : "always",
+    available_days: days.length > 0 ? days : [...DEFAULT_SCHEDULE_DAYS],
+    time_from: slot?.start ?? "",
+    time_to: slot?.end ?? "",
+    sold_out: meta.manual_override === "sold_out",
+    // Not stored by the API yet (TODO(backend), see FoodMetaPayload).
+    handling_tags: ["hot"],
+  };
+}
+
+/**
+ * Body of POST /seller/products/update/{id}. The update replaces the whole
+ * item, so it carries over what the form does not show: the language,
+ * description, tags, published state, the sizes / add-ons / combo deals set up
+ * on the website, and an "always available" override.
+ */
+export function buildFoodUpdatePayload(
+  values: FoodFormValues,
+  photoIds: number[],
+  product: ProductForEdit,
+): UpdateProductPayload {
+  const base = buildFoodPayload(values, photoIds);
+  const meta = metaOf(product);
+  const tags = (product.tags ?? "")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
+  return {
+    ...base,
+    lang: product.lang,
+    ...(product.description ? { description: product.description } : {}),
+    tags: tags.length > 0 ? tags : ["[]"],
+    button: truthy(product.published) ? "publish" : "unpublish",
+    food_meta: base.food_meta && {
+      ...base.food_meta,
+      ...(meta.ingredients ? { ingredients: meta.ingredients } : {}),
+      ...(meta.special_instructions
+        ? { special_instructions: meta.special_instructions }
+        : {}),
+      ...(meta.sizes?.length ? { sizes: meta.sizes } : {}),
+      ...(meta.addons?.length ? { addons: meta.addons } : {}),
+      ...(meta.combo_deals?.length ? { combo_deals: meta.combo_deals } : {}),
+      manual_override: values.sold_out
+        ? "sold_out"
+        : meta.manual_override === "available"
+          ? "available"
+          : "auto",
     },
   };
 }

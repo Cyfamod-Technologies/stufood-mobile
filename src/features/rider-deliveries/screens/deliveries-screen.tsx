@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
+import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip } from "~/components/ui/chip";
@@ -57,6 +58,7 @@ export function DeliveriesScreen() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<DeliveryTab>("assigned");
   const list = useDeliveries(tab);
+  const pull = usePullToRefresh([list.refetch]);
   const current = TABS.find((t) => t.value === tab) ?? TABS[0];
   const items: DeliveryItem[] = foodFirst(list.data ?? []);
   const food = items.filter((i) => i.item_type === "food");
@@ -70,6 +72,12 @@ export function DeliveriesScreen() {
 
   return (
     <ScrollView
+      refreshControl={
+        <RefreshControl
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.onRefresh()}
+        />
+      }
       className="flex-1 bg-transparent"
       contentContainerStyle={{
         paddingTop: insets.top + 12,

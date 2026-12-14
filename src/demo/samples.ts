@@ -8,6 +8,7 @@ import type {
   VerificationFormValues,
 } from "~/features/seller-account/types";
 import type { TicketValues } from "~/features/seller-support/schemas";
+import type { VendorRegisterFormValues } from "~/features/auth/schemas";
 import { DEMO_PASSWORD, DEMO_RESET_CODE } from "./data/accounts";
 import type { DemoImageKey } from "./images";
 import { pickDemoDocument, queueDemoPhotos } from "./picker";
@@ -163,6 +164,53 @@ export function verificationSample(
     }
   }
   return values;
+}
+
+/**
+ * Shop registration: a non-student, a student (University of Lagos, school
+ * email on its demo domain), then the email + password of the Stuqet demo
+ * seller, which opens "You already have a Stuqet account" (proposed V-24).
+ * Every new shop confirms with code 123456.
+ */
+export function registerSample(): VendorRegisterFormValues {
+  const base = {
+    password: DEMO_PASSWORD,
+    password_confirmation: DEMO_PASSWORD,
+    school_id: "",
+    school_email: "",
+  };
+  const run = counters.register ?? 0;
+  return cycle<VendorRegisterFormValues>("register", [
+    {
+      ...base,
+      name: "Bisi Adewale",
+      email: `bisi${run || ""}@example.com`,
+      phone: "08031112222",
+      shop_name: "Bisi's Buka",
+      address: "Block C, Jaja Hall, Akoka, Lagos",
+      student_status: "non_student",
+    },
+    {
+      ...base,
+      name: "Chidi Okafor",
+      email: `chidi${run || ""}@example.com`,
+      phone: "08143334444",
+      shop_name: "Chidi Chops",
+      address: "Room 12, Mariere Hall, Akoka",
+      student_status: "student",
+      school_id: "15",
+      school_email: `chidi.okafor${run || ""}@live.unilag.test`,
+    },
+    {
+      ...base,
+      name: "Tunde Ade",
+      email: "seller@stuqet.com",
+      phone: "08063456789",
+      shop_name: "Tunde's Kitchen",
+      address: "Opposite Faculty of Arts, Akoka",
+      student_status: "non_student",
+    },
+  ]);
 }
 
 export const authSample = {

@@ -15,6 +15,19 @@ const MONTHS = [
   "Dec",
 ] as const;
 
+/**
+ * The API's `d-m-Y` and `d-m-Y H:i` dates as `Y-m-dTH:i` (local time), which
+ * the formatters below parse. Other values are returned unchanged.
+ */
+export function fromApiDate(value: string | null | undefined): string {
+  const match = /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2}))?$/.exec(
+    (value ?? "").trim(),
+  );
+  if (!match) return value ?? "";
+  const [, day, month, year, hours = "00", minutes = "00"] = match;
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
 function parse(value: string): Date | null {
   const date = new Date(value.includes("T") ? value : value.replace(" ", "T"));
   return Number.isNaN(date.getTime()) ? null : date;

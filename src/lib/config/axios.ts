@@ -40,7 +40,32 @@ export const axiosPrivate = createAxiosInstance();
 function rejectWhenResultFalse(instance: AxiosInstance) {
   instance.interceptors.response.use((response) => {
     const data = response.data as
-      { result?: boolean; message?: unknown } | undefined;
+      | {
+          result?: boolean;
+          success?: boolean;
+          status?: unknown;
+          message?: unknown;
+        }
+      | undefined;
+    // Unknown /api paths hit the backend's Route::fallback, which answers
+    // HTTP 200 `{ success: false, status: 404, message: "Invalid Route" }`.
+    // Report it as the 404 it is (routes the app calls but the backend lacks,
+    // see docs/customer-api-integration.md).
+    if (
+      data &&
+      typeof data === "object" &&
+      data.success === false &&
+      data.status === 404
+    ) {
+      response.status = 404;
+      throw new AxiosError(
+        typeof data.message === "string" ? data.message : "Invalid Route",
+        AxiosError.ERR_BAD_REQUEST,
+        response.config,
+        response.request,
+        response,
+      );
+    }
     if (data && typeof data === "object" && data.result === false) {
       const message = Array.isArray(data.message)
         ? data.message.join(" ")

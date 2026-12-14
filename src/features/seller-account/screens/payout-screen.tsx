@@ -58,7 +58,7 @@ function PayoutForm({ shop }: { shop: ShopInfo }) {
       bank_name: shop.bank_name ?? "",
       bank_acc_name: shop.bank_acc_name ?? "",
       bank_acc_no: shop.bank_acc_no ?? "",
-      bank_routing_no: shop.bank_routing_no ?? "",
+      bank_routing_no: String(shop.bank_routing_no ?? ""),
     },
   });
 
@@ -97,7 +97,9 @@ function PayoutForm({ shop }: { shop: ShopInfo }) {
   const confirmed = resolveActive && resolved.status === "confirmed";
   const blocked = checking || notFound || unavailable;
 
-  // shop-update nulls any payment field that is missing, so all six are sent.
+  // shop-update is a partial update. The routing number is not editable here
+  // and is validated as an integer (a bank code such as "058" fails), so it
+  // is left out and keeps its stored value.
   const onSubmit = handleSubmit((values) => {
     update.mutate(
       {
@@ -106,7 +108,6 @@ function PayoutForm({ shop }: { shop: ShopInfo }) {
         bank_name: values.bank_name,
         bank_acc_name: values.bank_acc_name,
         bank_acc_no: values.bank_acc_no,
-        bank_routing_no: values.bank_routing_no,
       },
       {
         onSuccess: (message) => {

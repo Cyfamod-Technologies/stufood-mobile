@@ -28,6 +28,26 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     name: "Sade Bello",
   },
   {
+    kind: "verify",
+    label: "Confirm email",
+    hint: "Asks for the emailed code first (code 123456), then an empty shop",
+    email: "verify@stuqet.com",
+    phone: "08096789012",
+    password: DEMO_PASSWORD,
+    userId: 4024,
+    name: "Sade Bello",
+  },
+  {
+    kind: "stuqet",
+    label: "Stuqet seller",
+    hint: "Has a Stuqet (product) shop: verify with code 123456 to join Stufood. Also try registering with this email and password",
+    email: "seller@stuqet.com",
+    phone: "08063456789",
+    password: DEMO_PASSWORD,
+    userId: 4026,
+    name: "Tunde Ade",
+  },
+  {
     kind: "suspended",
     label: "Suspended",
     hint: "Shows the suspended screen",
@@ -39,10 +59,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
+/** Shops registered through the form in this session (until reload). */
+export const REGISTERED_ACCOUNTS: DemoAccount[] = [];
+
 export function findAccount(identifier: string): DemoAccount | undefined {
   const value = identifier.trim().toLowerCase();
   const digits = value.replace(/[^\d]/g, "");
-  return DEMO_ACCOUNTS.find(
+  return [...REGISTERED_ACCOUNTS, ...DEMO_ACCOUNTS].find(
     (account) =>
       account.email === value ||
       (digits.length >= 7 && account.phone.endsWith(digits.slice(-10))),

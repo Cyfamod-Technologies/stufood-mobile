@@ -19,6 +19,7 @@ import {
   usePayments,
   useWithdrawals,
 } from "../hooks";
+import { availableBalanceText } from "../utils";
 
 type MoneyTab = "earnings" | "payments" | "withdrawals";
 
@@ -47,7 +48,7 @@ export function MoneyScreen() {
     <View className="gap-4">
       <ScreenHeader title="Money" />
       <BalanceCard
-        balance={shop.data?.admin_to_pay}
+        balance={availableBalanceText(shop.data)}
         loading={shop.isPending}
         error={shop.isError}
         onRetry={() => shop.refetch()}

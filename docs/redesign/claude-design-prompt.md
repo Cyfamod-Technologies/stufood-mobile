@@ -136,7 +136,7 @@ Field height 52, radius 14. Button height 56, fully round (pill). Card radius 20
 ```
 
 - Both apps share one component library, so **one design system** serves both. Only the logo tile, the VENDOR pill and navigation differ.
-- Auth is token based. Biometric (fingerprint / Face ID) can unlock a saved session. Sessions can expire.
+- Auth is token based. Sessions can expire.
 - Server state loads asynchronously, so **every data screen needs four states**: loading (skeleton shimmer, not spinners), empty (illustration + one action), error (message + Retry), and offline (a banner at the top). Show these in the design.
 - Toasts: floating cards pinned to the top (success, info, warning, error), 3 visible at most, dismiss by swipe.
 - Platform shell: an offline banner, a force-update modal ("Update required") and an OTA "Restart to update" banner exist on every screen. Design those three once on Page 3.
@@ -271,9 +271,8 @@ Design every flow below as a labelled row of frames. For each screen also design
    - **Food you like:** multi-select food-type chips with photos.
    - **Delivery address:** state, city, area, street address, phone, "make default".
    - **Notifications:** permission explainer with benefits.
-   - **Fingerprint / Face ID:** enable biometric login.
    - **All set:** success hero with confetti and a "Start ordering" button.
-7. **Log in:** segmented **Email | Phone**, password, "Forgot password?", fingerprint shortcut, Google and Apple, link to Create account. States: wrong password error, account locked.
+7. **Log in:** segmented **Email | Phone**, password, "Forgot password?", Google and Apple, link to Create account. States: wrong password error, account locked.
 8. **Forgot password** → **Check your inbox / enter code** → **Reset password** (new password with strength meter) → **Reset success**.
 
 ## 6.2 Customer: Home, Search, restaurant and dish
@@ -283,7 +282,7 @@ Design every flow below as a labelled row of frames. For each screen also design
 3. **Restaurant:** cover photo, logo, name, rating, ETA, prep time, delivery fee, supported modes, favourite heart; "Closed right now" notice (opens at 11:00); sticky menu section tabs; dish rows with photo, price and a quick add button; sold-out and scheduled dishes dimmed with a label; **floating cart bar** at the bottom ("2 items · ₦6,500 · View cart"); the **floating "Build your plate" button** _(new)_ sits just above the cart bar, only when this shop has the feature on and at least one item available (hidden otherwise, disabled with the "Opens 11:00" notice when the shop is closed).
 4. **Dish detail:** large photo, name, description, prep time, **size** options (radio, priced), **add-ons** (checkboxes, priced), note to the vendor, quantity stepper, mode selector, **Add to cart · ₦x** button, sold-out and scheduled variants, "Start a new cart?" dialog when switching vendors.
 
-## 6.2b Build your plate _(new feature)_
+## 6.2b Build your plate _(new feature; disabled in the apps since b16, code kept)_
 
 The customer builds their own meal from the shop's single items (rice, stew, meat, sides, drinks), sees the total, and sends it to the vendor. The vendor accepts or declines. **The customer pays only after the vendor accepts.** One plate per request, kept separate from the normal cart (it does not mix with dishes in the cart).
 
@@ -353,11 +352,10 @@ Profile header (avatar, name, school), then rows: **Delivery addresses**, **Food
 ## 7.1 Entry and auth
 
 1. **Splash (animated, vendor version)** → **Onboarding slides** (3) → **Welcome** (Log in, and a "Register your shop on the web" link).
-2. **Log in:** segmented **Email | Phone**, password, forgot link, fingerprint option.
-3. **Fingerprint login** (returning vendor) and **Enable fingerprint** prompt after first login.
-4. **Forgot password** → **Check your inbox** → **Reset password** → **Reset success**.
-5. **Account state screens:** **Under review** (shop being verified), **Suspended** (reason and contact support), **Session expired** (sign in again).
-6. **Terms** and **Privacy** (legal screens).
+2. **Log in:** segmented **Email | Phone**, password, forgot link.
+3. **Forgot password** → **Check your inbox** → **Reset password** → **Reset success**.
+4. **Account state screens:** **Under review** (shop being verified), **Suspended** (reason and contact support), **Session expired** (sign in again).
+5. **Terms** and **Privacy** (legal screens).
 
 ## 7.2 Home
 
@@ -368,7 +366,7 @@ Greeting with shop name and logo, notifications bell with badge, messages button
 - **Orders list:** a **"Needs response"** chip with a count (plate requests waiting), filter chips for delivery status and for payment status, paginated list, order cards (code, date, total, status badge, paid or unpaid badge), empty state.
 - **Order detail:** code, date, status badge, customer (name, phone with call button, address), items with variation and price, subtotal, tax, shipping, coupon discount, total, payment method label ("Cash On Delivery"), **Update status** button opening a **status sheet** (radio list: Pending, Confirmed, Picked up, On the way, Delivered, Cancelled) with a confirm step, and a link to chat with the customer.
 
-### Plate requests _(new feature)_
+### Plate requests _(new feature; disabled in the apps since b16, code kept)_
 
 1. **Alert:** a push notification with a sound ("New plate request · ₦4,200"), an in-app banner, a badge on the Orders tab, and a card in Home under "Needs your attention". Design the notification and the banner.
 2. **Request detail:** a header with the **countdown (10:00)** and "Needs response" badge; the customer name and mode; the plate lines (photo, item, portion label, quantity, line price); the plate name and note; the total; and two pinned buttons, **Decline** and **Accept**. Accepting asks nothing more and moves the request to "Awaiting payment" with a message "Waiting for the customer to pay or choose cash".

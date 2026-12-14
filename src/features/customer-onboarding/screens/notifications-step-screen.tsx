@@ -24,7 +24,7 @@ const EXAMPLES: {
 // expo-notifications is added; for now Allow only moves on.
 export function NotificationsStepScreen() {
   const colors = useThemeColors();
-  const next = () => router.push("/setup/fingerprint");
+  const next = () => router.push("/setup/all-set");
 
   return (
     <View className="flex-1">

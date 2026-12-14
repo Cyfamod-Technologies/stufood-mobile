@@ -30,7 +30,11 @@ data and images. Keep that pattern when you add a call site.
 Routes that exist in the backend (`auth/*`, `schools`, `states`,
 `user/shipping/*`, `delivery-boy/*`) use the real paths and shapes. The `/food/*`
 routes and the rider application routes are proposals; each is marked
-`TODO(backend)` in its feature's `api.ts`.
+`TODO(backend)` in its feature's `api.ts`. Outside demo mode the food, cart,
+order and notification services call the generic backend routes instead
+(products, shops, carts, purchase-history, all-notification) and map them to
+the same view models; what stays demo-only is listed in
+[docs/customer-api-integration.md](../../../docs/customer-api-integration.md).
 
 ## Sign in
 
@@ -111,4 +115,3 @@ extension.
 - Real maps: the track screen draws the rider on a bundled map picture
   (`data/track.ts` holds the route, which must match the Python script).
 - Push notifications and Paystack are not simulated; "Pay online" counts as paid.
-- Fingerprint unlock needs a simulator with Face ID enrolled.

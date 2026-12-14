@@ -28,6 +28,8 @@ export const QUERY_KEYS = {
   seller: {
     shop: ["seller", "shop"] as const,
     dashboard: ["seller", "dashboard"] as const,
+    /** Every active school (all pages of GET /schools), for registration. */
+    schools: ["seller", "schools"] as const,
     orders: {
       all: ["seller", "orders"] as const,
       list: (params?: SearchParams) =>
@@ -78,11 +80,15 @@ export const QUERY_KEYS = {
   customer: {
     home: ["customer", "home"] as const,
     categories: ["customer", "categories"] as const,
+    menus: ["customer", "menu"] as const,
     menu: (vendorId: number) => ["customer", "menu", vendorId] as const,
+    dishes: ["customer", "dish"] as const,
     dish: (id: number) => ["customer", "dish", id] as const,
+    searches: ["customer", "search"] as const,
     search: (params: object) => ["customer", "search", params] as const,
     trending: ["customer", "trending"] as const,
     cart: ["customer", "cart"] as const,
+    checkouts: ["customer", "checkout"] as const,
     checkout: (params: object) => ["customer", "checkout", params] as const,
     addresses: ["customer", "addresses"] as const,
     states: ["customer", "states"] as const,
@@ -115,6 +121,7 @@ export const QUERY_KEYS = {
       detail: (id: number) => ["rider", "deliveries", "detail", id] as const,
     },
     earnings: {
+      all: ["rider", "earnings"] as const,
       summary: ["rider", "earnings", "summary"] as const,
       rows: (kind: string) => ["rider", "earnings", "rows", kind] as const,
     },

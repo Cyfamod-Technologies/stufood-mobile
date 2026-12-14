@@ -1,26 +1,259 @@
-import { axiosPrivate } from "~/lib/config/axios";
+import { axiosInstance, axiosPrivate } from "~/lib/config/axios";
+import { isDemoMode } from "~/demo/flag";
+import AuthService from "~/features/auth/api";
+import AccountService from "~/features/customer-account/api";
+import {
+  foodModes,
+  isFood,
+  money,
+  prepMinutes,
+  productSlug,
+  rememberShop,
+  shopSlug,
+  toCategory,
+  toDish,
+  toDishSummary,
+  toFollowedVendor,
+  toVendor,
+} from "./mappers";
 import type {
   Dish,
   FoodCategory,
   HomeData,
+  RawCategory,
+  RawFollowedShop,
+  RawPage,
+  RawProductDetail,
+  RawProductMini,
+  RawShop,
+  RawShopDetails,
+  RawWishlistItem,
   SearchParams,
   SearchResults,
   VendorMenu,
+  VendorSummary,
 } from "./types";
 
-// TODO(backend): none of these food catalogue endpoints exist yet. The public
-// API (routes/api.php) only serves the product storefront (`products/*`,
-// `shops/*`, `categories/*`). Proposed contract, all authenticated, food only
-// (server side filter on `products.listing_type = 'food'`):
-//   GET  /food/home                         -> HomeData
-//   GET  /food/categories                   -> { data: FoodCategory[] }
-//   GET  /food/vendors/{id}/menu            -> VendorMenu (sections of dishes)
-//   GET  /food/dishes/{id}                  -> Dish (sizes, add-ons, status)
-//   GET  /food/search?q&mode&maxPrice&category -> SearchResults
-//   GET  /food/search/trending              -> { data: string[] }
-//   POST /food/favourites/vendors/{id}/toggle, /food/favourites/dishes/{id}/toggle
+// Two sources, one seam (see docs/customer-api-integration.md):
+// - Demo mode answers the proposed food contract below from src/demo/customer.
+//   TODO(backend): none of these `/food/*` routes exist.
+//     GET  /food/home, /food/categories, /food/vendors/{id}/menu,
+//          /food/dishes/{id}, /food/search, /food/search/trending
+//     POST /food/favourites/vendors/{id}/toggle, /food/favourites/dishes/{id}/toggle
+// - The real API is read through the generic catalogue: dishes are products
+//   with `listing_type === "food"`, vendors are shops, dish favourites are the
+//   wishlist and vendor favourites are followed sellers. The catalogue routes
+//   have no `listing_type` (or school) filter, so food is filtered here, which
+//   thins out their 10-per-page pages. TODO(backend): a server-side filter.
 
-const FoodService = {
+/** Pages read from a paginated list before giving up (10 rows a page). */
+const MAX_PAGES = 5;
+
+async function allPages<T>(url: string, params: object = {}): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const { data } = await axiosPrivate.get<RawPage<T>>(url, {
+      params: { ...params, page },
+    });
+    rows.push(...data.data);
+    const last = data.meta?.last_page ?? page;
+    if (page >= last || !data.links?.next) break;
+  }
+  return rows;
+}
+
+/** Product ids in the wishlist (empty when it cannot be read). */
+async function wishlistIds(): Promise<Set<number>> {
+  try {
+    const { data } = await axiosPrivate.get<{ data: RawWishlistItem[] }>(
+      "/wishlists",
+    );
+    return new Set(data.data.map((row) => row.product.id));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Followed shops (customers only: 403 for other accounts). */
+async function followedShops(): Promise<VendorSummary[]> {
+  try {
+    const { data } =
+      await axiosPrivate.get<RawPage<RawFollowedShop>>("/followed-seller");
+    return data.data.map(toFollowedVendor);
+  } catch {
+    return [];
+  }
+}
+
+const real = {
+  // GET /categories (top level). TODO(backend): unverified whether these are
+  // food categories; there is no food-only category list.
+  categories: async (): Promise<FoodCategory[]> =>
+    (
+      await axiosInstance.get<{ data: RawCategory[] }>("/categories")
+    ).data.data.map(toCategory),
+
+  home: async (): Promise<HomeData> => {
+    const [profile, categories, popular, shops, favourites, counters] =
+      await Promise.all([
+        AccountService.profile(),
+        real.categories(),
+        // GET /products/best-seller (max 20), food rows only.
+        axiosPrivate.get<{ data: RawProductMini[] }>("/products/best-seller"),
+        // GET /shops (first page). TODO(backend): shops of every type, not
+        // only food vendors, and no school filter.
+        axiosPrivate.get<RawPage<RawShop>>("/shops"),
+        followedShops(),
+        // GET /profile/counters: cart and unread notification badges.
+        axiosPrivate.get<{
+          cart_item_count: number;
+          unread_notifications: number;
+        }>("/profile/counters"),
+      ]);
+    const favouriteIds = await wishlistIds();
+    return {
+      school: profile.school,
+      categories,
+      popular: popular.data.data
+        .filter(isFood)
+        .map((row) => toDishSummary(row, null, favouriteIds)),
+      vendors: shops.data.data.map((shop) => toVendor(shop)),
+      favourites,
+      cartCount: counters.data.cart_item_count,
+      unreadNotifications: counters.data.unread_notifications,
+    };
+  },
+
+  // GET /shops/details/{slug} + GET /products/seller/{shopId} (food rows).
+  menu: async (vendorId: number): Promise<VendorMenu> => {
+    const slug = shopSlug(vendorId);
+    if (!slug) throw new Error("This vendor could not be found.");
+    const [details, products, favourites] = await Promise.all([
+      axiosPrivate.get<{ data: RawShopDetails }>(`/shops/details/${slug}`),
+      allPages<RawProductMini>(`/products/seller/${vendorId}`),
+      wishlistIds(),
+    ]);
+    const shop = details.data.data;
+    const dishes = products.filter(isFood);
+    const vendor = toVendor(shop, {
+      reviewCount: shop.review_count ?? 0,
+      cover: shop.sliders?.[0] ?? null,
+      prepMinutes: Math.max(0, ...dishes.map((d) => prepMinutes(d.food_meta))),
+      modes: Array.from(new Set(dishes.flatMap((d) => foodModes(d.food_meta)))),
+    });
+    const info = { id: vendor.id, name: vendor.name, logo: vendor.logo };
+    return {
+      vendor,
+      sections:
+        dishes.length > 0
+          ? [
+              {
+                id: "menu",
+                name: "Menu",
+                dishes: dishes.map((d) => toDishSummary(d, info, favourites)),
+              },
+            ]
+          : [],
+    };
+  },
+
+  // GET /products/{slug}/{user_id} + /wishlists-check-product/{slug}.
+  dish: async (id: number): Promise<Dish> => {
+    const slug = productSlug(id);
+    if (!slug) throw new Error("This dish could not be found.");
+    const userId = await AuthService.currentUserId();
+    const [{ data }, saved] = await Promise.all([
+      axiosPrivate.get<{ data: RawProductDetail[] }>(
+        `/products/${slug}/${userId}`,
+      ),
+      axiosPrivate
+        .get<{ is_in_wishlist: boolean }>(`/wishlists-check-product/${slug}`)
+        .then((r) => r.data.is_in_wishlist)
+        .catch(() => false),
+    ]);
+    const row = data.data[0];
+    if (!row || !isFood(row)) throw new Error("This dish could not be found.");
+    const dish = toDish(row, saved);
+    // Price the sizes food_meta does not price: POST /products/variant/price.
+    const sizes = await Promise.all(
+      dish.sizes.map(async (size) => {
+        if (size.price > 0) return size;
+        const price = await axiosInstance
+          .post<{ data: { price: string } }>("/products/variant/price", {
+            slug,
+            variants: size.label,
+            quantity: 1,
+          })
+          .then((r) => money(r.data.data.price))
+          .catch(() => dish.price);
+        return { ...size, price };
+      }),
+    );
+    return { ...dish, sizes };
+  },
+
+  // GET /products/search?name&categories&max + GET /shops?name.
+  search: async (params: SearchParams): Promise<SearchResults> => {
+    const q = params.q.trim();
+    const [products, shops, favourites] = await Promise.all([
+      axiosPrivate.get<RawPage<RawProductMini>>("/products/search", {
+        params: {
+          name: q || undefined,
+          categories: params.category ?? undefined,
+          max: params.maxPrice ?? undefined,
+        },
+      }),
+      q
+        ? axiosPrivate.get<RawPage<RawShop>>("/shops", { params: { name: q } })
+        : Promise.resolve(null),
+      wishlistIds(),
+    ]);
+    const mode = params.mode ?? null;
+    return {
+      dishes: products.data.data
+        .filter(isFood)
+        .filter((row) => !mode || foodModes(row.food_meta).includes(mode))
+        .map((row) => toDishSummary(row, null, favourites)),
+      vendors: (shops?.data.data ?? []).map((shop) => toVendor(shop)),
+    };
+  },
+
+  // GET /get-search-suggestions: past searches (bare array).
+  trending: async (): Promise<string[]> => {
+    const { data } = await axiosInstance.get<{ query: string; type: string }[]>(
+      "/get-search-suggestions",
+      { params: { query_key: "" } },
+    );
+    return data.filter((row) => row.type === "search").map((r) => r.query);
+  },
+
+  // GET /followed-seller/store/{id} or /remove/{id} (customers only).
+  toggleVendorFavourite: async (
+    id: number,
+    isFavourite: boolean,
+  ): Promise<boolean> =>
+    (
+      await axiosPrivate.get<{ is_following: boolean }>(
+        `/followed-seller/${isFavourite ? "remove" : "store"}/${id}`,
+      )
+    ).data.is_following,
+
+  // GET /wishlists-add-product/{slug} or /wishlists-remove-product/{slug}.
+  toggleDishFavourite: async (
+    id: number,
+    isFavourite: boolean,
+  ): Promise<boolean> => {
+    const slug = productSlug(id);
+    if (!slug) throw new Error("This dish could not be found.");
+    return (
+      await axiosPrivate.get<{ is_in_wishlist: boolean }>(
+        `/wishlists-${isFavourite ? "remove" : "add"}-product/${slug}`,
+      )
+    ).data.is_in_wishlist;
+  },
+};
+
+const demo = {
   home: async (): Promise<HomeData> =>
     (await axiosPrivate.get<HomeData>("/food/home")).data,
 
@@ -64,5 +297,11 @@ const FoodService = {
       )
     ).data.isFavourite,
 };
+
+const FoodService: typeof real = isDemoMode ? demo : real;
+
+/** Remembers a shop's slug from another resource (cart, orders). */
+export const rememberVendor = (shop: RawShop) =>
+  rememberShop(shop.id, shop.slug);
 
 export default FoodService;
