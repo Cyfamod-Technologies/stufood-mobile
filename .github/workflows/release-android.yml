@@ -89,7 +89,7 @@ jobs:
 
       - name: Validate required release secrets
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets[format('EXPO_PUBLIC_SENTRY_DSN_{0}', matrix.app.key)] }}
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
@@ -104,7 +104,7 @@ jobs:
           # Report names with the per-app suffix so the missing secret is
           # findable by the name it actually has in repository settings.
           declare -A secret_names=(
-            [EXPO_PUBLIC_API_BASE_URL]=EXPO_PUBLIC_API_BASE_URL
+            [EXPO_PUBLIC_API_BASE_URL]="EXPO_PUBLIC_API_BASE_URL (secret or repository variable)"
             [SENTRY_AUTH_TOKEN]=SENTRY_AUTH_TOKEN
             [EXPO_PUBLIC_SENTRY_DSN]="EXPO_PUBLIC_SENTRY_DSN_${APP_KEY}"
             [SENTRY_PROJECT]="SENTRY_PROJECT_${APP_KEY}"
@@ -298,11 +298,12 @@ jobs:
 
       - name: Create production env file for native build
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets[format('EXPO_PUBLIC_SENTRY_DSN_{0}', matrix.app.key)] }}
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH || vars.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_SYSTEM_KEY: ${{ secrets.EXPO_PUBLIC_SYSTEM_KEY || vars.EXPO_PUBLIC_SYSTEM_KEY }}
           APP_KEY: ${{ matrix.app.key }}
         run: |
           cat > .env.prod <<EOF
@@ -311,6 +312,7 @@ jobs:
           SENTRY_PROJECT_${APP_KEY}=${SENTRY_PROJECT}
           SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN}
           EXPO_PUBLIC_ENABLE_THEME_SWITCH=${EXPO_PUBLIC_ENABLE_THEME_SWITCH}
+          EXPO_PUBLIC_SYSTEM_KEY=${EXPO_PUBLIC_SYSTEM_KEY}
           EOF
 
       # Play's own history is the only durable record of which versionCode has
@@ -407,7 +409,7 @@ jobs:
         if: ${{ inputs.skip_publish != true && inputs.track == 'production' }}
         env:
           APP_VERSION_PUBLISH_KEY: ${{ secrets.APP_VERSION_PUBLISH_KEY }}
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           ROUTE: ${{ matrix.app.route }}
           VERSION_CODE: ${{ steps.build.outputs.version_code }}
         run: node scripts/publish-app-version.mjs "$ROUTE" android "$VERSION_CODE"
