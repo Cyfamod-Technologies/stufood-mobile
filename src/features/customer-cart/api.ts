@@ -318,9 +318,13 @@ const real = {
       input.addressId,
     );
     try {
+      // A food cart goes through the backend's FoodCheckout, which requires
+      // `delivery_option` and reads the delivery address from `address_id`.
       await axiosPrivate.post("/order/store", {
         payment_type:
           input.payment === "cash" ? "cash_on_delivery" : "paystack",
+        delivery_option: input.mode,
+        ...(input.addressId != null ? { address_id: input.addressId } : {}),
       });
     } finally {
       await restore();

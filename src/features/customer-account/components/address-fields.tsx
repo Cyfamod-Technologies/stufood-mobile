@@ -117,7 +117,9 @@ export function AddressFields({ form }: AddressFieldsProps) {
       <View className="gap-1.5">
         <Text className="font-sans-semibold text-sm leading-[18px]">Phone</Text>
         <View className="flex-row gap-2.5">
-          <View className="min-h-field items-center justify-center rounded-field border border-border bg-field px-4">
+          {/* Fixed field height and top-aligned, so the box matches the input
+              and does not stretch when the phone error line appears below. */}
+          <View className="h-field items-center justify-center self-start rounded-field border border-border bg-field px-4">
             <Text className="font-sans-bold text-base">+234</Text>
           </View>
           <View className="flex-1">

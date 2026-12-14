@@ -387,9 +387,11 @@ export function AddFoodScreen({
             control={control}
             name="short_description"
             label="Description"
-            placeholder="One line, up to 255 characters"
+            placeholder="What's in it, portion size, spice level…"
             maxLength={255}
             multiline
+            textAlignVertical="top"
+            className="min-h-[96px]"
           />
         </>
       ) : null}
