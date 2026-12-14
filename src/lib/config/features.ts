@@ -35,3 +35,13 @@ export const isThemeSwitchEnabled =
  */
 export const isSocialLoginEnabled =
   process.env.EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN !== "false";
+
+/**
+ * Whether the Email | Phone switch is shown on login, sign-up and forgot
+ * password (customer and vendor). Hidden by default, so those screens are
+ * email-only for now; set `EXPO_PUBLIC_ENABLE_PHONE_AUTH="true"` to bring
+ * phone sign-in back. The vendor sign-up phone number field is a contact
+ * field, not a sign-in method, so it stays.
+ */
+export const isPhoneAuthEnabled =
+  process.env.EXPO_PUBLIC_ENABLE_PHONE_AUTH === "true";

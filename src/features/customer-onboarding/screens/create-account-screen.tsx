@@ -18,7 +18,10 @@ import { PillTabs } from "~/features/auth/components/pill-tabs";
 import { SocialPill } from "~/features/auth/components/social-buttons";
 import { getApiMessage } from "~/features/auth/errors";
 import type { IdentifierMethod } from "~/features/auth/types";
-import { isSocialLoginEnabled } from "~/lib/config/features";
+import {
+  isPhoneAuthEnabled,
+  isSocialLoginEnabled,
+} from "~/lib/config/features";
 import { useThemeColors } from "~/lib/colors";
 import { isDemoMode } from "~/demo/flag";
 import {
@@ -306,11 +309,13 @@ export function CreateAccountScreen() {
           }
         />
 
-        <PillTabs
-          options={METHOD_OPTIONS}
-          value={method}
-          onChange={changeMethod}
-        />
+        {isPhoneAuthEnabled && (
+          <PillTabs
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={changeMethod}
+          />
+        )}
 
         {isPhone ? (
           <View className="gap-1.5">

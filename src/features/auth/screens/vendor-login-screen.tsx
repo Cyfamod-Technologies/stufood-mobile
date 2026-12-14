@@ -11,6 +11,7 @@ import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
 import { VendorLockup } from "~/features/auth/components/brand-mark";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
+import { isPhoneAuthEnabled } from "~/lib/config/features";
 import { classifyLoginError, loginErrorCopy } from "~/features/auth/errors";
 import {
   vendorLoginSchema,
@@ -100,11 +101,13 @@ export function VendorLoginScreen() {
             setValue("password", password, { shouldValidate: true });
           }}
         />
-        <PillTabs
-          options={METHOD_OPTIONS}
-          value={method}
-          onChange={changeMethod}
-        />
+        {isPhoneAuthEnabled && (
+          <PillTabs
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={changeMethod}
+          />
+        )}
 
         <AuthField
           key={method}

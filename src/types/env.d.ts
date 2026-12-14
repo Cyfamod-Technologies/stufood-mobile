@@ -14,6 +14,7 @@ declare namespace NodeJS {
     readonly EXPO_PUBLIC_SENTRY_DSN_VENDOR?: string;
     readonly EXPO_PUBLIC_ENABLE_THEME_SWITCH?: string;
     readonly EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN?: string;
+    readonly EXPO_PUBLIC_ENABLE_PHONE_AUTH?: string;
     readonly EXPO_PUBLIC_ENABLE_SUPPORT_TICKETS?: string;
     readonly EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE?: string;
     /** Vendor app: "true" shows plate requests and "Build your own" (backed by

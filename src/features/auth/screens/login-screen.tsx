@@ -19,7 +19,10 @@ import {
   type VendorLoginFormValues,
 } from "~/features/auth/schemas";
 import type { IdentifierMethod } from "~/features/auth/types";
-import { isSocialLoginEnabled } from "~/lib/config/features";
+import {
+  isPhoneAuthEnabled,
+  isSocialLoginEnabled,
+} from "~/lib/config/features";
 
 const METHOD_OPTIONS: { label: string; value: IdentifierMethod }[] = [
   { label: "Email", value: "email" },
@@ -106,11 +109,13 @@ export function LoginScreen() {
             setValue("password", password, { shouldValidate: true });
           }}
         />
-        <PillTabs
-          options={METHOD_OPTIONS}
-          value={method}
-          onChange={changeMethod}
-        />
+        {isPhoneAuthEnabled && (
+          <PillTabs
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={changeMethod}
+          />
+        )}
 
         <AuthField
           key={method}
