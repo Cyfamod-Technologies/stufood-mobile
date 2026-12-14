@@ -87,7 +87,7 @@ jobs:
 
       - name: Validate required release secrets and variables — ${{ matrix.app.route }}
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets[format('EXPO_PUBLIC_SENTRY_DSN_{0}', matrix.app.key)] }}
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
@@ -105,7 +105,7 @@ jobs:
           # variable is findable by the name it actually has in repository
           # settings.
           declare -A secret_names=(
-            [EXPO_PUBLIC_API_BASE_URL]=EXPO_PUBLIC_API_BASE_URL
+            [EXPO_PUBLIC_API_BASE_URL]="EXPO_PUBLIC_API_BASE_URL (secret or repository variable)"
             [ASC_KEY_ID]=ASC_KEY_ID
             [ASC_ISSUER_ID]=ASC_ISSUER_ID
             [ASC_KEY_P8]=ASC_KEY_P8
@@ -391,11 +391,12 @@ jobs:
       # after this one.
       - name: Export production build environment — ${{ matrix.app.route }}
         env:
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || vars.EXPO_PUBLIC_API_BASE_URL }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets[format('EXPO_PUBLIC_SENTRY_DSN_{0}', matrix.app.key)] }}
           SENTRY_PROJECT: ${{ secrets[format('SENTRY_PROJECT_{0}', matrix.app.key)] }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_ENABLE_THEME_SWITCH: ${{ secrets.EXPO_PUBLIC_ENABLE_THEME_SWITCH || vars.EXPO_PUBLIC_ENABLE_THEME_SWITCH }}
+          EXPO_PUBLIC_SYSTEM_KEY: ${{ secrets.EXPO_PUBLIC_SYSTEM_KEY || vars.EXPO_PUBLIC_SYSTEM_KEY }}
           DEMO_MODE: ${{ inputs.demo_mode || vars.EXPO_PUBLIC_DEMO_MODE == 'true' }}
           APP_KEY: ${{ matrix.app.key }}
         run: |
@@ -405,6 +406,7 @@ jobs:
             echo "SENTRY_PROJECT_${APP_KEY}=${SENTRY_PROJECT}"
             echo "SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN}"
             echo "EXPO_PUBLIC_ENABLE_THEME_SWITCH=${EXPO_PUBLIC_ENABLE_THEME_SWITCH}"
+            echo "EXPO_PUBLIC_SYSTEM_KEY=${EXPO_PUBLIC_SYSTEM_KEY}"
           } >> "$GITHUB_ENV"
 
           # Demo mode (src/demo) swaps the HTTP layer for bundled sample data
