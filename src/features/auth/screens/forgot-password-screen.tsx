@@ -9,6 +9,7 @@ import { AuthField } from "~/features/auth/components/auth-field";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
+import { isPhoneAuthEnabled } from "~/lib/config/features";
 import { StatusHero } from "~/features/auth/components/status-hero";
 import { useCustomerForgotPassword } from "~/features/auth/customer-hooks";
 import {
@@ -55,7 +56,11 @@ export function ForgotPasswordScreen() {
         <AuthHeading
           size="md"
           title="Forgot password?"
-          subtitle="Enter your email address or phone number to recover your password."
+          subtitle={
+            isPhoneAuthEnabled
+              ? "Enter your email address or phone number to recover your password."
+              : "Enter your email address to recover your password."
+          }
         />
       </View>
 
@@ -73,11 +78,13 @@ export function ForgotPasswordScreen() {
               : undefined
           }
         />
-        <PillTabs
-          options={METHOD_OPTIONS}
-          value={method}
-          onChange={changeMethod}
-        />
+        {isPhoneAuthEnabled && (
+          <PillTabs
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={changeMethod}
+          />
+        )}
         <AuthField
           key={method}
           control={control}

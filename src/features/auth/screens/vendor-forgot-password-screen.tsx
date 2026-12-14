@@ -9,6 +9,7 @@ import { AuthField } from "~/features/auth/components/auth-field";
 import { AuthHeading } from "~/features/auth/components/auth-heading";
 import { AuthPage } from "~/features/auth/components/auth-page";
 import { PillTabs } from "~/features/auth/components/pill-tabs";
+import { isPhoneAuthEnabled } from "~/lib/config/features";
 import { StatusHero } from "~/features/auth/components/status-hero";
 import {
   vendorForgotPasswordSchema,
@@ -54,7 +55,11 @@ export function VendorForgotPasswordScreen() {
         <AuthHeading
           size="md"
           title="Forgot password?"
-          subtitle="Enter the email or phone on your seller account and we'll send you a 6-digit code."
+          subtitle={
+            isPhoneAuthEnabled
+              ? "Enter the email or phone on your seller account and we'll send you a 6-digit code."
+              : "Enter the email on your seller account and we'll send you a 6-digit code."
+          }
         />
       </View>
 
@@ -72,11 +77,13 @@ export function VendorForgotPasswordScreen() {
               : undefined
           }
         />
-        <PillTabs
-          options={METHOD_OPTIONS}
-          value={method}
-          onChange={changeMethod}
-        />
+        {isPhoneAuthEnabled && (
+          <PillTabs
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={changeMethod}
+          />
+        )}
         <AuthField
           key={method}
           control={control}

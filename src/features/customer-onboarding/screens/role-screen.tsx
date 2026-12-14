@@ -81,7 +81,10 @@ function RoleCard({
         variant="meta"
         className={cn(
           "text-[14px] leading-5",
-          dark ? "text-inverse-foreground/80" : undefined,
+          // `text-inverse-foreground/80` does not render: the colour is a
+          // CSS variable (var(--inverse-foreground)), so the /80 alpha
+          // modifier is dropped and the muted (dark) text colour wins.
+          dark ? "text-inverse-foreground opacity-80" : undefined,
         )}
       >
         {body}
