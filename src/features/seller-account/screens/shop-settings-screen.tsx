@@ -38,7 +38,11 @@ function hasUploadedLogo(shop: ShopInfo): boolean {
 }
 
 function bannerSummary(shop: ShopInfo): string {
-  const count = shop.sliders?.length ?? 0;
+  // Count the uploaded ids: with no banner the backend still answers
+  // `sliders: [placeholder.jpg]`, so `sliders.length` would say 1.
+  const count = (shop.sliders_id ?? "")
+    .split(",")
+    .filter((id) => id.trim()).length;
   if (count === 0) return "No banners yet. Add one";
   return `${count} ${count === 1 ? "banner" : "banners"} on your shop page`;
 }

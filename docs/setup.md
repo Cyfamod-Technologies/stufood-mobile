@@ -39,6 +39,7 @@ cp .env.example .env.local
 | `EXPO_PUBLIC_SENTRY_DSN`             | No               | Sentry DSN read by `src/lib/config/sentry.ts`. Sentry only initializes for `preview`/`production` builds when set.                                                                                                                                      |
 | `EXPO_PUBLIC_ENABLE_THEME_SWITCH`    | No               | Shows the light/dark theme switch. Set to `"false"` to hide it and lock the theme (default light). Read in `src/lib/config/features.ts`.                                                                                                                |
 | `EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN`    | No               | Shows the Google / Apple buttons on the login screen. Set to `"false"` to hide them until OAuth is wired up (default shown). Read in `src/lib/config/features.ts`.                                                                                      |
+| `EXPO_PUBLIC_ENABLE_PHONE_AUTH`      | No               | Shows the Email / Phone switch on login, sign-up and forgot password in both apps. Off by default, so they are email-only; set to `"true"` to bring phone sign-in back. Read in `src/lib/config/features.ts`.                                         |
 | `EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE` | No               | Vendor payout form: when `"true"` the account name is filled from the bank lookup (`POST /seller/bank/resolve`, not in the backend yet). Default off: the name is typed.                                                                                |
 | `EXPO_PUBLIC_ENABLE_SUPPORT_TICKETS` | No               | Vendor app: shows support tickets in More (`/seller/support/tickets`). Default on; `"false"` hides them.                                                                                                                                                |
 | `EXPO_PUBLIC_ENABLE_TICKET_PHOTOS`   | No               | Vendor app: photo attachments on support tickets. Default off: the API stores ticket text only (see `docs/vendor-api-integration.md`). Demo mode turns it on.                                                                                           |
@@ -168,12 +169,15 @@ APKs and AABs for both apps can be built on your own machine, without EAS — se
 
 The build, release and distribution workflows (see [dev.md](./dev.md)) read these
 repository **secrets**. The per-app ones exist once for Stuqet Customer and once
-for Stuqet Vendor.
+for Stuqet Vendor. The non-sensitive `EXPO_PUBLIC_API_BASE_URL`,
+`EXPO_PUBLIC_ENABLE_THEME_SWITCH` and `EXPO_PUBLIC_SYSTEM_KEY` may be repository
+**variables** instead; when both exist, the secret wins.
 
 | Secret                                                                                                | Used for                                                                                                                                                                                                                                            |
 | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_BASE_URL`                                                                            | Production API base URL embedded in the app (must be `https://`).                                                                                                                                                                                   |
-| `EXPO_PUBLIC_ENABLE_THEME_SWITCH`                                                                     | Theme switch flag for release builds.                                                                                                                                                                                                               |
+| `EXPO_PUBLIC_API_BASE_URL`                                                                            | Production API base URL embedded in the app (must be `https://`). Not sensitive, so it can be a repository variable instead; the secret wins if both are set.                                                                                       |
+| `EXPO_PUBLIC_ENABLE_THEME_SWITCH`                                                                     | Theme switch flag for release builds. Secret or repository variable.                                                                                                                                                                                |
+| `EXPO_PUBLIC_SYSTEM_KEY`                                                                              | Backend `app.system_key`, sent as the `System-Key` header. Secret or repository variable; empty means no header.                                                                                                                                    |
 | `EXPO_PUBLIC_SENTRY_DSN_CUSTOMER` / `_VENDOR`                                                         | Per-app Sentry DSN.                                                                                                                                                                                                                                 |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_PROJECT_CUSTOMER`, `SENTRY_PROJECT_VENDOR`                               | Source map upload (also needs `SENTRY_ORG`).                                                                                                                                                                                                        |
 | `ANDROID_UPLOAD_KEYSTORE_BASE64_CUSTOMER` / `_VENDOR`                                                 | Base64 upload keystore for each app.                                                                                                                                                                                                                |
@@ -191,7 +195,7 @@ no per-app track variable.
 
 The macOS-runner iOS workflow (`release-ios-macos.yml`) reads the build-time
 values above for the app it builds (`EXPO_PUBLIC_API_BASE_URL`,
-`EXPO_PUBLIC_ENABLE_THEME_SWITCH`, `EXPO_PUBLIC_SENTRY_DSN_*`, `SENTRY_*`,
+`EXPO_PUBLIC_ENABLE_THEME_SWITCH`, `EXPO_PUBLIC_SYSTEM_KEY`, `EXPO_PUBLIC_SENTRY_DSN_*`, `SENTRY_*`,
 `DISCORD_BUILD_WEBHOOK_URL`) plus the Apple ones in the next section.
 
 ## iOS release on GitHub macOS runners — one-time setup
@@ -295,11 +299,12 @@ seen. Only the app you dispatch needs its own per-app entries.
 | `IOS_PROVISIONING_PROFILE_BASE64_VENDOR`      | Secret   | Per app | Base64 of the vendor app's `.mobileprovision` (step 2)   |
 | `ASC_APP_ID_CUSTOMER`                         | Variable | Per app | Numeric Apple ID of the customer app (step 4)            |
 | `ASC_APP_ID_VENDOR`                           | Variable | Per app | Numeric Apple ID of the vendor app (step 4)              |
-| `EXPO_PUBLIC_API_BASE_URL`                    | Secret   | Shared  | Already set for Android; must be `https://…`             |
+| `EXPO_PUBLIC_API_BASE_URL`                    | Either   | Shared  | Secret or variable, same as Android; must be `https://…` |
 | `SENTRY_AUTH_TOKEN`                           | Secret   | Shared  | Optional on iOS; without it source maps are not uploaded |
 | `EXPO_PUBLIC_SENTRY_DSN_CUSTOMER` / `_VENDOR` | Secret   | Per app | Optional on iOS; if set, must be `https://…`             |
 | `SENTRY_PROJECT_CUSTOMER` / `_VENDOR`         | Secret   | Per app | Optional on iOS; without it source maps are not uploaded |
-| `EXPO_PUBLIC_ENABLE_THEME_SWITCH`             | Secret   | Shared  | Optional; same as Android                                |
+| `EXPO_PUBLIC_ENABLE_THEME_SWITCH`             | Either   | Shared  | Optional; same as Android                                |
+| `EXPO_PUBLIC_SYSTEM_KEY`                      | Either   | Shared  | Same as Android; sent as the `System-Key` header         |
 | `DISCORD_BUILD_WEBHOOK_URL`                   | Secret   | Shared  | Optional; posts each app's build result to Discord       |
 
 Then dispatch `release-ios-macos.yml` with the app and `preflight_only` checked.
