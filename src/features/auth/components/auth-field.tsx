@@ -1,5 +1,9 @@
-import type { ComponentProps } from "react";
-import { View } from "react-native";
+import type { ComponentProps, Ref } from "react";
+import {
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Control, FieldValues, Path } from "react-hook-form";
 import { FormField } from "~/components/forms/form-field";
@@ -20,6 +24,8 @@ interface AuthFieldProps<T extends FieldValues> extends Omit<
   icon: IconName;
   /** Smaller muted label (the forgot-password board uses 13px muted). */
   mutedLabel?: boolean;
+  /** Ref to the underlying TextInput (to move focus on "next"). */
+  inputRef?: Ref<TextInputInstance>;
 }
 
 // FormField with the boards' label above and a 20px leading icon inside the
@@ -30,6 +36,7 @@ export function AuthField<T extends FieldValues>({
   icon,
   mutedLabel,
   className,
+  inputRef,
   ...fieldProps
 }: AuthFieldProps<T>) {
   const colors = useThemeColors();
@@ -49,6 +56,8 @@ export function AuthField<T extends FieldValues>({
       <View>
         <FormField
           {...fieldProps}
+          // React 19 passes `ref` as a prop; Input spreads it onto TextInput.
+          {...({ ref: inputRef } as TextInputProps)}
           // 16px field padding + 20px icon + 10px gap = 46px (board value).
           className={cn("pl-[30px]", className)}
         />

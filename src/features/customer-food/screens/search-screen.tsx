@@ -3,7 +3,6 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip } from "~/components/ui/chip";
-import { RoundIconButton } from "~/components/ui/round-icon-button";
 import { EmptyState } from "~/components/ui/empty-state";
 import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -86,20 +85,14 @@ export function SearchScreen() {
       }}
       keyboardShouldPersistTaps="handled"
     >
+      {/* One Filters control only: the orange button beside the field. */}
       {!active ? (
-        <View className="flex-row items-center justify-between">
-          <Text
-            accessibilityRole="header"
-            className="font-sans-bold text-screen-title tracking-[-0.3px]"
-          >
-            Search
-          </Text>
-          <RoundIconButton
-            icon="options-outline"
-            label="Filters"
-            onPress={() => setShowFilters((v) => !v)}
-          />
-        </View>
+        <Text
+          accessibilityRole="header"
+          className="font-sans-bold text-screen-title tracking-[-0.3px]"
+        >
+          Search
+        </Text>
       ) : null}
 
       <View className="flex-row gap-2.5">
@@ -214,6 +207,28 @@ export function SearchScreen() {
                   />
                 </Pressable>
               ))}
+            </View>
+          ) : null}
+          {recent.terms.length === 0 &&
+          !trending.isLoading &&
+          (trending.data ?? []).length === 0 ? (
+            // Nothing to suggest yet (new account, no campus trends): a
+            // prompt and the food categories instead of a blank page.
+            <View className="gap-2">
+              <EmptyState
+                icon="search-outline"
+                title="What are you craving?"
+                message="Search for a dish, like jollof or suya, or a vendor by name."
+              />
+              <View className="flex-row flex-wrap justify-center gap-2">
+                {(categories.data ?? []).slice(0, 6).map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.name}
+                    onPress={() => setCategory(c.id)}
+                  />
+                ))}
+              </View>
             </View>
           ) : null}
         </View>

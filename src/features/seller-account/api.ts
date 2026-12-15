@@ -6,6 +6,8 @@ import type {
   PickedFile,
   ResolveAccountInput,
   ResolvedAccount,
+  SellerAddress,
+  SellerAddressInput,
   ShopProfilePayload,
   VerificationElement,
   VerificationFieldType,
@@ -67,11 +69,47 @@ const AccountService = {
     return data.message ?? "Shop banners updated successfully";
   },
 
-  // TODO(backend): this endpoint does not exist yet. The Paystack secret key
-  // cannot live in the app, so the backend must proxy "resolve account":
-  //   POST /seller/bank/resolve { bank_code, account_number }
-  //   200 { result: true, data: { account_name: "CAMPUS MART LTD" } }
-  //   "account not found" as HTTP 4xx or 200 { result: false, message }
+  // GET /seller/addresses (Seller\SettingsController::addresses): the
+  // seller's saved addresses, default first.
+  addresses: async (): Promise<SellerAddress[]> => {
+    const { data } = await axiosPrivate.get<{ data: SellerAddress[] }>(
+      "/seller/addresses",
+    );
+    return data.data ?? [];
+  },
+
+  // POST /seller/addresses creates, or updates when `id` is sent. Validates
+  // country_id, state_id (in that country) and city_id (in that state); the
+  // first address becomes the default.
+  saveAddress: async (input: SellerAddressInput): Promise<SellerAddress> => {
+    const { data } = await axiosPrivate.post<{ data: SellerAddress }>(
+      "/seller/addresses",
+      {
+        id: input.id,
+        address: input.address,
+        phone: input.phone,
+        country_id: input.countryId,
+        state_id: input.stateId,
+        city_id: input.cityId,
+      },
+    );
+    return data.data;
+  },
+
+  // POST /seller/addresses/destroy/{id}.
+  deleteAddress: async (id: number): Promise<void> => {
+    await axiosPrivate.post(`/seller/addresses/destroy/${id}`);
+  },
+
+  // POST /seller/addresses/set_default/{id}.
+  makeDefaultAddress: async (id: number): Promise<void> => {
+    await axiosPrivate.post(`/seller/addresses/set_default/${id}`);
+  },
+
+  // POST /seller/bank/resolve { bank_code, account_number } (Seller\
+  // BankController::resolve, a Paystack proxy so the secret key stays on the
+  // server): 200 { result: true, data: { account_name, account_number,
+  // bank_code } }; an unverifiable account is a 422 on account_number.
   // Only called when EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE is "true".
   resolveBankAccount: async ({
     bankCode,

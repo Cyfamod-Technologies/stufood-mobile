@@ -1,52 +1,65 @@
 import { axiosInstance } from "~/lib/config/axios";
-import type { LoginResponse, Token } from "./types";
+import type { LoginResponse, Token, VerificationEmail } from "./types";
 
 // ---------------------------------------------------------------------------
 // Joining Stufood with an existing Stuqet account.
 //
-// TODO(backend V-24): NONE of this exists on the backend yet. It is the
-// PROPOSED contract (stuqet-backend docs/backend-changes-for-vendor-app.md,
-// V-24, and docs/01-platform-registration-guide.md "Joining the other
-// platform"), modelled on the 202 `verification_required` login answer and
-// the /seller/registration/verification/* routes. Against today's backend the
-// 202 never arrives, so nothing here runs; only demo mode implements it.
+// Backend contract (stuqet-backend origin/dev: AuthController::login,
+// app/Services/SellerPlatformVerification.php, PlatformVerificationController,
+// docs/mobile-api-reference.md "Existing seller platform join (v2)"):
 //
-// Security rules the app keeps (from the registration guide):
-// - The app never decides that someone owns an account. Only a server 202
-//   `platform_join_required` (sent after the backend checked the password)
-//   opens this flow, and only the server's confirm answer (a login response
-//   with a token) signs anyone in.
-// - The join token is not a login token. It lives in JS memory only (never
-//   persisted, never in a URL) and the password is never kept.
+// 1. POST /auth/login with `user_type=seller` and `platform=stufood`. When the
+//    account's shop is not a food shop and the account email has not been
+//    verified for Stufood yet, the answer is HTTP 202
+//    `platform_verification_required` with a `verification_token` and NO login
+//    token. The backend has already emailed the 6-digit code at that point.
+// 2. POST /seller/platform/verification/{status,resend,confirm}, all with
+//    `{ verification_token, platform }` (+ `code` for confirm).
+// 3. A correct code returns the seller login shape but the token is a
+//    one-hour ONBOARDING token (`onboarding_required: true`, code
+//    `platform_onboarding_required`). It can only call GET auth/user,
+//    auth/logout and seller/platform/onboarding-status; every other route is
+//    403. It is never a dashboard token, so the app does not store it or open
+//    the tabs. Later password logins (same `platform`) answer 200 with the
+//    same onboarding shape, no new code.
+//    The backend does not implement the shop onboarding that follows yet
+//    ("No endpoint in this pass completes that step").
+//
+// Security rules the app keeps:
+// - The app never decides that someone owns an account. Only the server's 202
+//   (sent after it checked the password) opens this flow.
+// - The verification token lives in JS memory only (never persisted, never in
+//   a URL) and the password is never kept.
 // ---------------------------------------------------------------------------
 
+/** The platform this app joins (`platform` body field). */
+export const JOIN_PLATFORM = "stufood";
+
 /**
- * Proposed HTTP 202 of POST /seller/shops/create and POST /auth/login
- * (`user_type=seller`) when the email and password match an existing account
- * that is not activated for Stufood yet. No token is issued.
+ * HTTP 202 of POST /auth/login (`user_type=seller`, `platform=stufood`) for an
+ * existing seller whose email is not verified for Stufood yet. No token.
  */
 export interface PlatformJoinChallenge {
   result: true;
-  code: "platform_join_required";
-  message: string;
-  /** Opaque token binding the challenge to that user and to `platform`. */
-  join_token: string;
-  /** Masked account email (`a***@example.com`), for display only. */
-  email: string;
-  /** Where the account already lives: "product" = Stuqet. */
-  existing_platform: "product" | "food";
-  /** The platform being joined: always "food" for this app. */
-  platform: "food";
+  code: "platform_verification_required";
+  message?: string;
+  /** The platform being joined: always "stufood" for this app. */
+  platform: "stufood" | "stuqet";
+  /** Opaque 64-character token binding the challenge to that user + platform. */
+  verification_token: string;
+  /** The account email the code went to (`purpose: "account"`). */
+  emails: VerificationEmail[];
+  /** The code email could not be sent (offer Resend). */
+  delivery_failed: boolean;
 }
 
-/** Proposed answer of POST /seller/platform-join/send and /resend. */
-export interface PlatformJoinCodeSent {
-  result: true;
-  message: string;
-  /** Masked account email the code went to. */
-  email: string;
-  /** Seconds until another code may be requested (default 60). */
-  resend_available_in?: number;
+/** Account email of a challenge, for display. */
+export function challengeEmail(challenge: PlatformJoinChallenge): string {
+  return (
+    challenge.emails.find((e) => e.purpose === "account")?.email ??
+    challenge.emails[0]?.email ??
+    ""
+  );
 }
 
 export function isPlatformJoinChallenge(
@@ -55,12 +68,26 @@ export function isPlatformJoinChallenge(
   return (
     typeof data === "object" &&
     data !== null &&
-    (data as { code?: unknown }).code === "platform_join_required" &&
-    typeof (data as { join_token?: unknown }).join_token === "string"
+    (data as { code?: unknown }).code === "platform_verification_required" &&
+    typeof (data as { verification_token?: unknown }).verification_token ===
+      "string"
   );
 }
 
-/** Thrown by login / registration when the server answers the 202 above. */
+/**
+ * A login / confirm answer that carries the restricted onboarding token
+ * (`onboarding_required`, code `platform_onboarding_required`).
+ */
+export function isPlatformOnboardingResponse(data: unknown): boolean {
+  if (typeof data !== "object" || data === null) return false;
+  const body = data as { code?: unknown; onboarding_required?: unknown };
+  return (
+    body.onboarding_required === true ||
+    body.code === "platform_onboarding_required"
+  );
+}
+
+/** Thrown by login when the server answers the 202 above. */
 export class PlatformJoinRequiredError extends Error {
   readonly challenge: PlatformJoinChallenge;
 
@@ -71,12 +98,22 @@ export class PlatformJoinRequiredError extends Error {
   }
 }
 
-// Held in memory only; cleared on success, on leaving the flow, and when the
-// server says the token expired.
+/**
+ * Thrown by login when the email is already verified for Stufood but the shop
+ * onboarding is still pending: the answer holds only an onboarding token.
+ */
+export class PlatformOnboardingRequiredError extends Error {
+  constructor() {
+    super("Finish setting up your Stufood shop to continue.");
+    this.name = "PlatformOnboardingRequiredError";
+  }
+}
+
+// Held in memory only; cleared on leaving the flow.
 let pending: {
   challenge: PlatformJoinChallenge;
   remember: boolean;
-  /** Masked email the last code went to (from send/resend). */
+  /** Email the last code went to (from resend). */
   sentTo: string | null;
 } | null = null;
 
@@ -95,41 +132,68 @@ export const pendingJoin = {
   },
 };
 
-// TODO(backend V-24): proposed routes, under /api/v2 like the others.
+// The email verified for Stufood whose shop onboarding is still pending.
+let onboarding: { email: string } | null = null;
+
+export const pendingOnboarding = {
+  set(email: string) {
+    onboarding = { email };
+  },
+  get() {
+    return onboarding;
+  },
+  clear() {
+    onboarding = null;
+  },
+};
+
+/** Answer of POST /seller/platform/verification/{status,resend}. */
+export type PlatformJoinStatus = PlatformJoinChallenge;
+
+const body = (token: string) => ({
+  verification_token: token,
+  platform: JOIN_PLATFORM,
+});
+
+// Routes under /api/v2/seller/platform/verification (public, throttled).
+// Failures: 422 on `code` for a wrong / expired / replayed code, an expired
+// challenge or too many attempts (and "Wait 60 seconds" on resend); 403 for a
+// banned or ineligible account.
 export const PlatformJoinService = {
-  // POST /seller/platform-join/send { join_token } -> emails a 6-digit code
-  // to the account email. 422 on `join_token` when the token expired.
-  send: async (joinToken: string): Promise<PlatformJoinCodeSent> => {
-    const { data } = await axiosInstance.post<PlatformJoinCodeSent>(
-      "/seller/platform-join/send",
-      { join_token: joinToken },
+  // POST /status -> the challenge again (checks the token is still live).
+  status: async (token: string): Promise<PlatformJoinStatus> => {
+    const { data } = await axiosInstance.post<PlatformJoinStatus>(
+      "/seller/platform/verification/status",
+      body(token),
     );
     return data;
   },
 
-  // POST /seller/platform-join/resend { join_token } -> a new code (60 s
-  // between codes: 422 on `code`, like the registration resend).
-  resend: async (joinToken: string): Promise<PlatformJoinCodeSent> => {
-    const { data } = await axiosInstance.post<PlatformJoinCodeSent>(
-      "/seller/platform-join/resend",
-      { join_token: joinToken },
+  // POST /resend -> a new code (60 s between codes), answers the challenge.
+  resend: async (token: string): Promise<PlatformJoinStatus> => {
+    const { data } = await axiosInstance.post<PlatformJoinStatus>(
+      "/seller/platform/verification/resend",
+      body(token),
     );
     return data;
   },
 
-  // POST /seller/platform-join/confirm { join_token, code } -> the normal
-  // login response. Wrong/expired code or too many attempts: 422 on `code`;
-  // expired token: 422 on `join_token`; under review / suspended: the login
-  // 401s with `code`.
+  // POST /confirm -> the seller login shape with a restricted ONBOARDING
+  // token (see the header). `onboardingRequired` is false only if the backend
+  // ever returns a normal session here.
   confirm: async (input: {
-    joinToken: string;
+    token: string;
     code: string;
-  }): Promise<Token> => {
+  }): Promise<Token & { onboardingRequired: boolean }> => {
     const { data } = await axiosInstance.post<LoginResponse>(
-      "/seller/platform-join/confirm",
-      { join_token: input.joinToken, code: input.code },
+      "/seller/platform/verification/confirm",
+      { ...body(input.token), code: input.code },
     );
     if (!data.access_token) throw new Error("Verification failed. Try again.");
-    return { access: data.access_token, userType: data.user?.type };
+    return {
+      access: data.access_token,
+      userType: data.user?.type,
+      onboardingRequired: isPlatformOnboardingResponse(data),
+    };
   },
 };

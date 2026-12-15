@@ -6,7 +6,9 @@ import {
   type InfiniteData,
   type QueryKey,
 } from "@tanstack/react-query";
+import { getApiMessage } from "~/features/auth/errors";
 import { handleApiError } from "~/lib/utils/error-handler";
+import { notifyError } from "~/lib/utils/toast";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import OrdersService from "./api";
 import type {
@@ -145,7 +147,14 @@ export function useUpdateDeliveryStatus() {
       context?.snapshot.forEach(([key, data]) => {
         queryClient.setQueryData(key, data);
       });
-      handleApiError(error);
+      // Backend rule messages are long: show them as the toast's detail line
+      // under a short headline so they are not cut off.
+      const detail = getApiMessage(error);
+      if (detail) {
+        notifyError({ message: "Couldn't update status", description: detail });
+      } else {
+        handleApiError(error);
+      }
     },
 
     onSettled: () => {

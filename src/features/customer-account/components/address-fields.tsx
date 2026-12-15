@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import {
+  useForm,
+  useFormState,
+  useWatch,
+  type UseFormReturn,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DemoFill } from "~/components/demo-fill";
 import { FormField } from "~/components/forms/form-field";
@@ -27,23 +32,34 @@ export function useAddressForm(initial?: Partial<AddressFormValues>) {
 
 interface AddressFieldsProps {
   form: UseFormReturn<AddressFormValues>;
+  /** Show the Area picker (default). The seller address API has no area. */
+  showArea?: boolean;
 }
 
 // The address form shared by set-up step 3 and the delivery address screens:
 // street / hostel / building, State, City, Area and a phone number with the
 // +234 prefix. State, city and area load from the places endpoints, each
 // narrowing the next.
-export function AddressFields({ form }: AddressFieldsProps) {
+export function AddressFields({ form, showArea = true }: AddressFieldsProps) {
   const colors = useThemeColors();
   const [sample, setSample] = useState(0);
-  const { control, setValue, formState } = form;
+  const { control, setValue, register } = form;
+  // Subscribe here: errors read off the parent's `formState` don't re-render
+  // this component, so State/City errors never showed on submit (F-034).
+  const { errors } = useFormState({ control });
+  // stateId/cityId are only ever set through the pickers, so register them for
+  // RHF to track and report their validation errors on submit.
+  useEffect(() => {
+    register("stateId");
+    register("cityId");
+  }, [register]);
   const stateId = useWatch({ control, name: "stateId" });
   const cityId = useWatch({ control, name: "cityId" });
   const areaId = useWatch({ control, name: "areaId" });
 
   const states = useStates();
   const cities = useCities(stateId > 0 ? stateId : null);
-  const areas = useAreas(cityId > 0 ? cityId : null);
+  const areas = useAreas(showArea && cityId > 0 ? cityId : null);
   const toOptions = (rows?: { id: number; name: string }[]) =>
     (rows ?? []).map((row) => ({ label: row.name, value: String(row.id) }));
 
@@ -81,7 +97,9 @@ export function AddressFields({ form }: AddressFieldsProps) {
         placeholder="Select state"
         value={stateId > 0 ? String(stateId) : ""}
         options={toOptions(states.data)}
-        error={formState.errors.stateId?.message}
+        searchable
+        emptyText={states.isLoading ? "Loading states..." : "No states found"}
+        error={errors.stateId?.message}
         onValueChange={(value) => {
           setValue("stateId", Number(value), { shouldValidate: true });
           setValue("cityId", 0);
@@ -92,27 +110,39 @@ export function AddressFields({ form }: AddressFieldsProps) {
         <Select
           className="flex-1"
           label="City"
-          placeholder="Select city"
+          placeholder={
+            stateId > 0 && cities.isSuccess && cities.data.length === 0
+              ? "No cities for this state yet"
+              : "Select city"
+          }
           value={cityId > 0 ? String(cityId) : ""}
           options={toOptions(cities.data)}
           disabled={stateId <= 0}
-          error={formState.errors.cityId?.message}
+          searchable
+          emptyText={
+            cities.isLoading
+              ? "Loading cities..."
+              : "No cities for this state yet"
+          }
+          error={errors.cityId?.message}
           onValueChange={(value) => {
             setValue("cityId", Number(value), { shouldValidate: true });
             setValue("areaId", null);
           }}
         />
-        <Select
-          className="flex-1"
-          label="Area"
-          placeholder="Select area"
-          value={areaId ? String(areaId) : ""}
-          options={toOptions(areas.data)}
-          disabled={cityId <= 0}
-          onValueChange={(value) =>
-            setValue("areaId", Number(value), { shouldValidate: true })
-          }
-        />
+        {showArea ? (
+          <Select
+            className="flex-1"
+            label="Area"
+            placeholder="Select area"
+            value={areaId ? String(areaId) : ""}
+            options={toOptions(areas.data)}
+            disabled={cityId <= 0}
+            onValueChange={(value) =>
+              setValue("areaId", Number(value), { shouldValidate: true })
+            }
+          />
+        ) : null}
       </View>
       <View className="gap-1.5">
         <Text className="font-sans-semibold text-sm leading-[18px]">Phone</Text>

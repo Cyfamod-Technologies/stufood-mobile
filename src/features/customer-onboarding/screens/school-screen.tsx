@@ -27,18 +27,23 @@ export function SchoolScreen() {
   const segments: string[] = useSegments();
   const changing = change === "1" || segments[0] === "(tabs)";
   const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ id: number; name: string } | null>(
+    null,
+  );
 
   const schools = useSchools(search.trim());
   const profile = useProfile();
   const save = useSaveProfile();
-  const selected = picked ?? profile.data?.school ?? null;
+  const selected = picked?.name ?? profile.data?.school ?? null;
 
   const next = () => router.push("/setup/interests");
   const submit = () => {
     if (!selected) return;
     save.mutate(
-      { school: selected },
+      {
+        school: selected,
+        schoolId: picked?.id ?? profile.data?.schoolId ?? null,
+      },
       { onSuccess: () => (changing ? router.back() : next()) },
     );
   };
@@ -108,7 +113,7 @@ export function SchoolScreen() {
                 icon="school-outline"
                 title={school.name}
                 selected={selected === school.name}
-                onPress={() => setPicked(school.name)}
+                onPress={() => setPicked({ id: school.id, name: school.name })}
               />
             ))
           )}

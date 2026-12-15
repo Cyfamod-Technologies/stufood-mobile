@@ -9,6 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
  */
 export interface LocalProfilePrefs {
   school: string;
+  /** `GET /schools` id of `school`; null when unknown (older saves). */
+  schoolId: number | null;
   interests: number[];
 }
 
@@ -22,12 +24,13 @@ export async function readLocalPrefs(
     const parsed = raw ? (JSON.parse(raw) as Partial<LocalProfilePrefs>) : {};
     return {
       school: typeof parsed.school === "string" ? parsed.school : "",
+      schoolId: typeof parsed.schoolId === "number" ? parsed.schoolId : null,
       interests: Array.isArray(parsed.interests)
         ? parsed.interests.filter((n): n is number => typeof n === "number")
         : [],
     };
   } catch {
-    return { school: "", interests: [] };
+    return { school: "", schoolId: null, interests: [] };
   }
 }
 

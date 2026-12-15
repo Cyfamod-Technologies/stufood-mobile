@@ -63,6 +63,11 @@ export interface AddressView {
   areaId: number | null;
   /** Real API only (the address routes require it). */
   countryId?: number;
+  /** Place names (address list and checkout preview), used for a title when
+   * the label is empty or repeats the street. */
+  area?: string;
+  city?: string;
+  state?: string;
 }
 
 export interface AddressInput {
@@ -88,6 +93,10 @@ export interface CheckoutPreview {
   deliveryFee: number;
   discount: number;
   total: number;
+  /** Food checkout only (GET /checkout/preview): the methods the vendor and
+   * platform really accept, from `paystack | wallet | cash_on_delivery`.
+   * Absent for non-food carts. */
+  payment_methods?: string[];
 }
 
 export interface PlaceOrderInput {

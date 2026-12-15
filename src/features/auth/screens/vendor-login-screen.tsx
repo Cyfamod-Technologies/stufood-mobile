@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { useRef } from "react";
+import { Pressable, View, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,6 +43,7 @@ export function VendorLoginScreen() {
     defaultValues: { method: "email", identifier: "", password: "" },
   });
   const method = useWatch({ control, name: "method" });
+  const passwordRef = useRef<TextInputInstance>(null);
 
   // Suspended / under review navigate to their own screens instead.
   const failure = error ? classifyLoginError(error) : null;
@@ -113,6 +115,9 @@ export function VendorLoginScreen() {
           key={method}
           control={control}
           name="identifier"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
           type={method === "phone" ? "phone" : "email"}
           label={method === "phone" ? "Phone number" : "Email"}
           icon={method === "phone" ? "call-outline" : "mail-outline"}
@@ -123,6 +128,9 @@ export function VendorLoginScreen() {
         <AuthField
           control={control}
           name="password"
+          inputRef={passwordRef}
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
           type="password"
           label="Password"
           icon="lock-closed-outline"

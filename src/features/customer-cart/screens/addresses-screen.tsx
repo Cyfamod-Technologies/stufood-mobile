@@ -13,6 +13,7 @@ import { useAddresses } from "~/features/customer-account/hooks";
 import { useFoodNav } from "~/features/customer-food/navigation";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { useCheckoutStore } from "../store";
+import { addressTitle } from "../utils";
 
 // Delivery address board: the saved addresses as cards (name, address, a
 // Default badge), "Tap an address to use it for this order." and Add address.
@@ -98,7 +99,7 @@ export function AddressesScreen() {
                     numberOfLines={1}
                     className="text-base leading-[22px]"
                   >
-                    {address.label}
+                    {addressTitle(address)}
                   </Text>
                   <Text variant="meta" numberOfLines={2}>
                     {address.address}

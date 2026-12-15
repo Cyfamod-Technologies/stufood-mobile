@@ -1,3 +1,4 @@
+import { usePressed } from "~/components/ui/use-pressed";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -124,6 +125,7 @@ export function RaisedTabButton({
   accessibilityLabel,
 }: RaisedTabButtonProps) {
   const colors = useThemeColors();
+  const { pressed, handlers } = usePressed();
 
   return (
     <Pressable
@@ -133,7 +135,8 @@ export function RaisedTabButton({
         accessibilityLabel ??
         (badge ? `${label}, ${badge} ${badge === 1 ? "item" : "items"}` : label)
       }
-      style={({ pressed }) =>
+      {...handlers}
+      style={
         pressed ? { transform: [{ scale: MOTION.pressScale }] } : undefined
       }
       className="flex-1 items-center"

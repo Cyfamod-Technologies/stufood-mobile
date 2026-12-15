@@ -246,14 +246,16 @@ const ToastCard = memo(function ToastCard({
                   <Ionicons name={v.icon} size={22} color={colors[v.color]} />
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
+                  {/* API errors can be a full sentence or two (e.g. the
+                      food status-sequence message): allow up to 4 lines. */}
                   <Text
-                    numberOfLines={2}
+                    numberOfLines={4}
                     className="font-sans-bold text-[15px] leading-5"
                   >
                     {message}
                   </Text>
                   {description ? (
-                    <Text variant="meta" numberOfLines={2}>
+                    <Text variant="meta" numberOfLines={4}>
                       {description}
                     </Text>
                   ) : null}

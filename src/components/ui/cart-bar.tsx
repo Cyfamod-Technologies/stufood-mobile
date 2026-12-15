@@ -1,3 +1,4 @@
+import { usePressed } from "~/components/ui/use-pressed";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
@@ -25,13 +26,15 @@ export function CartBar({
   className,
 }: CartBarProps) {
   const colors = useThemeColors();
+  const { pressed, handlers } = usePressed();
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${summary}. ${actionLabel}`}
-      style={({ pressed }) => [
+      {...handlers}
+      style={[
         SHADOWS.cart,
         pressed ? { transform: [{ scale: MOTION.pressScale }] } : undefined,
       ]}

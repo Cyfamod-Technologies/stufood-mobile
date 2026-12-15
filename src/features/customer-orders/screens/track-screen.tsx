@@ -41,7 +41,7 @@ function timelineOf(steps: TrackStep[]) {
 
 // Track order board: the map on top with Back floating over it and a white
 // sheet rising from its bottom edge: the status and time left, the timeline
-// (Confirmed, Picked up, On the way, Delivered), the rider with a call button,
+// (Confirmed, Ready for pickup, Picked up, On the way, Delivered), the rider with a call button,
 // "Message <vendor>" and "Order summary" (a sheet). Delivered orders offer
 // "Rate your order", cancelled ones show why with "Order again". The tracking
 // request repeats every few seconds, so the steps and the rider dot move.
@@ -62,13 +62,14 @@ export function TrackScreen() {
 
   const cancelled = data?.order.status === "cancelled";
   const delivered = data?.order.status === "delivered";
+  const noMap = cancelled || !data?.mapImage;
   const timeline = data ? timelineOf(data.steps) : null;
 
   return (
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-transparent"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ flexGrow: 1 }}
       >
         {tracking.isLoading ? (
           <View className="gap-3 px-5" style={{ paddingTop: insets.top + 12 }}>
@@ -91,9 +92,21 @@ export function TrackScreen() {
         ) : (
           <>
             <View>
-              {cancelled ? (
+              {/* Paints the pull-down (overscroll) area above the header in
+                  the header colour, so no seam shows when the list bounces. */}
+              <View
+                className="absolute inset-x-0 bg-tint-deep"
+                style={{ top: -1000, height: 1000 }}
+              />
+              {/* No map (cancelled, or the API sends no map image): a plain
+                  bar keeps the title below the status bar and leaves room
+                  for the back button. It is 28px taller than the visible
+                  bar because the sheet below overlaps it by that much
+                  (`-mt-7`): the sheet's rounded corners then sit on the
+                  bar's colour, and the button stays fully visible. */}
+              {noMap ? (
                 <View
-                  style={{ height: insets.top + 64 }}
+                  style={{ height: insets.top + 64 + 28 }}
                   className="bg-tint-deep"
                 />
               ) : (
@@ -106,7 +119,7 @@ export function TrackScreen() {
 
             <View
               style={SHADOWS.sheet}
-              className="-mt-7 gap-3.5 rounded-t-[28px] bg-background px-5 pb-2 pt-3"
+              className="-mt-7 flex-1 gap-3.5 rounded-t-[28px] bg-background px-5 pb-10 pt-3"
             >
               <View className="h-[5px] w-11 self-center rounded-full bg-border-strong" />
               <View className="flex-row items-center justify-between gap-3">
@@ -121,7 +134,7 @@ export function TrackScreen() {
                   <Badge label="Delivered" variant="success" icon="checkmark" />
                 ) : cancelled ? (
                   <Badge label="Cancelled" variant="destructive" />
-                ) : data.etaMinutes !== null ? (
+                ) : data.etaMinutes != null && data.etaMinutes > 0 ? (
                   <Badge
                     label={`${data.etaMinutes} min`}
                     variant="default"

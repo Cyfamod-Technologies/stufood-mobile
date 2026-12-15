@@ -464,12 +464,15 @@ const LogRow = ({
 }) => {
   const color = statusColor(entry);
   const isError = isErrorEntry(entry);
+  const [pressed, setPressed] = useState(false);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${entry.method} ${entry.url}`}
       onPress={onPress}
-      style={({ pressed }) => [
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[
         styles.row,
         isError ? styles.rowError : null,
         pressed ? { backgroundColor: COLORS.surfaceAlt } : null,

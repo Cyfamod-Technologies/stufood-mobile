@@ -1,3 +1,4 @@
+import { usePressed } from "~/components/ui/use-pressed";
 import type { ReactNode } from "react";
 import { Pressable, Text, ActivityIndicator, View } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -109,6 +110,7 @@ export function Button({
   icon,
 }: ButtonProps) {
   const colors = useThemeColors();
+  const { pressed, handlers } = usePressed();
   const spinnerColor = colors[VARIANT_COLOR_KEY[variant ?? "default"]];
   const inactive = disabled || loading;
   // `disabled` swaps to the neutral track fill; `loading` keeps the variant's
@@ -123,7 +125,8 @@ export function Button({
       disabled={inactive}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={({ pressed }) => [
+      {...handlers}
+      style={[
         glows && !pressed ? SHADOWS.button : undefined,
         // A small press-down so taps feel physical (the glow dims with it).
         pressed && !inactive

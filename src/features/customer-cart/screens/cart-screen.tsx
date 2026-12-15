@@ -187,9 +187,22 @@ function GroupCard({
             >
               {group.vendor.name}
             </Text>
-            <Text variant="meta" numberOfLines={1} className="text-xs">
-              {`Prep ${group.vendor.prepMinutes} min · Arrives in about ${group.vendor.arriveMinutes} min`}
-            </Text>
+            {/* The cart API has no kitchen or arrival times yet (both 0):
+                show only the times we know instead of "0 min". */}
+            {group.vendor.prepMinutes > 0 || group.vendor.arriveMinutes > 0 ? (
+              <Text variant="meta" numberOfLines={1} className="text-xs">
+                {[
+                  group.vendor.prepMinutes > 0
+                    ? `Prep ${group.vendor.prepMinutes} min`
+                    : null,
+                  group.vendor.arriveMinutes > 0
+                    ? `Arrives in about ${group.vendor.arriveMinutes} min`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            ) : null}
           </View>
           <Pressable
             onPress={confirmRemoveGroup}

@@ -87,7 +87,11 @@ function ActiveOrderCard({
           className="font-sans-bold text-[15px] leading-5"
           numberOfLines={1}
         >
-          {`${statusLabel(order.status)} · ${order.etaMinutes} min`}
+          {order.etaMinutes != null &&
+          Number.isFinite(order.etaMinutes) &&
+          order.etaMinutes > 0
+            ? `${statusLabel(order.status)} · ${order.etaMinutes} min`
+            : statusLabel(order.status)}
         </Text>
         <Text variant="meta" numberOfLines={1}>
           {`${order.vendor.name} · #${order.code}`}
@@ -110,6 +114,19 @@ function CustomerHomeScreen() {
   const home = useHome();
   const active = useOrders("active");
   const [category, setCategory] = useState<number | null>(null);
+  // Spinner state is owned by the pull gesture only. Binding it to
+  // `isRefetching` made background refetches (focus, invalidation after an
+  // order) flip `refreshing` on a ScrollView that was not being pulled; on iOS
+  // that inset the content by the spinner height and could stay stuck.
+  const [pulling, setPulling] = useState(false);
+  const onRefresh = async () => {
+    setPulling(true);
+    try {
+      await Promise.all([home.refetch(), active.refetch()]);
+    } finally {
+      setPulling(false);
+    }
+  };
 
   const data = home.data;
   const selected =
@@ -136,8 +153,8 @@ function CustomerHomeScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
-          refreshing={home.isRefetching && !home.isLoading}
-          onRefresh={() => void home.refetch()}
+          refreshing={pulling}
+          onRefresh={() => void onRefresh()}
         />
       }
     >

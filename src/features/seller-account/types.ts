@@ -76,3 +76,32 @@ export interface PickedFile {
 
 export type VerificationValue = string | string[] | PickedFile | null;
 export type VerificationFormValues = Record<string, VerificationValue>;
+
+/**
+ * One of the seller's saved addresses (GET /seller/addresses). These are the
+ * addresses the admin seller page lists ("Default Shipping Address" / "Other
+ * Address"); the shop's own free-text `address` is separate.
+ */
+export interface SellerAddress {
+  id: number;
+  address: string;
+  countryId: number;
+  country: string;
+  stateId: number;
+  state: string;
+  cityId: number;
+  city: string;
+  phone: string;
+  isDefault: boolean;
+}
+
+/** Body of POST /seller/addresses (no area: the seller route has none). */
+export interface SellerAddressInput {
+  /** Set to edit an existing address. */
+  id?: number;
+  address: string;
+  phone: string;
+  countryId: number;
+  stateId: number;
+  cityId: number;
+}

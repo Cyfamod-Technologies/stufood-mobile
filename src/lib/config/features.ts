@@ -29,12 +29,13 @@ export const isThemeSwitchEnabled =
 /**
  * Whether the Google / Apple sign-in buttons are shown on the login screen.
  *
- * Visible by default (they match the approved design); set
- * `EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN="false"` to hide them until the backend
- * supports OAuth.
+ * Hidden by default: the buttons are not wired to any OAuth client yet (they
+ * only show a "coming soon" toast) and the backend's
+ * `GET /activated-social-login` reports Google off. Set
+ * `EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN="true"` to show them (e.g. design review).
  */
 export const isSocialLoginEnabled =
-  process.env.EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN !== "false";
+  process.env.EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN === "true";
 
 /**
  * Whether the Email | Phone switch is shown on login, sign-up and forgot
