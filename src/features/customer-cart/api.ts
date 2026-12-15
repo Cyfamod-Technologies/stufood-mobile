@@ -60,13 +60,46 @@ async function shopOfOwner(ownerId: number): Promise<RawShop | null> {
 interface RealGroup extends CartGroup {
   ownerId: number;
   productIds: number[];
+  /** Food lines: the backend's FoodCart owns pricing, preview and checkout. */
+  food?: boolean;
 }
 
+/**
+ * When the cart holds food, POST /carts answers `{ result, food_cart }` from
+ * the backend's FoodCart, already in the app's Cart shape, and the generic
+ * `cart-summary`, `update-address-in-cart` and `shipping_cost` routes cannot
+ * price those lines (cart-summary answers 500).
+ */
+interface RawFoodCartList {
+  result: boolean;
+  food_cart: Cart;
+}
+
+const isFoodCartList = (
+  list: RawCartList | RawFoodCartList,
+): list is RawFoodCartList => "food_cart" in list && Boolean(list.food_cart);
+
 async function readCart(userId: number): Promise<RealGroup[]> {
-  const [{ data: list }, { data: summary }] = await Promise.all([
-    axiosPrivate.post<RawCartList>("/carts", { user_id: userId }),
-    axiosPrivate.post<RawCartSummary>("/cart-summary", { user_id: userId }),
-  ]);
+  const { data: list } = await axiosPrivate.post<RawCartList | RawFoodCartList>(
+    "/carts",
+    { user_id: userId },
+  );
+  if (isFoodCartList(list)) {
+    return list.food_cart.groups.map((group) => ({
+      ...group,
+      items: group.items.map((item) => ({
+        ...item,
+        variation: item.variation || null,
+      })),
+      ownerId: 0,
+      productIds: group.items.map((item) => item.dishId),
+      food: true,
+    }));
+  }
+  const { data: summary } = await axiosPrivate.post<RawCartSummary>(
+    "/cart-summary",
+    { user_id: userId },
+  );
   const groups = await Promise.all(
     list.data.map(async (group, index): Promise<RealGroup> => {
       const shop = await shopOfOwner(group.owner_id);
@@ -123,7 +156,9 @@ async function readCart(userId: number): Promise<RealGroup[]> {
 }
 
 const toCart = (groups: RealGroup[]): Cart => ({
-  groups: groups.map(({ ownerId: _o, productIds: _p, ...group }) => group),
+  groups: groups.map(
+    ({ ownerId: _o, productIds: _p, food: _f, ...group }) => group,
+  ),
   count: groups.reduce(
     (sum, g) => sum + g.items.reduce((n, item) => n + item.quantity, 0),
     0,
@@ -216,6 +251,8 @@ const real = {
     await axiosPrivate.post("/carts/add", {
       id: input.dishId,
       variant: input.sizeId ?? "",
+      // Food dishes go to the backend's FoodCart, which reads the size name.
+      ...(input.sizeId ? { size: input.sizeId } : {}),
       quantity: input.quantity,
       user_id: userId,
       cost_matrix: CART_COST_MATRIX,
@@ -284,6 +321,21 @@ const real = {
       addresses.find((a) => a.isDefault) ??
       addresses[0] ??
       null;
+    const groups = await readCart(userId);
+    if (groups.some((g) => g.food)) {
+      // GET /checkout/preview (FoodCheckout::preview): prices the food cart
+      // for the chosen mode and lists the modes every dish allows.
+      const { data } = await axiosPrivate.get<CheckoutPreview>(
+        "/checkout/preview",
+        {
+          params: {
+            delivery_option: params.mode,
+            ...(address ? { address_id: address.id } : {}),
+          },
+        },
+      );
+      return data;
+    }
     const { group, shipping, restore } = await prepareVendor(
       userId,
       params.vendorId,
@@ -312,11 +364,10 @@ const real = {
   // redirects to the web app, not back to this app (TODO(backend)).
   placeOrder: async (input: PlaceOrderInput): Promise<OrderSummary> => {
     const userId = await AuthService.currentUserId();
-    const { restore } = await prepareVendor(
-      userId,
-      input.vendorId,
-      input.addressId,
-    );
+    const food = (await readCart(userId)).some((g) => g.food);
+    const { restore } = food
+      ? { restore: async () => undefined }
+      : await prepareVendor(userId, input.vendorId, input.addressId);
     try {
       // A food cart goes through the backend's FoodCheckout, which requires
       // `delivery_option` and reads the delivery address from `address_id`.
