@@ -71,9 +71,8 @@ export interface RegisterErrorResult {
  * Today the backend answers an already registered email with 422 on `email`
  * ("Email should be unique"; `unique:users` across every account type). The
  * form already checked the format, so any `email` error that is not about the
- * format is treated as "taken". TODO(backend V-24): an email + password of an
- * existing Stuqet account should answer 202 `platform_join_required` instead
- * (see platform-join.ts); that case never reaches this function.
+ * format is treated as "taken" (this includes an existing Stuqet seller, who
+ * joins Stufood through the Log in screen, see platform-join.ts).
  */
 export function applyRegisterErrors(
   error: unknown,

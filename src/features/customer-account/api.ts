@@ -50,6 +50,10 @@ function toAddress(raw: RawAddress): AddressView {
     cityId: raw.city_id,
     areaId: raw.area_id,
     countryId: raw.country_id,
+    // Place names give the row a title when the label repeats the street.
+    area: raw.area_name ?? undefined,
+    city: raw.city_name || undefined,
+    state: raw.state_name ?? undefined,
   };
 }
 
@@ -96,6 +100,7 @@ const AccountService = {
       email: user.email,
       phone: user.phone ?? null,
       school: prefs.school,
+      schoolId: prefs.schoolId,
       avatar: user.avatar_url ?? null,
       interests: prefs.interests,
       riderStatus: user.user_type === "delivery_boy" ? "approved" : "none",
@@ -106,6 +111,7 @@ const AccountService = {
   // school and interests are saved on this device (TODO(backend)).
   saveProfile: async (input: {
     school?: string;
+    schoolId?: number | null;
     interests?: number[];
     name?: string;
   }): Promise<void> => {
@@ -120,6 +126,7 @@ const AccountService = {
       const { data: user } = await axiosPrivate.get<User>("/auth/user");
       await writeLocalPrefs(user.id ?? 0, {
         ...(input.school !== undefined ? { school: input.school } : {}),
+        ...(input.schoolId !== undefined ? { schoolId: input.schoolId } : {}),
         ...(input.interests !== undefined
           ? { interests: input.interests }
           : {}),

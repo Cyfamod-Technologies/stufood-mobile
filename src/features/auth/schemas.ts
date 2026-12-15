@@ -10,7 +10,10 @@ import {
 export const OTP_LENGTH = RESET_CODE_LENGTH;
 
 export const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
+  email: z
+    .string()
+    .min(1, "Email is required")
+    .email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -58,9 +61,20 @@ export function normalizePhone(value: string): string {
 const identifierSchema = z
   .object({
     method: z.enum(["email", "phone"]),
-    identifier: z.string().trim().min(1, "This field is required"),
+    identifier: z.string().trim(),
   })
   .superRefine((data, ctx) => {
+    if (!data.identifier) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["identifier"],
+        message:
+          data.method === "email"
+            ? "Email is required"
+            : "Phone number is required",
+      });
+      return;
+    }
     const result = (
       data.method === "email" ? emailSchema : phoneSchema
     ).safeParse(data.identifier);

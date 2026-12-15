@@ -106,11 +106,10 @@ const AccountService = {
     await axiosPrivate.post(`/seller/addresses/set_default/${id}`);
   },
 
-  // TODO(backend): this endpoint does not exist yet. The Paystack secret key
-  // cannot live in the app, so the backend must proxy "resolve account":
-  //   POST /seller/bank/resolve { bank_code, account_number }
-  //   200 { result: true, data: { account_name: "CAMPUS MART LTD" } }
-  //   "account not found" as HTTP 4xx or 200 { result: false, message }
+  // POST /seller/bank/resolve { bank_code, account_number } (Seller\
+  // BankController::resolve, a Paystack proxy so the secret key stays on the
+  // server): 200 { result: true, data: { account_name, account_number,
+  // bank_code } }; an unverifiable account is a 422 on account_number.
   // Only called when EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE is "true".
   resolveBankAccount: async ({
     bankCode,

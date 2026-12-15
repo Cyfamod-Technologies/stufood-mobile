@@ -63,6 +63,11 @@ export interface AddressView {
   areaId: number | null;
   /** Real API only (the address routes require it). */
   countryId?: number;
+  /** Place names (address list and checkout preview), used for a title when
+   * the label is empty or repeats the street. */
+  area?: string;
+  city?: string;
+  state?: string;
 }
 
 export interface AddressInput {

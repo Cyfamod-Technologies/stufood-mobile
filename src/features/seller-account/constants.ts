@@ -13,10 +13,11 @@ export const VERIFICATION_FIELD_TYPES: readonly VerificationFieldType[] = [
  * Whether the payout screen confirms the account name with the bank (the name
  * is read-only and filled in by the backend).
  *
- * TODO(backend): needs `POST /seller/bank/resolve` (see api.ts). It is off by
- * default so nothing calls the missing endpoint; set
- * `EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE="true"` once it ships. While it is off,
- * the Account name stays an editable field. Demo mode turns it on with a fake
+ * Uses `POST /seller/bank/resolve` (see api.ts), which the backend proxies to
+ * Paystack. Off by default: turn on `EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE="true"`
+ * only once the Paystack secret key is set on the server, or every lookup
+ * fails and vendors can't save payout details. While it is off, the Account
+ * name stays an editable field. Demo mode turns it on with a fake
  * bank lookup (account number 0000000000 shows "not found").
  */
 export const isAccountResolveEnabled =

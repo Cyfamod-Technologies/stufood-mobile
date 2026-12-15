@@ -78,7 +78,7 @@ export function CreateAccountScreen() {
     handleSubmit,
     setValue,
     getValues,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -87,7 +87,7 @@ export function CreateAccountScreen() {
       email: "",
       phone: "",
       password: "",
-      agree: true,
+      agree: false,
     },
   });
   const method = useWatch({ control, name: "method" });
@@ -371,7 +371,9 @@ export function CreateAccountScreen() {
         <View className="flex-row items-center gap-2.5">
           <Checkbox
             checked={agree}
-            onCheckedChange={(value) => setValue("agree", value)}
+            onCheckedChange={(value) =>
+              setValue("agree", value, { shouldValidate: true })
+            }
           />
           <Text className="min-w-0 flex-1 font-sans-medium text-[13px] leading-[18px]">
             I agree to the{" "}
@@ -396,8 +398,13 @@ export function CreateAccountScreen() {
           </Text>
         </View>
 
+        {errors.agree ? (
+          <Text className="-mt-1.5 font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
+            {errors.agree.message}
+          </Text>
+        ) : null}
+
         <Button
-          disabled={!agree}
           loading={sendCode.isPending || signup.isPending || isSubmitting}
           onPress={submit}
         >

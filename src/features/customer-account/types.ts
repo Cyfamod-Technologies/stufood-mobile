@@ -4,6 +4,8 @@ export interface ProfileView {
   email: string | null;
   phone: string | null;
   school: string;
+  /** Id of the chosen school, sent as `school_id`; null when none/unknown. */
+  schoolId?: number | null;
   avatar: string | null;
   interests: number[];
   /** "none" until the user applies to ride. */

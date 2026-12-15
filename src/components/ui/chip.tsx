@@ -1,3 +1,4 @@
+import { usePressed } from "~/components/ui/use-pressed";
 import { Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { cn } from "~/lib/utils/helpers";
@@ -23,6 +24,7 @@ interface ChipProps {
 // one track with a sliding white segment.
 export function Chip({ label, selected, onPress, icon, chevron }: ChipProps) {
   const colors = useThemeColors();
+  const { pressed, handlers } = usePressed();
   const fg = selected ? colors["brand-text"] : colors.foreground;
 
   return (
@@ -30,7 +32,8 @@ export function Chip({ label, selected, onPress, icon, chevron }: ChipProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: Boolean(selected) }}
-      style={({ pressed }) =>
+      {...handlers}
+      style={
         pressed ? { transform: [{ scale: MOTION.pressScale }] } : undefined
       }
       className={cn(

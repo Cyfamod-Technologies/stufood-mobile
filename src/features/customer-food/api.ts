@@ -85,6 +85,24 @@ async function followedShops(): Promise<VendorSummary[]> {
   }
 }
 
+/**
+ * The customer's chosen school id, sent as `school_id` to `GET /shops`. Saves
+ * made before the id was stored only have the name, so it is looked up in
+ * `GET /schools`. Undefined (no filter) when no school is chosen or unknown.
+ */
+async function schoolIdOf(
+  profile: Awaited<ReturnType<typeof AccountService.profile>>,
+): Promise<number | undefined> {
+  if (profile.schoolId) return profile.schoolId;
+  if (!profile.school) return undefined;
+  try {
+    const rows = await AccountService.schools(profile.school);
+    return rows.find((row) => row.name === profile.school)?.id;
+  } catch {
+    return undefined;
+  }
+}
+
 const real = {
   // GET /categories?listing_type=food: admin-flagged food categories
   // (backend TSK 00190), whether or not they have dishes yet.
@@ -96,16 +114,17 @@ const real = {
     ).data.data.map(toCategory),
 
   home: async (): Promise<HomeData> => {
-    const [profile, categories, popular, shops, favourites, counters] =
+    const profile = await AccountService.profile();
+    const schoolId = await schoolIdOf(profile);
+    const [categories, popular, shops, favourites, counters] =
       await Promise.all([
-        AccountService.profile(),
         real.categories(),
         // GET /products/best-seller (max 20), food rows only.
         axiosPrivate.get<{ data: RawProductMini[] }>("/products/best-seller"),
-        // GET /shops?business_category=food (first page): food vendors only.
-        // TODO(backend): no school filter applied yet (school_id is accepted).
+        // GET /shops?business_category=food&school_id (first page): food
+        // vendors of the chosen school (no school_id when none is chosen).
         axiosPrivate.get<RawPage<RawShop>>("/shops", {
-          params: { business_category: "food" },
+          params: { business_category: "food", school_id: schoolId },
         }),
         followedShops(),
         // GET /profile/counters: cart and unread notification badges.
@@ -199,6 +218,9 @@ const real = {
   // GET /products/search?name&categories&max + GET /shops?name.
   search: async (params: SearchParams): Promise<SearchResults> => {
     const q = params.q.trim();
+    const schoolId = q
+      ? await schoolIdOf(await AccountService.profile())
+      : undefined;
     const [products, shops, favourites] = await Promise.all([
       axiosPrivate.get<RawPage<RawProductMini>>("/products/search", {
         params: {
@@ -209,7 +231,11 @@ const real = {
       }),
       q
         ? axiosPrivate.get<RawPage<RawShop>>("/shops", {
-            params: { name: q, business_category: "food" },
+            params: {
+              name: q,
+              business_category: "food",
+              school_id: schoolId,
+            },
           })
         : Promise.resolve(null),
       wishlistIds(),

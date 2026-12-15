@@ -4,23 +4,23 @@ import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { StatusHero } from "~/features/auth/components/status-hero";
 import { StatusLayout } from "~/features/auth/components/status-layout";
-import { pendingJoin } from "~/features/auth/platform-join";
-import { useSendPlatformJoinCode } from "~/features/auth/vendor-hooks";
+import { challengeEmail, pendingJoin } from "~/features/auth/platform-join";
+import { useStartPlatformJoin } from "~/features/auth/vendor-hooks";
 
-const PLATFORM_NAME = { product: "Stuqet", food: "Stufood" } as const;
-
-// "You already have a Stuqet account". TODO(backend V-24): opened only by the
-// proposed HTTP 202 `platform_join_required` of POST /seller/shops/create or
-// POST /auth/login, which the backend sends after checking the password.
-// "Verify" asks the server to email a code to the account email
-// (POST /seller/platform-join/send); the code screen signs in.
+// "You already have a Stuqet account". Opened only by the HTTP 202
+// `platform_verification_required` of POST /auth/login (`platform=stufood`),
+// which the backend sends after checking the password and which already
+// emailed the code. "Verify" checks the challenge is still live
+// (POST /seller/platform/verification/status), then opens the code screen.
 export function VendorExistingAccountScreen() {
   const [join] = useState(() => pendingJoin.get());
-  const send = useSendPlatformJoinCode();
+  const send = useStartPlatformJoin();
 
   if (!join) return <Redirect href="/(auth)/login" />;
   const { challenge } = join;
-  const existing = PLATFORM_NAME[challenge.existing_platform] ?? "Stuqet";
+  // The challenge is for the platform being joined; the account lives on the
+  // other one.
+  const existing = challenge.platform === "stufood" ? "Stuqet" : "Stufood";
 
   const backToLogin = () => {
     pendingJoin.clear();
@@ -37,9 +37,9 @@ export function VendorExistingAccountScreen() {
       title={`You already have a ${existing} account`}
       body={
         <>
-          {`This email and password belong to your ${existing} account. Verify it's you to use the same account on Stufood: we'll email a code to `}
+          {`This email and password belong to your ${existing} account. Verify it's you to use the same account on Stufood: we've emailed a code to `}
           <Text className="font-sans-bold text-[15px] text-foreground">
-            {challenge.email}
+            {challengeEmail(challenge)}
           </Text>
           .
         </>
@@ -48,7 +48,7 @@ export function VendorExistingAccountScreen() {
         <>
           <Button
             loading={send.isPending}
-            onPress={() => send.mutate(challenge.join_token)}
+            onPress={() => send.mutate(challenge.verification_token)}
           >
             Verify
           </Button>

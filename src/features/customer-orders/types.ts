@@ -52,7 +52,7 @@ export interface OrderDetail extends OrderSummary {
 export type StepState = "done" | "current" | "todo";
 
 export interface TrackStep {
-  key: "confirmed" | "picked_up" | "on_the_way" | "delivered";
+  key: "confirmed" | "ready" | "picked_up" | "on_the_way" | "delivered";
   title: string;
   subtitle: string | null;
   state: StepState;

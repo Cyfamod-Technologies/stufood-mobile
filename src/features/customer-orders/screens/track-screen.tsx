@@ -41,7 +41,7 @@ function timelineOf(steps: TrackStep[]) {
 
 // Track order board: the map on top with Back floating over it and a white
 // sheet rising from its bottom edge: the status and time left, the timeline
-// (Confirmed, Picked up, On the way, Delivered), the rider with a call button,
+// (Confirmed, Ready for pickup, Picked up, On the way, Delivered), the rider with a call button,
 // "Message <vendor>" and "Order summary" (a sheet). Delivered orders offer
 // "Rate your order", cancelled ones show why with "Order again". The tracking
 // request repeats every few seconds, so the steps and the rider dot move.
@@ -134,7 +134,7 @@ export function TrackScreen() {
                   <Badge label="Delivered" variant="success" icon="checkmark" />
                 ) : cancelled ? (
                   <Badge label="Cancelled" variant="destructive" />
-                ) : data.etaMinutes !== null ? (
+                ) : data.etaMinutes != null && data.etaMinutes > 0 ? (
                   <Badge
                     label={`${data.etaMinutes} min`}
                     variant="default"

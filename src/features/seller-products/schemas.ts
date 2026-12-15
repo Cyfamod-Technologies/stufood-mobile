@@ -182,7 +182,9 @@ export const FOOD_DEFAULT_VALUES: FoodFormValues = {
   category_id: "",
   short_description: "",
   delivery_options: ["delivery", "pickup"],
-  prep_time_value: "",
+  // A real default, not just a "15" placeholder that fails validation when
+  // left as it is (F-043).
+  prep_time_value: "15",
   prep_time_unit: "minutes",
   unit_price: "",
   unit: "",

@@ -21,6 +21,7 @@ import { cn } from "~/lib/utils/helpers";
 import { formatNaira, itemsLabel } from "~/lib/utils/format";
 import { useCheckout, usePlaceOrder } from "../hooks";
 import { useCheckoutStore } from "../store";
+import { addressTitle } from "../utils";
 import type { PaymentChoice } from "../types";
 
 function PayTile({
@@ -73,13 +74,24 @@ export function CheckoutScreen() {
   const nav = useFoodNav();
   const { vendorId } = useLocalSearchParams<{ vendorId: string }>();
   const addressId = useCheckoutStore((s) => s.addressId);
-  const [mode, setMode] = useState<FulfilmentMode>("delivery");
+  const [requested, setMode] = useState<FulfilmentMode>("delivery");
   const [picked, setPicked] = useState<PaymentChoice | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
 
-  const checkout = useCheckout({ vendorId: Number(vendorId), mode, addressId });
+  const checkout = useCheckout({
+    vendorId: Number(vendorId),
+    mode: requested,
+    addressId,
+  });
   const place = usePlaceOrder();
   const data = checkout.data;
+  // The preview lists the modes every dish in the cart allows. If the chosen
+  // one is not offered (e.g. only pickup), switch to the first offered mode.
+  const offered = data?.modes ?? [];
+  if (offered.length > 0 && !offered.includes(requested)) {
+    setMode(offered[0]);
+  }
+  const mode = requested;
   const phoneValue = phone ?? data?.phone ?? "";
   const delivery = mode === "delivery";
   const needsAddress = delivery && !data?.address;
@@ -149,14 +161,22 @@ export function CheckoutScreen() {
           />
         ) : (
           <>
-            <SegmentedControl
-              options={data.modes.map((m) => ({
-                label: MODE_LABEL[m],
-                value: m,
-              }))}
-              value={mode}
-              onChange={(value) => setMode(value as FulfilmentMode)}
-            />
+            {data.modes.length > 1 ? (
+              <SegmentedControl
+                options={data.modes.map((m) => ({
+                  label: MODE_LABEL[m],
+                  value: m,
+                }))}
+                value={mode}
+                onChange={(value) => setMode(value as FulfilmentMode)}
+              />
+            ) : null}
+            {data.modes.length === 0 ? (
+              <Notice tone="warning">
+                The dishes in your cart cannot be ordered together. Go back to
+                your cart and try again.
+              </Notice>
+            ) : null}
 
             {delivery ? (
               data.address ? (
@@ -172,7 +192,7 @@ export function CheckoutScreen() {
                       numberOfLines={1}
                       className="text-base leading-[22px]"
                     >
-                      {data.address.label}
+                      {addressTitle(data.address)}
                     </Text>
                     <Text variant="meta" numberOfLines={2}>
                       {`${data.address.address} · ${phoneValue}`}
@@ -324,7 +344,12 @@ export function CheckoutScreen() {
       {data ? (
         <ActionBar>
           <Button
-            disabled={needsAddress || noMethod || phoneValue.trim().length < 7}
+            disabled={
+              needsAddress ||
+              noMethod ||
+              data.modes.length === 0 ||
+              phoneValue.trim().length < 7
+            }
             loading={place.isPending}
             onPress={submit}
           >
