@@ -62,6 +62,7 @@ async function orderWithLines(id: number) {
 
 const STEPS: { key: TrackStep["key"]; title: string }[] = [
   { key: "confirmed", title: "Order confirmed" },
+  { key: "ready", title: "Ready for pickup" },
   { key: "picked_up", title: "Picked up" },
   { key: "on_the_way", title: "On the way" },
   { key: "delivered", title: "Delivered" },
@@ -70,10 +71,10 @@ const STEP_RANK: Record<string, number> = {
   pending: -1,
   confirmed: 0,
   preparing: 0,
-  ready: 0,
-  picked_up: 1,
-  on_the_way: 2,
-  delivered: 3,
+  ready: 1,
+  picked_up: 2,
+  on_the_way: 3,
+  delivered: 4,
   cancelled: -1,
 };
 

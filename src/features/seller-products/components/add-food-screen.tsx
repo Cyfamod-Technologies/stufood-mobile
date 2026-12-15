@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, Image, Keyboard, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Controller,
@@ -24,6 +24,7 @@ import { Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { PhotoPicker } from "~/features/seller-uploads/components/photo-picker";
 import { usePhotoUploads } from "~/features/seller-uploads/hooks";
+import { formatNaira } from "~/lib/utils/format";
 import { notifySuccess } from "~/lib/utils/toast";
 import { DAYS, DELIVERY_OPTIONS } from "../constants";
 import { applyServerErrors, getValidationErrors } from "../errors";
@@ -165,6 +166,9 @@ export function AddFoodScreen({
   useEffect(() => {
     if (!existing.data || loaded.current) return;
     loaded.current = true;
+    // The saved handling tags are the vendor's choice: the category/name
+    // defaults below must never overwrite them on Edit.
+    tagsEdited.current = true;
     reset(toFoodFormValues(existing.data));
     seed(existingPhotos(existing.data));
   }, [existing.data, reset, seed]);
@@ -173,6 +177,7 @@ export function AddFoodScreen({
   const availabilityMode = useWatch({ control, name: "availability_mode" });
   const handlingTags = useWatch({ control, name: "handling_tags" });
   const categoryId = useWatch({ control, name: "category_id" });
+  const dishName = useWatch({ control, name: "name" });
   const blockedByPhotos = uploads.isUploading || uploads.hasFailed;
 
   const categoryName = useMemo(
@@ -180,11 +185,16 @@ export function AddFoodScreen({
     [categories.data, categoryId],
   );
 
-  // Pre-fill the handling tags from the category until the vendor edits them.
+  // Pre-fill the handling tags from the category and the dish name until the
+  // vendor edits them. The name matters while there is one broad "Food"
+  // category: "Zobo" or "Pepper Soup" must not default to plain Hot.
   useEffect(() => {
     if (!categoryName || tagsEdited.current) return;
-    setValue("handling_tags", defaultHandlingTags(categoryName));
-  }, [categoryName, setValue]);
+    setValue(
+      "handling_tags",
+      defaultHandlingTags(`${dishName ?? ""} ${categoryName}`),
+    );
+  }, [categoryName, dishName, setValue]);
 
   const fill =
     process.env.EXPO_PUBLIC_DEMO_MODE === "true"
@@ -218,6 +228,10 @@ export function AddFoodScreen({
     const fields = FOOD_STEP_FIELDS[step];
     if (fields.length === 0 || (await trigger([...fields]))) {
       setStep((step + 1) as FoodStep);
+    } else {
+      // The errors sit under the fields; with the keyboard up they were
+      // hidden behind it (F-044). Close it so the vendor sees what's wrong.
+      Keyboard.dismiss();
     }
   };
 
@@ -266,7 +280,10 @@ export function AddFoodScreen({
         onError,
       });
     },
-    (errors) => setStep(firstStepWithError(errors)),
+    (errors) => {
+      Keyboard.dismiss();
+      setStep(firstStepWithError(errors));
+    },
   );
 
   const toggleTag = (tag: HandlingTagKey) => {
@@ -619,12 +636,21 @@ export function AddFoodScreen({
       {step === 5 ? (
         <>
           <Card className="flex-row gap-3 p-3">
+            {/* The cover photo, as customers will see it in lists. */}
+            {uploads.photos[0] ? (
+              <Image
+                source={{ uri: uploads.photos[0].uri }}
+                accessibilityIgnoresInvertColors
+                className="h-16 w-16 rounded-tile bg-muted"
+              />
+            ) : null}
             <View className="min-w-0 flex-1 gap-0.5">
               <Text variant="heading" numberOfLines={2}>
                 {values.name || "Untitled dish"}
               </Text>
               <Text className="font-sans-bold text-[15px] text-brand-text">
-                ₦{values.unit_price || "0"} / {values.unit || "unit"}
+                {formatNaira(Number(values.unit_price) || 0)} /{" "}
+                {values.unit || "unit"}
               </Text>
               <Text variant="meta" numberOfLines={2}>
                 {[
@@ -636,6 +662,12 @@ export function AddFoodScreen({
               </Text>
             </View>
           </Card>
+          {values.short_description ? (
+            <Card className="gap-1 p-3">
+              <Text variant="meta">Description</Text>
+              <Text>{values.short_description}</Text>
+            </Card>
+          ) : null}
           <Card className="px-3.5 py-1">
             <ReviewRow
               label="Photos"

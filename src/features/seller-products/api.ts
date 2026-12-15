@@ -24,10 +24,12 @@ const SellerProductService = {
     return data;
   },
 
-  /** One tree shared by products and food; children nest under `child`. */
+  /** Admin-flagged food categories only (`listing_type=food`, backend
+   * TSK 00190); children nest under `child`. */
   categories: async (): Promise<CategoryNode[]> => {
     const { data } = await axiosPrivate.get<{ data: CategoryNode[] }>(
       "/seller/products/categories",
+      { params: { listing_type: "food" } },
     );
     return data.data;
   },

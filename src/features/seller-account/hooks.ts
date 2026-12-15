@@ -2,8 +2,57 @@ import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { handleApiError } from "~/lib/utils/error-handler";
+import PlacesService from "~/features/customer-account/api";
 import AccountService from "./api";
 import { ACCOUNT_NUMBER_LENGTH, isAccountResolveEnabled } from "./constants";
+import type { SellerAddressInput } from "./types";
+
+/** The seller's saved addresses (what the admin seller page lists). */
+export function useSellerAddresses() {
+  return useQuery({
+    queryKey: QUERY_KEYS.seller.addresses,
+    queryFn: AccountService.addresses,
+  });
+}
+
+export function useSaveSellerAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // The route needs `country_id`; it comes from the picked state.
+    mutationFn: async (input: Omit<SellerAddressInput, "countryId">) => {
+      const states = await queryClient.ensureQueryData({
+        queryKey: QUERY_KEYS.customer.states,
+        queryFn: PlacesService.states,
+      });
+      const countryId =
+        states.find((s) => s.id === input.stateId)?.countryId ?? 0;
+      return AccountService.saveAddress({ ...input, countryId });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.seller.addresses }),
+    onError: (error) => handleApiError(error),
+  });
+}
+
+export function useDeleteSellerAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: AccountService.deleteAddress,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.seller.addresses }),
+    onError: (error) => handleApiError(error),
+  });
+}
+
+export function useMakeDefaultSellerAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: AccountService.makeDefaultAddress,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.seller.addresses }),
+    onError: (error) => handleApiError(error),
+  });
+}
 
 export function useUpdateShopProfile() {
   const queryClient = useQueryClient();

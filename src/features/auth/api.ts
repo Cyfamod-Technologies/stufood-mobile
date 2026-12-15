@@ -3,7 +3,10 @@ import { isCustomerApp, isVendorApp } from "~/lib/config/features";
 import { getToken } from "~/lib/secure-storage";
 import {
   isPlatformJoinChallenge,
+  isPlatformOnboardingResponse,
+  JOIN_PLATFORM,
   PlatformJoinRequiredError,
+  PlatformOnboardingRequiredError,
   type PlatformJoinChallenge,
 } from "./platform-join";
 import { normalizePhone } from "./schemas";
@@ -62,9 +65,12 @@ const AuthService = {
   // "Your seller account is under review…" (`code: under_review`). A seller
   // whose registration email is not confirmed gets HTTP 202 with a
   // verification challenge and no token: thrown as VerificationRequiredError.
-  // TODO(backend V-24): an existing Stuqet account not yet activated for
-  // Stufood is proposed to get HTTP 202 `platform_join_required` (no token):
-  // thrown as PlatformJoinRequiredError (see platform-join.ts).
+  // The vendor app also sends `platform=stufood`: an existing Stuqet seller
+  // (non-food shop) whose email is not verified for Stufood gets HTTP 202
+  // `platform_verification_required` (no token, code already emailed): thrown
+  // as PlatformJoinRequiredError. Once verified, the answer is 200 with an
+  // onboarding-only token (`onboarding_required`): thrown as
+  // PlatformOnboardingRequiredError, never stored (see platform-join.ts).
   login: async (data: LoginDTO): Promise<Token> => {
     const method = data.method ?? "email";
     const { data: response } = await axiosInstance.post<
@@ -76,12 +82,16 @@ const AuthService = {
       password: data.password,
       user_type: data.userType ?? (isVendorApp ? "seller" : "customer"),
       identity_matrix: LOGIN_IDENTITY_MATRIX,
+      ...(isVendorApp ? { platform: JOIN_PLATFORM } : {}),
     });
     if (isPlatformJoinChallenge(response)) {
       throw new PlatformJoinRequiredError(response);
     }
     if (response.code === "verification_required") {
       throw new VerificationRequiredError(response as VerificationChallenge);
+    }
+    if (isPlatformOnboardingResponse(response)) {
+      throw new PlatformOnboardingRequiredError();
     }
     const login = response as LoginResponse;
     if (!login.access_token) throw new Error("Sign-in failed. Try again.");
@@ -93,21 +103,16 @@ const AuthService = {
   // code for the account email, plus one for the school email of a student.
   // HTTP 422 `{ result: false, message: string[], errors }` for validation
   // (email already used: 422 on `email`; school email linked to another
-  // account: 422 on `school_email`). TODO(backend V-24): an email + password
-  // that match an existing Stuqet account are proposed to answer 202
-  // `platform_join_required` instead of 422 on `email`.
+  // account: 422 on `school_email`). An email that already belongs to a
+  // Stuqet seller is just that 422 on `email`: the register screen then sends
+  // the person to Log in, where the `platform=stufood` login starts the join.
   registerShop: async (
     input: RegisterShopDTO,
   ): Promise<VerificationChallenge> => {
-    const { data } = await axiosInstance.post<
-      VerificationChallenge | PlatformJoinChallenge
-    >("/seller/shops/create", {
-      ...input,
-      phone: normalizePhone(input.phone),
-    });
-    if (isPlatformJoinChallenge(data)) {
-      throw new PlatformJoinRequiredError(data);
-    }
+    const { data } = await axiosInstance.post<VerificationChallenge>(
+      "/seller/shops/create",
+      { ...input, phone: normalizePhone(input.phone) },
+    );
     if (data.code !== "verification_required" || !data.verification_token) {
       throw new Error("Registration failed. Try again.");
     }

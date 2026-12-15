@@ -19,11 +19,10 @@ export const logger = {
 
   apiError: (error: unknown, context: string) => {
     if (isDev) {
-      // An expired session is an expected state (it routes to the Session
-      // expired screen), so it must not raise the red error box.
-      const log =
-        (error as any)?.response?.status === 401 ? console.warn : console.error;
-      log(
+      // Metro terminal only: console.error and console.warn both raise a
+      // LogBox toast that covers the bottom buttons, and the in-app DEBUG
+      // overlay already lists every failed request (status, body, headers).
+      console.log(
         `[API Error] ${context}:`,
         JSON.stringify(
           {

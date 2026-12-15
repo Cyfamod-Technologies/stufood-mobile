@@ -38,8 +38,8 @@ cp .env.example .env.local
 | `EXPO_PUBLIC_SYSTEM_KEY`             | Yes (vendor app) | The backend's `app.system_key`. Sent as the `System-Key` header on every request; without it the API answers "Request not found!". Set `EXPO_PUBLIC_API_BASE_URL` to the `/api/v2` root.                                                                |
 | `EXPO_PUBLIC_SENTRY_DSN`             | No               | Sentry DSN read by `src/lib/config/sentry.ts`. Sentry only initializes for `preview`/`production` builds when set.                                                                                                                                      |
 | `EXPO_PUBLIC_ENABLE_THEME_SWITCH`    | No               | Shows the light/dark theme switch. Set to `"false"` to hide it and lock the theme (default light). Read in `src/lib/config/features.ts`.                                                                                                                |
-| `EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN`    | No               | Shows the Google / Apple buttons on the login screen. Set to `"false"` to hide them until OAuth is wired up (default shown). Read in `src/lib/config/features.ts`.                                                                                      |
-| `EXPO_PUBLIC_ENABLE_PHONE_AUTH`      | No               | Shows the Email / Phone switch on login, sign-up and forgot password in both apps. Off by default, so they are email-only; set to `"true"` to bring phone sign-in back. Read in `src/lib/config/features.ts`.                                         |
+| `EXPO_PUBLIC_ENABLE_SOCIAL_LOGIN`    | No               | Shows the Google / Apple buttons on login and create account. Hidden unless set to `"true"`, because OAuth is not wired up yet (default hidden). Read in `src/lib/config/features.ts`.                                                                  |
+| `EXPO_PUBLIC_ENABLE_PHONE_AUTH`      | No               | Shows the Email / Phone switch on login, sign-up and forgot password in both apps. Off by default, so they are email-only; set to `"true"` to bring phone sign-in back. Read in `src/lib/config/features.ts`.                                           |
 | `EXPO_PUBLIC_ENABLE_ACCOUNT_RESOLVE` | No               | Vendor payout form: when `"true"` the account name is filled from the bank lookup (`POST /seller/bank/resolve`, not in the backend yet). Default off: the name is typed.                                                                                |
 | `EXPO_PUBLIC_ENABLE_SUPPORT_TICKETS` | No               | Vendor app: shows support tickets in More (`/seller/support/tickets`). Default on; `"false"` hides them.                                                                                                                                                |
 | `EXPO_PUBLIC_ENABLE_TICKET_PHOTOS`   | No               | Vendor app: photo attachments on support tickets. Default off: the API stores ticket text only (see `docs/vendor-api-integration.md`). Demo mode turns it on.                                                                                           |
@@ -158,6 +158,24 @@ Each of `development`, `preview` and `production` also has a `-customer` and a
 `-vendor` variant that extends it, sets `EXPO_PUBLIC_ROUTE`, and uses its own
 channel (for example `preview-vendor` publishes on the `preview-vendor`
 channel), so the two apps never receive each other's OTA updates.
+
+## Local iOS simulator builds
+
+To build a dev client locally instead of installing one from EAS:
+
+```bash
+LANG=en_US.UTF-8 npx expo run:ios
+```
+
+- **Set `LANG`.** With CocoaPods 1.17 on Ruby 4, `pod install` fails with
+  `Unicode Normalization not appropriate for ASCII-8BIT` when the shell's
+  `LANG` is unset. Export `LANG=en_US.UTF-8` (or add it to your shell profile).
+- **`expo prebuild` rewrites `package.json`.** It changes the `ios` and
+  `android` scripts from `expo start --ios/--android` to `expo run:ios/android`.
+  Don't commit that change: run `git checkout package.json` after a local
+  build, or use `npx expo run:ios` directly as above.
+- **Two apps, two Metro ports.** Run `npm run dev:vendor -- --port 8081` and
+  `npm run dev:customer -- --port 8082` so both dev clients can be open at once.
 
 ## Local Android builds
 

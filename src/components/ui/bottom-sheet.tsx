@@ -1,5 +1,12 @@
-import type { ReactNode } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SHADOWS, useThemeColors } from "~/lib/colors";
 import { useReducedMotion } from "react-native-reanimated";
@@ -12,6 +19,32 @@ interface BottomSheetProps {
   title: string;
   subtitle?: string;
   children: ReactNode;
+  /** Set when the sheet focuses an input itself, so the keyboard stays up on open. */
+  autoFocusInput?: boolean;
+}
+
+// Keyboard height while it is visible (0 otherwise). Tracked here because a
+// Modal is its own window, so screen-level keyboard avoidance doesn't reach it.
+function useKeyboardHeight(active: boolean) {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(
+      ios ? "keyboardWillChangeFrame" : "keyboardDidShow",
+      (e) => setHeight(Math.max(0, e.endCoordinates.height)),
+    );
+    const hide = Keyboard.addListener(
+      ios ? "keyboardWillHide" : "keyboardDidHide",
+      () => setHeight(0),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+      setHeight(0);
+    };
+  }, [active]);
+  return height;
 }
 
 // Modal sheet (boards): `scrim` backdrop (tap to close), card surface with a
@@ -24,10 +57,21 @@ export function BottomSheet({
   title,
   subtitle,
   children,
+  autoFocusInput,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const reduced = useReducedMotion();
+  const keyboardHeight = useKeyboardHeight(visible);
+  const { height: windowHeight } = useWindowDimensions();
+
+  // A focused field on the screen underneath would otherwise leave the keyboard
+  // covering the sheet.
+  useEffect(() => {
+    if (visible && !autoFocusInput) Keyboard.dismiss();
+  }, [visible, autoFocusInput]);
+
+  const keyboardOpen = keyboardHeight > 0;
 
   return (
     <Modal
@@ -37,7 +81,10 @@ export function BottomSheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1 justify-end">
+      <View
+        className="flex-1 justify-end"
+        style={{ paddingBottom: keyboardHeight }}
+      >
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
@@ -48,7 +95,11 @@ export function BottomSheet({
           className="gap-3 rounded-t-sheet border border-b-0 border-card-border bg-card px-5 pt-3"
           style={[
             SHADOWS.sheet,
-            { paddingBottom: Math.max(insets.bottom, 12) + 12 },
+            {
+              paddingBottom:
+                (keyboardOpen ? 0 : Math.max(insets.bottom, 12)) + 12,
+              maxHeight: windowHeight - keyboardHeight - insets.top - 8,
+            },
           ]}
         >
           <View className="h-[5px] w-11 self-center rounded-full bg-border-strong" />

@@ -39,7 +39,7 @@ const SLIDES: Slide[] = [
   },
   {
     title: "Manage every order",
-    body: "Accept, prepare and hand off orders, and chat with customers in one place.",
+    body: "Accept, prepare and hand off every order, and track them all in one place.",
     icon: "bag-handle",
     chip: {
       icon: "notifications-outline",

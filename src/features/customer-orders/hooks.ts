@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { AppState } from "react-native";
+import { useIsFocused } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiMessage } from "~/features/auth/errors";
 import type { ChatMessage, ChatThread } from "./types";
@@ -6,17 +9,45 @@ import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { notifyInfo, notifySuccess } from "~/lib/utils/toast";
 import OrdersService from "./api";
 
-/** The Orders list refreshes while it is open, so statuses move on their own. */
+/** Notifications refresh while their screen is open. */
 const LIST_POLL_MS = 8_000;
-/** Tracking polls faster: the rider dot and the steps follow the order. */
-const TRACKING_POLL_MS = 3_000;
+/** Orders poll this often, only while an order is still in progress. */
+const ACTIVE_ORDERS_POLL_MS = 25_000;
+/** Tracking polls faster than the list so the steps follow the order. Each
+ * poll is two requests (details + items) and steps change minutes apart, so
+ * 10 s is live enough; it was 3 s (F-068). Revisit when a live rider map
+ * ships. */
+const TRACKING_POLL_MS = 10_000;
 const CHAT_POLL_MS = 3_000;
 
+/** True while the app is in the foreground. */
+function useAppActive() {
+  const [active, setActive] = useState(AppState.currentState === "active");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) =>
+      setActive(state === "active"),
+    );
+    return () => sub.remove();
+  }, []);
+  return active;
+}
+
 export function useOrders(tab: "active" | "past") {
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   return useQuery({
     queryKey: QUERY_KEYS.customer.orders.list(tab),
     queryFn: () => OrdersService.list(tab),
-    refetchInterval: tab === "active" ? LIST_POLL_MS : false,
+    // The active list only holds open orders (not delivered or cancelled), so
+    // poll only while it has one and the screen and app are in front. An idle
+    // list does not poll; pull to refresh or refocus still refetches.
+    refetchInterval: (query) =>
+      tab === "active" &&
+      focused &&
+      appActive &&
+      (query.state.data?.length ?? 0) > 0
+        ? ACTIVE_ORDERS_POLL_MS
+        : false,
   });
 }
 

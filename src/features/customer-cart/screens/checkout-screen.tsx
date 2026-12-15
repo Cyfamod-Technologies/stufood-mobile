@@ -21,6 +21,7 @@ import { cn } from "~/lib/utils/helpers";
 import { formatNaira, itemsLabel } from "~/lib/utils/format";
 import { useCheckout, usePlaceOrder } from "../hooks";
 import { useCheckoutStore } from "../store";
+import { addressTitle } from "../utils";
 import type { PaymentChoice } from "../types";
 
 function PayTile({
@@ -73,16 +74,41 @@ export function CheckoutScreen() {
   const nav = useFoodNav();
   const { vendorId } = useLocalSearchParams<{ vendorId: string }>();
   const addressId = useCheckoutStore((s) => s.addressId);
-  const [mode, setMode] = useState<FulfilmentMode>("delivery");
-  const [payment, setPayment] = useState<PaymentChoice>("online");
+  const [requested, setMode] = useState<FulfilmentMode>("delivery");
+  const [picked, setPicked] = useState<PaymentChoice | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
 
-  const checkout = useCheckout({ vendorId: Number(vendorId), mode, addressId });
+  const checkout = useCheckout({
+    vendorId: Number(vendorId),
+    mode: requested,
+    addressId,
+  });
   const place = usePlaceOrder();
   const data = checkout.data;
+  // The preview lists the modes every dish in the cart allows. If the chosen
+  // one is not offered (e.g. only pickup), switch to the first offered mode.
+  const offered = data?.modes ?? [];
+  if (offered.length > 0 && !offered.includes(requested)) {
+    setMode(offered[0]);
+  }
+  const mode = requested;
   const phoneValue = phone ?? data?.phone ?? "";
   const delivery = mode === "delivery";
   const needsAddress = delivery && !data?.address;
+  // Food checkout lists the methods that will really be accepted; without the
+  // list (non-food carts) both options stay available.
+  const methods = data?.payment_methods;
+  const onlineOk = !methods || methods.includes("paystack");
+  const cashOk = !methods || methods.includes("cash_on_delivery");
+  const noMethod = !onlineOk && !cashOk;
+  const payment: PaymentChoice =
+    picked === "online" && onlineOk
+      ? "online"
+      : picked === "cash" && cashOk
+        ? "cash"
+        : onlineOk
+          ? "online"
+          : "cash";
 
   const submit = () => {
     if (!data) return;
@@ -135,14 +161,22 @@ export function CheckoutScreen() {
           />
         ) : (
           <>
-            <SegmentedControl
-              options={data.modes.map((m) => ({
-                label: MODE_LABEL[m],
-                value: m,
-              }))}
-              value={mode}
-              onChange={(value) => setMode(value as FulfilmentMode)}
-            />
+            {data.modes.length > 1 ? (
+              <SegmentedControl
+                options={data.modes.map((m) => ({
+                  label: MODE_LABEL[m],
+                  value: m,
+                }))}
+                value={mode}
+                onChange={(value) => setMode(value as FulfilmentMode)}
+              />
+            ) : null}
+            {data.modes.length === 0 ? (
+              <Notice tone="warning">
+                The dishes in your cart cannot be ordered together. Go back to
+                your cart and try again.
+              </Notice>
+            ) : null}
 
             {delivery ? (
               data.address ? (
@@ -158,7 +192,7 @@ export function CheckoutScreen() {
                       numberOfLines={1}
                       className="text-base leading-[22px]"
                     >
-                      {data.address.label}
+                      {addressTitle(data.address)}
                     </Text>
                     <Text variant="meta" numberOfLines={2}>
                       {`${data.address.address} · ${phoneValue}`}
@@ -218,21 +252,30 @@ export function CheckoutScreen() {
             <View className="gap-2.5">
               <Text className="font-sans-bold text-[15px]">Payment</Text>
               <View className="flex-row gap-3">
-                <PayTile
-                  icon="wallet-outline"
-                  title="Pay online"
-                  subtitle="Card or transfer"
-                  selected={payment === "online"}
-                  onPress={() => setPayment("online")}
-                />
-                <PayTile
-                  icon="cash-outline"
-                  title={delivery ? "Cash on delivery" : "Pay in person"}
-                  subtitle={delivery ? "Pay the rider" : "Pay at the vendor"}
-                  selected={payment === "cash"}
-                  onPress={() => setPayment("cash")}
-                />
+                {onlineOk ? (
+                  <PayTile
+                    icon="wallet-outline"
+                    title="Pay online"
+                    subtitle="Card or transfer"
+                    selected={payment === "online"}
+                    onPress={() => setPicked("online")}
+                  />
+                ) : null}
+                {cashOk ? (
+                  <PayTile
+                    icon="cash-outline"
+                    title={delivery ? "Cash on delivery" : "Pay in person"}
+                    subtitle={delivery ? "Pay the rider" : "Pay at the vendor"}
+                    selected={payment === "cash"}
+                    onPress={() => setPicked("cash")}
+                  />
+                ) : null}
               </View>
+              {noMethod ? (
+                <Notice tone="warning">
+                  This vendor is not taking payments right now. Try again later.
+                </Notice>
+              ) : null}
             </View>
 
             <Card className="gap-1 p-3.5">
@@ -254,7 +297,14 @@ export function CheckoutScreen() {
                 <Text variant="meta" numberOfLines={1} className="flex-1">
                   {data.vendor.name}
                 </Text>
-                <Text variant="meta">{`${data.vendor.prepMinutes}-${data.vendor.arriveMinutes} min`}</Text>
+                {/* No time estimate from the API yet: hide "0-0 min". */}
+                {data.vendor.arriveMinutes > 0 ? (
+                  <Text variant="meta">
+                    {data.vendor.prepMinutes > 0
+                      ? `${data.vendor.prepMinutes}-${data.vendor.arriveMinutes} min`
+                      : `${data.vendor.arriveMinutes} min`}
+                  </Text>
+                ) : null}
               </View>
             </Card>
 
@@ -294,7 +344,12 @@ export function CheckoutScreen() {
       {data ? (
         <ActionBar>
           <Button
-            disabled={needsAddress || phoneValue.trim().length < 7}
+            disabled={
+              needsAddress ||
+              noMethod ||
+              data.modes.length === 0 ||
+              phoneValue.trim().length < 7
+            }
             loading={place.isPending}
             onPress={submit}
           >

@@ -54,7 +54,10 @@ export function useSaveProfile() {
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.customer.profile,
       });
-      // The school shows on Home and the menus.
+      // The school shows on Home and the menus, and filters vendors.
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.customer.searches,
+      });
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.customer.home,
       });

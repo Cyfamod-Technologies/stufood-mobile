@@ -43,10 +43,16 @@ export function RatingLine({
       <Text variant="meta" className="font-sans-semibold text-foreground">
         {rating.toFixed(1)}
       </Text>
-      <Text variant="meta">
-        {`· ${minutes} min`}
-        {extra ? ` · ${extra}` : ""}
-      </Text>
+      {/* No kitchen time yet (list rows don't carry one): leave it out
+          rather than claim "0 min". */}
+      {minutes > 0 || extra ? (
+        <Text variant="meta">
+          {[minutes > 0 ? `${minutes} min` : null, extra ?? null]
+            .filter(Boolean)
+            .map((part) => `· ${part}`)
+            .join(" ")}
+        </Text>
+      ) : null}
     </View>
   );
 }

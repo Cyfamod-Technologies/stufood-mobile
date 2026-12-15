@@ -97,9 +97,14 @@ export interface User {
 export interface LoginResponse {
   result: boolean;
   message: string;
-  /** "verification_required" on the seller 202; "under_review" and
-   * "suspended" on the seller 401s. */
+  /** "verification_required" / "platform_verification_required" on the seller
+   * 202s; "platform_onboarding_required" when the token is onboarding-only;
+   * "under_review" and "suspended" on the seller 401s. */
   code?: string;
+  /** True when `access_token` only allows platform onboarding (not the app). */
+  onboarding_required?: boolean;
+  /** Destination platform of an onboarding token. */
+  platform?: string;
   access_token: string;
   user: {
     id: number;

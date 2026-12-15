@@ -45,6 +45,18 @@ export const STATUS_OPTIONS: { value: DeliveryStatus; label: string }[] = [
   { value: "cancelled", label: "Cancel order" },
 ];
 
+/**
+ * The only moves the backend accepts for a food order (Seller OrderController
+ * status graph): one step forward, or cancel while the order is open.
+ */
+export const NEXT_STATUS: Partial<Record<DeliveryStatus, DeliveryStatus>> = {
+  pending: "confirmed",
+  confirmed: "ready_to_deliver",
+  ready_to_deliver: "picked_up",
+  picked_up: "on_the_way",
+  on_the_way: "delivered",
+};
+
 /** Chips of the orders list. "" means no delivery_status filter. */
 export const DELIVERY_FILTERS: { value: DeliveryStatus | ""; label: string }[] =
   [

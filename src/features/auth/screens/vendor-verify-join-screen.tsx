@@ -9,16 +9,25 @@ import { CodeEntry } from "~/features/auth/components/code-entry";
 import { StatusHero } from "~/features/auth/components/status-hero";
 import { RESET_CODE_LENGTH } from "~/features/auth/constants";
 import { getApiMessage } from "~/features/auth/errors";
-import { pendingJoin } from "~/features/auth/platform-join";
+import {
+  challengeEmail,
+  pendingJoin,
+  pendingOnboarding,
+} from "~/features/auth/platform-join";
+import { StatusLayout } from "~/features/auth/components/status-layout";
 import {
   useConfirmPlatformJoin,
   useResendPlatformJoinCode,
 } from "~/features/auth/vendor-hooks";
 
-// "Verify your account": the code emailed by POST /seller/platform-join/send
-// (TODO(backend V-24), proposed). A correct code returns the normal login
-// response and the seller is signed in; wrong or expired codes and too many
-// attempts are the server's 422 on `code`, shown under the boxes.
+// "Verify your account": the code emailed by the login 202
+// (`platform_verification_required`), confirmed with
+// POST /seller/platform/verification/confirm. A correct code only returns a
+// restricted onboarding token (it cannot open the vendor app), so the screen
+// then shows "Email verified" with the shop setup still pending; wrong or
+// expired codes and too many attempts are the server's 422 on `code`, shown
+// under the boxes. The same "verified" state opens straight from login when
+// the email was verified earlier (no join challenge, onboarding pending).
 export function VendorVerifyJoinScreen() {
   const [join] = useState(() => pendingJoin.get());
   const [code, setCode] = useState("");
@@ -27,9 +36,30 @@ export function VendorVerifyJoinScreen() {
   const confirm = useConfirmPlatformJoin();
   const resend = useResendPlatformJoinCode();
 
+  const onboarding = pendingOnboarding.get();
+  const backToLogin = () => {
+    pendingJoin.clear();
+    pendingOnboarding.clear();
+    router.replace("/(auth)/login");
+  };
+
+  if (confirm.isSuccess || (!join && onboarding)) {
+    return (
+      <StatusLayout
+        onBack={backToLogin}
+        hero={<StatusHero icon="mail" size={132} core={84} iconSize={36} />}
+        title="Email verified"
+        body={`${
+          onboarding?.email ? `${onboarding.email} is` : "Your email is"
+        } now verified for Stufood. Your Stufood shop still needs to be set up, and that step isn't available in the app yet. We'll let you know when it is.`}
+        footer={<Button onPress={backToLogin}>Back to log in</Button>}
+      />
+    );
+  }
+
   if (!join) return <Redirect href="/(auth)/login" />;
-  const token = join.challenge.join_token;
-  const email = sentTo ?? join.challenge.email;
+  const token = join.challenge.verification_token;
+  const email = sentTo ?? challengeEmail(join.challenge);
 
   const codeError = confirm.error
     ? (getApiMessage(confirm.error) ?? confirm.error.message)
@@ -37,7 +67,7 @@ export function VendorVerifyJoinScreen() {
 
   const submit = (value = code) => {
     if (value.length !== RESET_CODE_LENGTH || confirm.isPending) return;
-    confirm.mutate({ joinToken: token, code: value });
+    confirm.mutate({ token, code: value });
   };
 
   return (
@@ -55,7 +85,7 @@ export function VendorVerifyJoinScreen() {
               <Text className="font-sans-bold text-[17px] text-foreground">
                 {email}
               </Text>
-              . You&apos;ll be logged in to Stufood straight after.
+              .
             </>
           }
         />
@@ -72,7 +102,7 @@ export function VendorVerifyJoinScreen() {
           onResend={() =>
             resend.mutate(token, {
               onSuccess: (sent) => {
-                setSentTo(sent.email);
+                setSentTo(challengeEmail(sent));
                 setSentCount((n) => n + 1);
                 setCode("");
                 confirm.reset();
@@ -86,16 +116,9 @@ export function VendorVerifyJoinScreen() {
           disabled={code.length !== RESET_CODE_LENGTH}
           onPress={() => submit()}
         >
-          Verify and log in
+          Verify
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            pendingJoin.clear();
-            router.replace("/(auth)/login");
-          }}
-        >
+        <Button variant="ghost" size="sm" onPress={backToLogin}>
           Back to log in
         </Button>
       </View>

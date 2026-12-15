@@ -155,21 +155,27 @@ export function formatTimeInput(raw: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Handling tags a food item starts with, from its category name: soups and
+ * Handling tags a food item starts with, from its category and dish name: soups and
  * stews travel hot, liquid and upright; drinks liquid and upright; snacks and
  * pastries need none; everything else is hot food. The vendor can change them.
  */
 export function defaultHandlingTags(categoryName: string): HandlingTagKey[] {
   const name = categoryName.toLowerCase();
-  if (/(soup|stew|sauce|pepper|broth)/.test(name)) {
+  if (/(soup|stew|sauce|broth)/.test(name)) {
     return ["hot", "liquid", "upright"];
   }
   if (
-    /(drink|juice|smoothie|beverage|zobo|water|shake|tea|coffee)/.test(name)
+    /(drink|juice|smoothie|beverage|zobo|chapman|kunu|malt|soda|lemonade|water|shake|\btea\b|coffee)/.test(
+      name,
+    )
   ) {
     return ["liquid", "upright"];
   }
-  if (/(snack|pastry|pastries|bread|cake|cookie|biscuit|dessert)/.test(name)) {
+  if (
+    /(snack|pastry|pastries|bread|cake|cookie|biscuit|dessert|\bpies?\b|puff|chin chin)/.test(
+      name,
+    )
+  ) {
     return [];
   }
   return ["hot"];

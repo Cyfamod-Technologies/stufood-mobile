@@ -6,6 +6,7 @@ import {
   Pressable,
   Modal,
   FlatList,
+  TextInput,
   type LayoutRectangle,
   useWindowDimensions,
 } from "react-native";
@@ -73,9 +74,14 @@ interface SelectProps extends SelectVariantProps {
   error?: string;
   disabled?: boolean;
   className?: string;
+  /** Shows a filter field above the list (for long lists such as states). */
+  searchable?: boolean;
+  /** Shown in the open list when there are no options at all. */
+  emptyText?: string;
 }
 
 const DROPDOWN_MAX_HEIGHT = 260;
+const SEARCH_HEIGHT = 48;
 const ITEM_HEIGHT = 44;
 const SCREEN_PADDING = 16;
 
@@ -89,6 +95,8 @@ export function Select({
   error,
   disabled,
   className,
+  searchable,
+  emptyText = "No options available",
 }: SelectProps) {
   const colors = useThemeColors();
   const [open, setOpen] = useState(false);
@@ -98,18 +106,31 @@ export function Select({
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
 
+  const [query, setQuery] = useState("");
+
   const selected = options.find((o) => o.value === value);
+  const needle = query.trim().toLowerCase();
+  const visible =
+    searchable && needle
+      ? options.filter((o) => o.label.toLowerCase().includes(needle))
+      : options;
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
 
   const openDropdown = () => {
     if (disabled) return;
     triggerRef.current?.measure((_x, _y, width, height, pageX, pageY) => {
       setLayout({ x: pageX, y: pageY, width, height, pageX, pageY });
+      setQuery("");
       setOpen(true);
     });
   };
 
   const dropdownHeight = Math.min(
-    options.length * ITEM_HEIGHT,
+    Math.max(options.length, 1) * ITEM_HEIGHT +
+      (searchable ? SEARCH_HEIGHT : 0),
     DROPDOWN_MAX_HEIGHT,
   );
   const spaceBelow = layout
@@ -166,9 +187,17 @@ export function Select({
           </Pressable>
         </View>
         {error && (
-          <Text className="font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
-            {error}
-          </Text>
+          // Same error line as Input (icon + text), so a form's errors match.
+          <View className="flex-row items-center gap-1">
+            <Ionicons
+              name="alert-circle"
+              size={14}
+              color={colors["destructive-text"]}
+            />
+            <Text className="flex-1 font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
+              {error}
+            </Text>
+          </View>
         )}
       </View>
 
@@ -176,10 +205,10 @@ export function Select({
         visible={open}
         transparent
         animationType="none"
-        onRequestClose={() => setOpen(false)}
+        onRequestClose={close}
       >
         {/* Full-screen dismiss layer */}
-        <Pressable className="flex-1" onPress={() => setOpen(false)}>
+        <Pressable className="flex-1" onPress={close}>
           {/* Dropdown card — stop propagation so tapping inside doesn't close */}
           <Pressable
             onPress={(e) => e.stopPropagation()}
@@ -197,8 +226,40 @@ export function Select({
               elevation: 8,
             }}
           >
+            {searchable ? (
+              <View
+                style={{ height: SEARCH_HEIGHT }}
+                className="flex-row items-center gap-2 border-b border-border px-3"
+              >
+                <Ionicons
+                  name="search"
+                  size={16}
+                  color={colors["muted-foreground"]}
+                />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search"
+                  placeholderTextColor={colors.hint}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  accessibilityLabel={`Search ${label ?? "options"}`}
+                  className="flex-1 font-sans-medium text-base text-foreground"
+                />
+              </View>
+            ) : null}
             <FlatList
-              data={options}
+              data={visible}
+              ListEmptyComponent={
+                <View
+                  style={{ minHeight: ITEM_HEIGHT }}
+                  className="items-center justify-center px-3 py-3"
+                >
+                  <Text className="text-center font-sans-medium text-[14px] text-muted-foreground">
+                    {options.length === 0 ? emptyText : "No matches"}
+                  </Text>
+                </View>
+              }
               keyExtractor={(item) => item.value}
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => {
@@ -207,7 +268,7 @@ export function Select({
                   <Pressable
                     onPress={() => {
                       onValueChange(item.value);
-                      setOpen(false);
+                      close();
                     }}
                     style={{ height: ITEM_HEIGHT }}
                     className="active:bg-muted/30 flex-row items-center justify-between px-3"

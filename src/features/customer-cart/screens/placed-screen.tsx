@@ -39,7 +39,7 @@ export function PlacedScreen() {
             {order.vendor.name} is preparing order{" "}
             <Text className="font-sans-bold text-[17px] text-foreground">{`#${order.code}`}</Text>
             .
-            {order.etaMinutes !== null
+            {order.etaMinutes != null && order.etaMinutes > 0
               ? ` It should arrive in about ${order.etaMinutes} minutes.`
               : ""}
           </>

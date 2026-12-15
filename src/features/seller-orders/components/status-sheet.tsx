@@ -3,7 +3,7 @@ import { Alert, View } from "react-native";
 import { BottomSheet } from "~/components/ui/bottom-sheet";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
-import { DELIVERY_LABELS, STATUS_OPTIONS } from "../constants";
+import { DELIVERY_LABELS, NEXT_STATUS, STATUS_OPTIONS } from "../constants";
 import type { DeliveryStatus } from "../types";
 import { OptionRow } from "./option-row";
 
@@ -17,10 +17,12 @@ interface StatusSheetProps {
 }
 
 // "Update delivery status" sheet, offered for every open order (not
-// delivered, not cancelled). The backend refuses changes to delivered and
-// cancelled orders (422) but allows any other jump, so the app asks for
-// confirmation before the two final statuses; cancelling needs a reason. There is no tracking code
-// field: the seller API has nowhere to store one.
+// delivered, not cancelled). The backend enforces the food status sequence
+// (pending, confirmed, ready, picked up, on the way, delivered) and allows
+// cancelling only while the order is open, so only the next step and Cancel
+// are selectable; earlier and skipped steps are shown disabled. The app asks
+// for confirmation before "delivered"; cancelling needs a reason. There is no
+// tracking code field: the seller API has nowhere to store one.
 export function StatusSheet({
   visible,
   onClose,
@@ -48,7 +50,8 @@ function StatusSheetBody({
   onSave,
   onCancelOrder,
 }: Omit<StatusSheetProps, "visible">) {
-  const [selected, setSelected] = useState<DeliveryStatus>(current);
+  const next = NEXT_STATUS[current];
+  const [selected, setSelected] = useState<DeliveryStatus>(next ?? current);
 
   const save = () => {
     if (selected === current) {
@@ -84,6 +87,7 @@ function StatusSheetBody({
             label={option.label}
             selected={selected === option.value}
             onPress={() => setSelected(option.value)}
+            disabled={option.value !== next && option.value !== "cancelled"}
             last={index === STATUS_OPTIONS.length - 1}
           />
         ))}
@@ -91,7 +95,7 @@ function StatusSheetBody({
       <Text variant="caption" className="text-[13px] leading-[18px]">
         Delivered and cancelled orders are locked and cannot be changed again.
       </Text>
-      <Button onPress={save}>
+      <Button onPress={save} disabled={selected === current}>
         {selected === "cancelled" ? "Choose a reason" : "Confirm"}
       </Button>
     </>

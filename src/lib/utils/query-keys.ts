@@ -51,6 +51,8 @@ export const QUERY_KEYS = {
       commissions: ["seller", "money", "commissions"] as const,
     },
     verification: ["seller", "verification"] as const,
+    /** The seller's saved addresses (GET /seller/addresses). */
+    addresses: ["seller", "addresses"] as const,
     account: {
       resolve: (bankCode: string, accountNumber: string) =>
         ["seller", "account", "resolve", bankCode, accountNumber] as const,
