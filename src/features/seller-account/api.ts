@@ -6,6 +6,8 @@ import type {
   PickedFile,
   ResolveAccountInput,
   ResolvedAccount,
+  SellerAddress,
+  SellerAddressInput,
   ShopProfilePayload,
   VerificationElement,
   VerificationFieldType,
@@ -65,6 +67,43 @@ const AccountService = {
       payload,
     );
     return data.message ?? "Shop banners updated successfully";
+  },
+
+  // GET /seller/addresses (Seller\SettingsController::addresses): the
+  // seller's saved addresses, default first.
+  addresses: async (): Promise<SellerAddress[]> => {
+    const { data } = await axiosPrivate.get<{ data: SellerAddress[] }>(
+      "/seller/addresses",
+    );
+    return data.data ?? [];
+  },
+
+  // POST /seller/addresses creates, or updates when `id` is sent. Validates
+  // country_id, state_id (in that country) and city_id (in that state); the
+  // first address becomes the default.
+  saveAddress: async (input: SellerAddressInput): Promise<SellerAddress> => {
+    const { data } = await axiosPrivate.post<{ data: SellerAddress }>(
+      "/seller/addresses",
+      {
+        id: input.id,
+        address: input.address,
+        phone: input.phone,
+        country_id: input.countryId,
+        state_id: input.stateId,
+        city_id: input.cityId,
+      },
+    );
+    return data.data;
+  },
+
+  // POST /seller/addresses/destroy/{id}.
+  deleteAddress: async (id: number): Promise<void> => {
+    await axiosPrivate.post(`/seller/addresses/destroy/${id}`);
+  },
+
+  // POST /seller/addresses/set_default/{id}.
+  makeDefaultAddress: async (id: number): Promise<void> => {
+    await axiosPrivate.post(`/seller/addresses/set_default/${id}`);
   },
 
   // TODO(backend): this endpoint does not exist yet. The Paystack secret key

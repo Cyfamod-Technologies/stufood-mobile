@@ -27,13 +27,15 @@ export function useAddressForm(initial?: Partial<AddressFormValues>) {
 
 interface AddressFieldsProps {
   form: UseFormReturn<AddressFormValues>;
+  /** Show the Area picker (default). The seller address API has no area. */
+  showArea?: boolean;
 }
 
 // The address form shared by set-up step 3 and the delivery address screens:
 // street / hostel / building, State, City, Area and a phone number with the
 // +234 prefix. State, city and area load from the places endpoints, each
 // narrowing the next.
-export function AddressFields({ form }: AddressFieldsProps) {
+export function AddressFields({ form, showArea = true }: AddressFieldsProps) {
   const colors = useThemeColors();
   const [sample, setSample] = useState(0);
   const { control, setValue, formState } = form;
@@ -43,7 +45,7 @@ export function AddressFields({ form }: AddressFieldsProps) {
 
   const states = useStates();
   const cities = useCities(stateId > 0 ? stateId : null);
-  const areas = useAreas(cityId > 0 ? cityId : null);
+  const areas = useAreas(showArea && cityId > 0 ? cityId : null);
   const toOptions = (rows?: { id: number; name: string }[]) =>
     (rows ?? []).map((row) => ({ label: row.name, value: String(row.id) }));
 
@@ -102,17 +104,19 @@ export function AddressFields({ form }: AddressFieldsProps) {
             setValue("areaId", null);
           }}
         />
-        <Select
-          className="flex-1"
-          label="Area"
-          placeholder="Select area"
-          value={areaId ? String(areaId) : ""}
-          options={toOptions(areas.data)}
-          disabled={cityId <= 0}
-          onValueChange={(value) =>
-            setValue("areaId", Number(value), { shouldValidate: true })
-          }
-        />
+        {showArea ? (
+          <Select
+            className="flex-1"
+            label="Area"
+            placeholder="Select area"
+            value={areaId ? String(areaId) : ""}
+            options={toOptions(areas.data)}
+            disabled={cityId <= 0}
+            onValueChange={(value) =>
+              setValue("areaId", Number(value), { shouldValidate: true })
+            }
+          />
+        ) : null}
       </View>
       <View className="gap-1.5">
         <Text className="font-sans-semibold text-sm leading-[18px]">Phone</Text>

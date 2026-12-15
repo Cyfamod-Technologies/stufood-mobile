@@ -131,6 +131,12 @@ function ShopSettingsForm({ shop }: { shop: ShopInfo }) {
           title="Shop banners"
           subtitle={bannerSummary(shop)}
           onPress={() => router.push("/(tabs)/more/shop-banners")}
+        />
+        <ListRow
+          icon="location-outline"
+          title="Shop addresses"
+          subtitle="Where you cook or ship from"
+          onPress={() => router.push("/(tabs)/more/addresses")}
           last
         />
       </Card>
