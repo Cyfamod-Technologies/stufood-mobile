@@ -134,8 +134,9 @@ export interface RawShippingAddress {
 
 export interface RawOrderItem {
   name: string | null;
-  /** "2" or "2 x Black". */
-  description: string;
+  /** "2 x Black", or just the quantity: a bare number (2) when the line has
+   * no variation, e.g. a food line with no size or add-ons. */
+  description: string | number | null;
   delivery_status: string;
   price: string;
 }

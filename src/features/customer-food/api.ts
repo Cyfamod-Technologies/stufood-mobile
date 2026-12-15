@@ -86,11 +86,13 @@ async function followedShops(): Promise<VendorSummary[]> {
 }
 
 const real = {
-  // GET /categories (top level). TODO(backend): unverified whether these are
-  // food categories; there is no food-only category list.
+  // GET /categories?listing_type=food: admin-flagged food categories
+  // (backend TSK 00190), whether or not they have dishes yet.
   categories: async (): Promise<FoodCategory[]> =>
     (
-      await axiosInstance.get<{ data: RawCategory[] }>("/categories")
+      await axiosInstance.get<{ data: RawCategory[] }>("/categories", {
+        params: { listing_type: "food" },
+      })
     ).data.data.map(toCategory),
 
   home: async (): Promise<HomeData> => {
@@ -100,9 +102,11 @@ const real = {
         real.categories(),
         // GET /products/best-seller (max 20), food rows only.
         axiosPrivate.get<{ data: RawProductMini[] }>("/products/best-seller"),
-        // GET /shops (first page). TODO(backend): shops of every type, not
-        // only food vendors, and no school filter.
-        axiosPrivate.get<RawPage<RawShop>>("/shops"),
+        // GET /shops?business_category=food (first page): food vendors only.
+        // TODO(backend): no school filter applied yet (school_id is accepted).
+        axiosPrivate.get<RawPage<RawShop>>("/shops", {
+          params: { business_category: "food" },
+        }),
         followedShops(),
         // GET /profile/counters: cart and unread notification badges.
         axiosPrivate.get<{
@@ -204,7 +208,9 @@ const real = {
         },
       }),
       q
-        ? axiosPrivate.get<RawPage<RawShop>>("/shops", { params: { name: q } })
+        ? axiosPrivate.get<RawPage<RawShop>>("/shops", {
+            params: { name: q, business_category: "food" },
+          })
         : Promise.resolve(null),
       wishlistIds(),
     ]);
@@ -222,7 +228,7 @@ const real = {
   trending: async (): Promise<string[]> => {
     const { data } = await axiosInstance.get<{ query: string; type: string }[]>(
       "/get-search-suggestions",
-      { params: { query_key: "" } },
+      { params: { query_key: "", listing_type: "food" } },
     );
     return data.filter((row) => row.type === "search").map((r) => r.query);
   },

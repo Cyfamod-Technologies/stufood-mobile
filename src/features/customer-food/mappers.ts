@@ -94,18 +94,28 @@ export const foodSizes = (meta: RawFoodMeta | null): DishSize[] =>
 export const foodAddOns = (meta: RawFoodMeta | null): DishAddOn[] =>
   options(meta?.addons);
 
+/** The API sends its generic placeholder.jpg for a shop with no logo; treat
+ * it as no logo so the tile shows the shop's initials instead. */
+export function shopLogo(url: string | null | undefined): string | null {
+  return url && !url.includes("/assets/img/placeholder") ? url : null;
+}
+
 export function toDishSummary(
   row: RawProductMini,
   vendor: { id: number; name: string; logo: string | null } | null,
   favourites: ReadonlySet<number> = new Set(),
 ): DishSummary {
   rememberProduct(row.id, row.slug);
+  // List rows (search, best-seller) carry their shop: use it when the caller
+  // has no vendor, so search shows "Hen Kitchen · 20 min" and the right logo.
+  if (!vendor && row.shop) rememberShop(row.shop.id, row.shop.slug);
+  const owner = vendor ?? row.shop ?? null;
   const meta = row.food_meta;
   return {
     id: row.id,
-    vendorId: vendor?.id ?? 0,
-    vendorName: vendor?.name ?? "",
-    vendorLogo: vendor?.logo ?? null,
+    vendorId: owner?.id ?? 0,
+    vendorName: owner?.name ?? "",
+    vendorLogo: shopLogo(owner?.logo),
     name: row.name,
     description: meta?.short_description ?? "",
     price: money(row.main_price),
@@ -131,7 +141,7 @@ export function toDish(row: RawProductDetail, isFavourite: boolean): Dish {
   const summary = toDishSummary(row, {
     id: row.shop_id,
     name: row.shop_name,
-    logo: row.shop_logo || null,
+    logo: shopLogo(row.shop_logo),
   });
   const priced = new Map(foodSizes(row.food_meta).map((s) => [s.id, s]));
   const variants =
@@ -167,10 +177,10 @@ export function toVendor(
   return {
     id: shop.id,
     name: shop.name,
-    logo: shop.logo || null,
+    logo: shopLogo(shop.logo),
     cover: null,
     rating: Number(shop.rating ?? 0),
-    reviewCount: 0,
+    reviewCount: Number(shop.review_count ?? 0),
     etaMinutes: null,
     prepMinutes: 0,
     deliveryFee: null,
@@ -190,7 +200,7 @@ export const toFollowedVendor = (row: RawFollowedShop): VendorSummary =>
       id: row.shop_id,
       slug: row.shop_slug,
       name: row.shop_name,
-      logo: row.shop_logo,
+      logo: shopLogo(row.shop_logo),
       rating: row.shop_rating,
       is_following: true,
     },

@@ -62,6 +62,8 @@ const FORM_SCREENS: Record<string, readonly string[]> = {
   orders: ["[id]" /* DISABLED(plate): , "plate" */],
   money: ["withdraw", "withdraw-done"],
   more: [
+    "address-form",
+    "addresses",
     "payout",
     "settings",
     "shop-banners",

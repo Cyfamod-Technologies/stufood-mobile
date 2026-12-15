@@ -88,6 +88,10 @@ export interface CheckoutPreview {
   deliveryFee: number;
   discount: number;
   total: number;
+  /** Food checkout only (GET /checkout/preview): the methods the vendor and
+   * platform really accept, from `paystack | wallet | cash_on_delivery`.
+   * Absent for non-food carts. */
+  payment_methods?: string[];
 }
 
 export interface PlaceOrderInput {

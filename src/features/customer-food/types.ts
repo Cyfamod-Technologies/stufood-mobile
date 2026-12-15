@@ -160,6 +160,8 @@ export interface RawProductMini {
   stroked_price: string;
   rating: number;
   review_count: number;
+  /** The dish's shop (search, best-seller and list rows). */
+  shop?: { id: number; slug: string; name: string; logo: string | null } | null;
 }
 
 /** ProductDetailCollection item (GET /products/{slug}/{user_id}). */
@@ -181,6 +183,7 @@ export interface RawShop {
   name: string;
   logo: string | null;
   rating: number | null;
+  review_count?: number;
   followers?: number;
   is_following?: boolean;
 }
@@ -188,7 +191,6 @@ export interface RawShop {
 /** ShopDetailsCollection (GET /shops/details/{slug}); display fields only. */
 export interface RawShopDetails extends RawShop {
   user_id: number;
-  review_count?: number;
   address?: string | null;
   sliders?: string[];
 }

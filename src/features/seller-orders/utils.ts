@@ -73,10 +73,12 @@ export function mapOrderSummary(raw: RawOrderSummary): OrderSummary {
 }
 
 /** "2 x Black" -> { quantity: "2", variation: "Black" }. */
-function parseDescription(description: string): {
+function parseDescription(raw: string | number | null | undefined): {
   quantity: string;
   variation: string | null;
 } {
+  // The API sends a bare number when the line has no variation.
+  const description = raw === null || raw === undefined ? "" : String(raw);
   const index = description.indexOf(" x ");
   if (index === -1) return { quantity: description.trim(), variation: null };
   return {
@@ -109,7 +111,7 @@ export function mapOrderDetail(id: number, raw: RawOrderDetail): OrderDetail {
     },
     items: raw.order_items.map((item) => ({
       name: item.name ?? "Item no longer available",
-      ...parseDescription(item.description ?? ""),
+      ...parseDescription(item.description),
       price: item.price,
     })),
     subtotal: raw.subtotal,
