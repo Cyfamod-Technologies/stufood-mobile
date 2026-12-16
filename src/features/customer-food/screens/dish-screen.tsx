@@ -124,6 +124,7 @@ export function DishScreen() {
 
 function DishContent({ dish }: { dish: Dish }) {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const favourite = useToggleDishFavourite();
   const add = useAddToCart();
   const menu = useMenu(dish.vendorId);
@@ -186,6 +187,7 @@ function DishContent({ dish }: { dish: Dish }) {
             <BackButton />
             <RoundIconButton
               icon={dish.isFavourite ? "heart" : "heart-outline"}
+              iconColor={dish.isFavourite ? colors.destructive : undefined}
               label={
                 dish.isFavourite
                   ? "Remove from favourites"

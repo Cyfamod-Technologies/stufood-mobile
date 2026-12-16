@@ -189,6 +189,7 @@ export function toVendor(
     school: "",
     modes: ["delivery"],
     categories: [],
+    address: shop.address?.trim() || null,
     isFavourite: Boolean(shop.is_following),
     ...extra,
   };

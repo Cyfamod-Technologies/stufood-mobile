@@ -21,7 +21,10 @@ const DashboardService = {
         date.setDate(today.getDate() - offset);
         return {
           date: day.date,
-          total: Number(day.total) || 0,
+          // `total` is the seller's earnings, which stays 0 until a
+          // commission is recorded; the card is labelled Sales and sits next
+          // to all-time gross sales, so show gross revenue.
+          total: Number(day.gross_sales ?? day.total) || 0,
           label: WEEKDAY_INITIALS[date.getDay()],
           isToday: offset === 0,
         };

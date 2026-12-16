@@ -33,6 +33,8 @@ export interface VendorSummary {
   school: string;
   modes: FulfilmentMode[];
   categories: string[];
+  /** The shop's address from Shop settings, e.g. "Lagos Nigeria"; null when unset. */
+  address?: string | null;
   isFavourite: boolean;
   /**
    * Optional (extension, TODO(backend)): the vendor's current offer shown as a
@@ -185,6 +187,7 @@ export interface RawShop {
   rating: number | null;
   review_count?: number;
   followers?: number;
+  address?: string | null;
   is_following?: boolean;
 }
 

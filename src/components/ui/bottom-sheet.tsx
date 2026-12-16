@@ -79,6 +79,9 @@ export function BottomSheet({
       transparent
       animationType={reduced ? "fade" : "slide"}
       onRequestClose={onClose}
+      // iOS gives focus back to the field that was focused before the sheet
+      // opened once the Modal closes, which reopens the keyboard (F-066).
+      onDismiss={autoFocusInput ? undefined : () => Keyboard.dismiss()}
       statusBarTranslucent
     >
       <View

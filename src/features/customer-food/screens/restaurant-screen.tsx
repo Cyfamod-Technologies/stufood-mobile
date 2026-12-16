@@ -196,6 +196,9 @@ export function RestaurantScreen() {
                 <View className="flex-row gap-2">
                   <RoundIconButton
                     icon={vendor.isFavourite ? "heart" : "heart-outline"}
+                    iconColor={
+                      vendor.isFavourite ? colors.destructive : undefined
+                    }
                     label={
                       vendor.isFavourite
                         ? "Remove from favourites"
