@@ -1,3 +1,4 @@
+import { ResponsiveGrid } from "~/components/content-column";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -275,13 +276,15 @@ export function SearchScreen() {
               <Text className="font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
                 VENDORS
               </Text>
-              {vendors.map((vendor) => (
-                <VendorRow
-                  key={vendor.id}
-                  vendor={vendor}
-                  onPress={() => nav.openRestaurant(vendor.id)}
-                />
-              ))}
+              <ResponsiveGrid>
+                {vendors.map((vendor) => (
+                  <VendorRow
+                    key={vendor.id}
+                    vendor={vendor}
+                    onPress={() => nav.openRestaurant(vendor.id)}
+                  />
+                ))}
+              </ResponsiveGrid>
             </View>
           ) : null}
           {dishes.length > 0 ? (
@@ -289,14 +292,16 @@ export function SearchScreen() {
               <Text className="mb-1 font-sans-bold text-meta tracking-[0.5px] text-muted-foreground">
                 DISHES
               </Text>
-              {dishes.map((dish) => (
-                <DishRow
-                  key={dish.id}
-                  dish={dish}
-                  showVendor
-                  onPress={() => nav.openDish(dish.id)}
-                />
-              ))}
+              <ResponsiveGrid gap={20} rowGap={0}>
+                {dishes.map((dish) => (
+                  <DishRow
+                    key={dish.id}
+                    dish={dish}
+                    showVendor
+                    onPress={() => nav.openDish(dish.id)}
+                  />
+                ))}
+              </ResponsiveGrid>
             </View>
           ) : null}
         </>

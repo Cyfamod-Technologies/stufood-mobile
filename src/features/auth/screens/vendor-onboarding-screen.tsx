@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import {
   ScrollView,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type ScrollViewInstance,
   type NativeSyntheticEvent,
@@ -11,6 +10,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
+import { useResponsive } from "~/hooks/use-responsive";
 import {
   VendorHeroArt,
   type HeroChip,
@@ -67,7 +67,8 @@ const HERO_HEIGHT = 420;
 // panel with a floating card, progress dots, title, copy and Next / Get
 // started. Skip jumps straight to Welcome. Slides are swipeable.
 export function VendorOnboardingScreen() {
-  const { width } = useWindowDimensions();
+  // Slides are as wide as the screen's column (the "form" column on tablets).
+  const width = useResponsive().contentWidth("form");
   const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);

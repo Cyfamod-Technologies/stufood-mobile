@@ -131,8 +131,11 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 // /seller/products/update/{id}.
 export function AddFoodScreen({
   productId = null,
+  fromHome = false,
 }: {
   productId?: number | null;
+  /** Opened from Home's quick action (pushed into the Menu tab's stack). */
+  fromHome?: boolean;
 }) {
   const router = useRouter();
   const editing = productId !== null;
@@ -210,7 +213,12 @@ export function AddFoodScreen({
 
   const goBack = () => {
     if (step > 1) setStep((step - 1) as FoodStep);
-    else router.back();
+    else if (fromHome) {
+      // Pop this screen off the Menu stack too, or the Menu tab would still
+      // show Add dish next time (F-067).
+      router.dismissTo("/menu");
+      router.navigate("/");
+    } else router.back();
   };
 
   // Android back steps back through the form instead of leaving it.

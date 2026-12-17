@@ -1,3 +1,4 @@
+import { ResponsiveGrid } from "~/components/content-column";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
@@ -284,13 +285,15 @@ function CustomerHomeScreen() {
                 onAction={() => setCategory(null)}
               />
             ) : (
-              open.map((vendor) => (
-                <VendorCard
-                  key={vendor.id}
-                  vendor={vendor}
-                  onPress={() => nav.openRestaurant(vendor.id)}
-                />
-              ))
+              <ResponsiveGrid>
+                {open.map((vendor) => (
+                  <VendorCard
+                    key={vendor.id}
+                    vendor={vendor}
+                    onPress={() => nav.openRestaurant(vendor.id)}
+                  />
+                ))}
+              </ResponsiveGrid>
             )}
           </View>
 
@@ -321,14 +324,16 @@ function CustomerHomeScreen() {
           {closed.length > 0 ? (
             <View className="gap-3">
               <SectionHeader title="Closed for now" />
-              {closed.map((vendor) => (
-                <VendorCard
-                  key={vendor.id}
-                  vendor={vendor}
-                  photoHeight={110}
-                  onPress={() => nav.openRestaurant(vendor.id)}
-                />
-              ))}
+              <ResponsiveGrid>
+                {closed.map((vendor) => (
+                  <VendorCard
+                    key={vendor.id}
+                    vendor={vendor}
+                    photoHeight={110}
+                    onPress={() => nav.openRestaurant(vendor.id)}
+                  />
+                ))}
+              </ResponsiveGrid>
             </View>
           ) : null}
         </>

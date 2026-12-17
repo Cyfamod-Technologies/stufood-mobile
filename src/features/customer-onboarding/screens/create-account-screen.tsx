@@ -399,9 +399,16 @@ export function CreateAccountScreen() {
         </View>
 
         {errors.agree ? (
-          <Text className="-mt-1.5 font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
-            {errors.agree.message}
-          </Text>
+          <View className="-mt-1.5 flex-row items-center gap-1">
+            <Ionicons
+              name="alert-circle"
+              size={14}
+              color={colors["destructive-text"]}
+            />
+            <Text className="flex-1 font-sans-semibold text-[13px] leading-[18px] text-destructive-text">
+              {errors.agree.message}
+            </Text>
+          </View>
         ) : null}
 
         <Button

@@ -29,7 +29,11 @@ export function FoodHome({ shop }: LayoutProps) {
           {
             label: "Add new food",
             icon: "add",
-            onPress: () => router.push("/menu/add-food"),
+            onPress: () =>
+              router.push({
+                pathname: "/menu/add-food",
+                params: { from: "home" },
+              }),
           },
           {
             label: "Manage menu",

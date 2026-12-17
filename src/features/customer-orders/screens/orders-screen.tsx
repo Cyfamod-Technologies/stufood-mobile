@@ -1,3 +1,4 @@
+import { ResponsiveGrid } from "~/components/content-column";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
@@ -278,17 +279,19 @@ export function OrdersScreen() {
             />
           ))}
           */}
-          {orders.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              reordering={reorder.isPending && reorder.variables === order.id}
-              onOpen={() => nav.openOrder(order.id)}
-              onTrack={() => nav.openTrack(order.id)}
-              onRate={() => setRating(order)}
-              onReorder={() => onReorder(order)}
-            />
-          ))}
+          <ResponsiveGrid gap={14}>
+            {orders.map((order) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                reordering={reorder.isPending && reorder.variables === order.id}
+                onOpen={() => nav.openOrder(order.id)}
+                onTrack={() => nav.openTrack(order.id)}
+                onRate={() => setRating(order)}
+                onReorder={() => onReorder(order)}
+              />
+            ))}
+          </ResponsiveGrid>
         </>
       )}
 

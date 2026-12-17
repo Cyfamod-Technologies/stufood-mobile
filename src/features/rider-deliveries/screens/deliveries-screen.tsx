@@ -1,3 +1,4 @@
+import { ResponsiveGrid } from "~/components/content-column";
 import { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { usePullToRefresh } from "~/hooks/use-pull-to-refresh";
@@ -129,30 +130,36 @@ export function DeliveriesScreen() {
               Picking up a product first would leave the food waiting.
             </Notice>
             <SectionLabel>FOOD FIRST · TIME-SENSITIVE</SectionLabel>
-            {food.map((item) => (
-              <DeliveryCard
-                key={item.id}
-                item={item}
-                onPress={() => open(item)}
-              />
-            ))}
+            <ResponsiveGrid>
+              {food.map((item) => (
+                <DeliveryCard
+                  key={item.id}
+                  item={item}
+                  onPress={() => open(item)}
+                />
+              ))}
+            </ResponsiveGrid>
             <SectionLabel>PRODUCTS</SectionLabel>
-            {products.map((item) => (
-              <DeliveryCard
-                key={item.id}
-                item={item}
-                onPress={() => open(item)}
-              />
-            ))}
+            <ResponsiveGrid>
+              {products.map((item) => (
+                <DeliveryCard
+                  key={item.id}
+                  item={item}
+                  onPress={() => open(item)}
+                />
+              ))}
+            </ResponsiveGrid>
           </>
         ) : (
-          items.map((item) => (
-            <DeliveryCard
-              key={item.id}
-              item={item}
-              onPress={() => open(item)}
-            />
-          ))
+          <ResponsiveGrid>
+            {items.map((item) => (
+              <DeliveryCard
+                key={item.id}
+                item={item}
+                onPress={() => open(item)}
+              />
+            ))}
+          </ResponsiveGrid>
         )}
       </View>
     </ScrollView>
