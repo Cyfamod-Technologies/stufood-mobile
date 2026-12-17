@@ -1,3 +1,4 @@
+import { useColumnStyle } from "~/components/content-column";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -283,6 +284,8 @@ export function ToastHost() {
   const toasts = useToastStore((s) => s.toasts);
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  // Cards are a centred column on tablets rather than full width.
+  const column = useColumnStyle("form");
 
   return (
     <View
@@ -294,10 +297,13 @@ export function ToastHost() {
         paddingRight: Math.max(GUTTER, insets.right),
         gap: STACK_GAP,
         elevation: 100,
+        ...(column ? { alignItems: "center" } : {}),
       }}
     >
       {toasts.map((toast) => (
-        <ToastCard key={toast.id} toast={toast} reducedMotion={reducedMotion} />
+        <View key={toast.id} style={column} pointerEvents="box-none">
+          <ToastCard toast={toast} reducedMotion={reducedMotion} />
+        </View>
       ))}
     </View>
   );

@@ -1,3 +1,4 @@
+import { useColumnStyle } from "~/components/content-column";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Keyboard,
@@ -64,6 +65,8 @@ export function BottomSheet({
   const reduced = useReducedMotion();
   const keyboardHeight = useKeyboardHeight(visible);
   const { height: windowHeight } = useWindowDimensions();
+  // On tablets the sheet is a centred column instead of spanning the width.
+  const column = useColumnStyle("form");
 
   // A focused field on the screen underneath would otherwise leave the keyboard
   // covering the sheet.
@@ -98,6 +101,7 @@ export function BottomSheet({
           className="gap-3 rounded-t-sheet border border-b-0 border-card-border bg-card px-5 pt-3"
           style={[
             SHADOWS.sheet,
+            column,
             {
               paddingBottom:
                 (keyboardOpen ? 0 : Math.max(insets.bottom, 12)) + 12,

@@ -1,3 +1,4 @@
+import { useResponsive } from "~/hooks/use-responsive";
 import { usePressed } from "~/components/ui/use-pressed";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,6 +18,8 @@ type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const BAR_CONTENT_HEIGHT = 70;
 const BAR_MIN_BOTTOM = 14;
+/** Max width of the row of tabs on tablets. */
+const TAB_STRIP_MAX_WIDTH = 600;
 /** How far the raised Cart circle rises above the bar. */
 const CART_RISE = 20;
 
@@ -32,13 +35,18 @@ export function useTabBarStyle({
 }: { hidden?: boolean; raised?: boolean } = {}) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { width } = useResponsive();
+  // Wide windows keep the tabs in a centred strip instead of spreading them
+  // across the whole screen; the bar's background and border still span it.
+  const side =
+    width > TAB_STRIP_MAX_WIDTH + 16 ? (width - TAB_STRIP_MAX_WIDTH) / 2 : 8;
   const bottom = Math.max(insets.bottom, BAR_MIN_BOTTOM);
 
   return {
     display: hidden ? ("none" as const) : ("flex" as const),
     height: BAR_CONTENT_HEIGHT + bottom,
     paddingTop: 6,
-    paddingHorizontal: 8,
+    paddingHorizontal: side,
     paddingBottom: bottom,
     backgroundColor: colors.card,
     borderTopColor: colors["card-border"],

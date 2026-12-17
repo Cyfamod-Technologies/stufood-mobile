@@ -129,6 +129,19 @@ Pushed screens hide the bar. On Android the part of the Cart circle that rises
 above the bar (20px) is outside the bar's bounds; taps on the lower part and the
 label work, the circle is sized so its centre sits inside the bar.
 
+## Tablet layout
+
+Phones (window narrower than 600dp) render exactly as designed; the rules below
+only apply from 600dp up, and follow the live window width, so rotation and
+iPad Split View / Slide Over work (a half-width window is a phone layout).
+
+- **`useResponsive()`** (`src/hooks/use-responsive.ts`): `width`, `height`, `isTablet` (>= 600), `isLandscape`, `columns` (1, or 2 from 700dp) and `contentWidth(size)`. Use it instead of ad-hoc `Dimensions` / width checks.
+- **Content column**: content is centred in a max-width column, `"content"` (840dp) or `"form"` (520dp). `PlainStack` wraps every pushed screen in a `ContentColumn` (`src/components/content-column.tsx`): `"content"` by default, `"form"` for a layout that passes `size="form"` (auth, setup, rider setup, legal) and for the single-task routes listed in its `FORM_ROUTES`. `<Screen size>` does the same for screens outside a `PlainStack` (vendor Home, Notifications). `useColumnStyle(size)` gives the style for custom containers; it is `undefined` on phones.
+- **Grids**: wrap a list of cards in `<ResponsiveGrid>` (children render untouched on phones), or for a `FlatList` use `useGridList()` + `<GridCell>`. Only lists of independent cards become grids; grouped lists stay one column.
+- **Overlays**: `BottomSheet`, toasts and the offline banner use the `"form"` column; `Dialog` already caps at `max-w-sm`; the tab bar keeps its tabs in a 600dp strip.
+- **Images** keep `resizeMode="cover"` and get taller on tablets (restaurant cover, dish photo) instead of stretching.
+- **Orientation**: `orientation: "portrait"` in `app.config.ts` locks phones only. `ios.requireFullScreen` is `false`, so Expo writes all four iPad orientations (App Store validation for iPad multitasking, ITMS-90474) and the iPad rotates. Android 16+ ignores the lock on screens >= 600dp; older Android tablets stay portrait.
+
 ## Adding to the system
 
 Add a token to `colors.ts` (both palettes) and to the colour map in
