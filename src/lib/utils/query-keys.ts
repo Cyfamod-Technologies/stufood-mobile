@@ -26,6 +26,7 @@ export const QUERY_KEYS = {
   // Vendor app (seller API). One namespace per feature; screens and hooks must
   // use these instead of inlining arrays.
   seller: {
+    platformOnboarding: ["seller", "platform-onboarding"] as const,
     shop: ["seller", "shop"] as const,
     dashboard: ["seller", "dashboard"] as const,
     /** Every active school (all pages of GET /schools), for registration. */

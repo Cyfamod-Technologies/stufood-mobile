@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
@@ -18,6 +18,7 @@ import {
   challengeEmail,
   pendingJoin,
   pendingOnboarding,
+  type PlatformShopInput,
 } from "./platform-join";
 import { resetSessionExpiry } from "./session-expiry";
 import {
@@ -42,12 +43,15 @@ export async function startVendorSession(
   await setRememberMe(remember);
   pendingLogin.clear();
   pendingVerification.clear();
+  pendingJoin.clear();
+  pendingOnboarding.clear();
   resetSessionExpiry();
   router.replace("/(tabs)");
 }
 
 export function useVendorLogin() {
   return useMutation({
+    meta: { suppressGlobalError: true },
     mutationFn: (data: LoginDTO) => AuthService.login(data),
     onSuccess: (token, variables) =>
       startVendorSession(token.access, variables.remember ?? true),
@@ -68,8 +72,12 @@ export function useVendorLogin() {
       // Verified earlier; only the Stufood shop onboarding is pending.
       if (error instanceof PlatformOnboardingRequiredError) {
         pendingJoin.clear();
-        pendingOnboarding.set(variables.email.trim());
-        router.push("/(auth)/verify-join");
+        pendingOnboarding.set(
+          variables.email.trim(),
+          error.access,
+          variables.remember ?? true,
+        );
+        router.push("/(auth)/shop-onboarding");
         return;
       }
       // Suspended / under review have their own screens; everything else is
@@ -294,12 +302,7 @@ export function useResendPlatformJoinCode() {
   });
 }
 
-/**
- * Confirms the emailed code. The backend answers a restricted onboarding
- * token, which cannot open the vendor app, so nothing is stored: the screen
- * shows the "email verified, shop setup pending" state (`isSuccess`). A wrong
- * or expired code (422 on `code`) is shown inline.
- */
+/** Confirm proof, then continue with the restricted onboarding session. */
 export function useConfirmPlatformJoin() {
   return useMutation({
     mutationFn: PlatformJoinService.confirm,
@@ -307,7 +310,13 @@ export function useConfirmPlatformJoin() {
     onSuccess: async (result) => {
       const join = pendingJoin.get();
       if (result.onboardingRequired) {
-        pendingOnboarding.set(join ? challengeEmail(join.challenge) : "");
+        pendingOnboarding.set(
+          join ? challengeEmail(join.challenge) : "",
+          result.access,
+          join?.remember ?? true,
+        );
+        pendingJoin.clear();
+        router.replace("/(auth)/shop-onboarding");
         return;
       }
       const remember = join?.remember ?? true;
@@ -327,6 +336,36 @@ export function useConfirmPlatformJoin() {
         default:
           break;
       }
+    },
+  });
+}
+
+export function usePlatformOnboarding(access: string | undefined) {
+  return useQuery({
+    queryKey: QUERY_KEYS.seller.platformOnboarding,
+    queryFn: () => PlatformJoinService.onboardingStatus(access!),
+    enabled: Boolean(access),
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+    meta: { suppressGlobalError: true },
+  });
+}
+
+export function useCompletePlatformOnboarding() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: PlatformShopInput) => {
+      const session = pendingOnboarding.get();
+      if (!session) throw new Error("Log in again to continue shop setup.");
+      const token = await PlatformJoinService.complete(session.access, input);
+      return { token, remember: session.remember };
+    },
+    meta: { suppressGlobalError: true },
+    onSuccess: async ({ token, remember }) => {
+      queryClient.clear();
+      await startVendorSession(token.access, remember);
     },
   });
 }

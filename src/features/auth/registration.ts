@@ -85,5 +85,11 @@ export function applyRegisterErrors(
     (message) => !/valid|required|max|characters/i.test(message),
   );
   const { unmapped } = applyServerErrors(errors, FIELD_MAP, setError);
+  if (emailTaken)
+    setError("email", {
+      type: "server",
+      message:
+        "This email already has an account. Log in with your existing email and password to set up your food shop.",
+    });
   return { unmapped, emailTaken };
 }

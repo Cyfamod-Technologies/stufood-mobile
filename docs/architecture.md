@@ -303,3 +303,19 @@ component needs a runtime color value (e.g. an icon `color` prop).
 See [folder-structure.md](./folder-structure.md) for the full layout,
 [code-style.md](./code-style.md) for conventions, and [dev.md](./dev.md) for the
 branch/deployment model.
+
+## Existing seller shop onboarding (TSK 00274)
+
+The vendor app keeps the destination-bound onboarding token in `pendingOnboarding`
+(memory only). Both OTP confirmation and resumed password login route to
+`/(auth)/shop-onboarding`. Status loads account defaults and an existing owned food
+shop; completion creates/selects the destination shop. Only the resulting full
+session enters secure storage/the auth store and opens tabs. Query cache is cleared
+when the full session starts. Leaving or terminating onboarding requires another
+password login to resume; credentials are never retained.
+
+This flow requires the backend December 21 activation migration and
+`POST /seller/platform/onboarding-complete`. Its restricted token can call only
+identity/logout/onboarding status/completion. The backend controls platform/shop
+activation and keeps the original product shop intact. Account identity/address
+book remain shared. Real device and deployed-backend QA are still required.

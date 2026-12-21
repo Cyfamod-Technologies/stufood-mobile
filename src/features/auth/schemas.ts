@@ -218,3 +218,10 @@ export function createVendorRegisterSchema(
 export type VendorRegisterFormValues = z.infer<
   ReturnType<typeof createVendorRegisterSchema>
 >;
+
+export const platformShopSchema = z.object({
+  shop_name: z.string().trim().min(1, "Enter your shop name").max(255),
+  address: z.string().trim().min(1, "Enter your shop address").max(500),
+  phone: z.string().trim().min(7, "Enter your shop phone number").max(20),
+});
+export type PlatformShopFormValues = z.infer<typeof platformShopSchema>;

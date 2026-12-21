@@ -1,36 +1,9 @@
 import { axiosInstance } from "~/lib/config/axios";
 import type { LoginResponse, Token, VerificationEmail } from "./types";
 
-// ---------------------------------------------------------------------------
-// Joining Stufood with an existing Stuqet account.
-//
-// Backend contract (stuqet-backend origin/dev: AuthController::login,
-// app/Services/SellerPlatformVerification.php, PlatformVerificationController,
-// docs/mobile-api-reference.md "Existing seller platform join (v2)"):
-//
-// 1. POST /auth/login with `user_type=seller` and `platform=stufood`. When the
-//    account's shop is not a food shop and the account email has not been
-//    verified for Stufood yet, the answer is HTTP 202
-//    `platform_verification_required` with a `verification_token` and NO login
-//    token. The backend has already emailed the 6-digit code at that point.
-// 2. POST /seller/platform/verification/{status,resend,confirm}, all with
-//    `{ verification_token, platform }` (+ `code` for confirm).
-// 3. A correct code returns the seller login shape but the token is a
-//    one-hour ONBOARDING token (`onboarding_required: true`, code
-//    `platform_onboarding_required`). It can only call GET auth/user,
-//    auth/logout and seller/platform/onboarding-status; every other route is
-//    403. It is never a dashboard token, so the app does not store it or open
-//    the tabs. Later password logins (same `platform`) answer 200 with the
-//    same onboarding shape, no new code.
-//    The backend does not implement the shop onboarding that follows yet
-//    ("No endpoint in this pass completes that step").
-//
-// Security rules the app keeps:
-// - The app never decides that someone owns an account. Only the server's 202
-//   (sent after it checked the password) opens this flow.
-// - The verification token lives in JS memory only (never persisted, never in
-//   a URL) and the password is never kept.
-// ---------------------------------------------------------------------------
+// Cross-platform email proof yields a short-lived onboarding session. Keep it in
+// memory, use it only for onboarding calls, then store the full session returned
+// by completion. Never put either token or the password into route parameters.
 
 /** The platform this app joins (`platform` body field). */
 export const JOIN_PLATFORM = "stufood";
@@ -103,8 +76,10 @@ export class PlatformJoinRequiredError extends Error {
  * onboarding is still pending: the answer holds only an onboarding token.
  */
 export class PlatformOnboardingRequiredError extends Error {
-  constructor() {
-    super("Finish setting up your Stufood shop to continue.");
+  readonly access: string;
+  constructor(access: string) {
+    super("Finish setting up your shop to continue.");
+    this.access = access;
     this.name = "PlatformOnboardingRequiredError";
   }
 }
@@ -132,12 +107,12 @@ export const pendingJoin = {
   },
 };
 
-// The email verified for Stufood whose shop onboarding is still pending.
-let onboarding: { email: string } | null = null;
-
+// This restricted token must never enter the normal auth store.
+let onboarding: { email: string; access: string; remember: boolean } | null =
+  null;
 export const pendingOnboarding = {
-  set(email: string) {
-    onboarding = { email };
+  set(email: string, access: string, remember: boolean) {
+    onboarding = { email, access, remember };
   },
   get() {
     return onboarding;
@@ -146,6 +121,21 @@ export const pendingOnboarding = {
     onboarding = null;
   },
 };
+
+export interface PlatformOnboardingStatus {
+  result: true;
+  platform: "stufood";
+  business_category: "food";
+  account: { name: string; email: string; phone: string | null };
+  destination_shop: {
+    id: number;
+    name: string;
+    address: string;
+    phone: string | null;
+  } | null;
+}
+export type PlatformShopInput =
+  { shop_name: string; address: string; phone: string } | { shop_id: number };
 
 /** Answer of POST /seller/platform/verification/{status,resend}. */
 export type PlatformJoinStatus = PlatformJoinChallenge;
@@ -160,6 +150,28 @@ const body = (token: string) => ({
 // challenge or too many attempts (and "Wait 60 seconds" on resend); 403 for a
 // banned or ineligible account.
 export const PlatformJoinService = {
+  onboardingStatus: async (
+    access: string,
+  ): Promise<PlatformOnboardingStatus> => {
+    const { data } = await axiosInstance.get<PlatformOnboardingStatus>(
+      "/seller/platform/onboarding-status",
+      { headers: { Authorization: `Bearer ${access}` } },
+    );
+    return data;
+  },
+  complete: async (
+    access: string,
+    input: PlatformShopInput,
+  ): Promise<Token> => {
+    const { data } = await axiosInstance.post<LoginResponse>(
+      "/seller/platform/onboarding-complete",
+      { ...input, platform: JOIN_PLATFORM },
+      { headers: { Authorization: `Bearer ${access}` } },
+    );
+    if (!data.access_token || isPlatformOnboardingResponse(data))
+      throw new Error("Shop setup did not complete. Please try again.");
+    return { access: data.access_token, userType: data.user?.type };
+  },
   // POST /status -> the challenge again (checks the token is still live).
   status: async (token: string): Promise<PlatformJoinStatus> => {
     const { data } = await axiosInstance.post<PlatformJoinStatus>(
@@ -178,9 +190,7 @@ export const PlatformJoinService = {
     return data;
   },
 
-  // POST /confirm -> the seller login shape with a restricted ONBOARDING
-  // token (see the header). `onboardingRequired` is false only if the backend
-  // ever returns a normal session here.
+  // Confirm email proof; onboarding remains separate from full vendor access.
   confirm: async (input: {
     token: string;
     code: string;
