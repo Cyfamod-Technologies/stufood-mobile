@@ -218,3 +218,23 @@ export function createVendorRegisterSchema(
 export type VendorRegisterFormValues = z.infer<
   ReturnType<typeof createVendorRegisterSchema>
 >;
+
+// Vendor app: "Set up your Stufood shop" for an existing Stuqet seller (same
+// shop rules as registration; the account itself already exists).
+export const vendorJoinShopSchema = z.object({
+  shop_name: z
+    .string()
+    .trim()
+    .min(1, "Enter your shop name")
+    .max(
+      REGISTER_LIMITS.shopName,
+      `At most ${REGISTER_LIMITS.shopName} characters`,
+    ),
+  address: z.string().trim().min(1, "Enter your shop address"),
+  phone: phoneSchema.max(
+    REGISTER_LIMITS.phone,
+    `At most ${REGISTER_LIMITS.phone} characters`,
+  ),
+});
+
+export type VendorJoinShopFormValues = z.infer<typeof vendorJoinShopSchema>;

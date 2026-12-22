@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { axiosInstance } from "~/lib/config/axios";
 import type { LoginResponse, Token, VerificationEmail } from "./types";
 
@@ -19,11 +20,21 @@ import type { LoginResponse, Token, VerificationEmail } from "./types";
 //    one-hour ONBOARDING token (`onboarding_required: true`, code
 //    `platform_onboarding_required`). It can only call GET auth/user,
 //    auth/logout and seller/platform/onboarding-status; every other route is
-//    403. It is never a dashboard token, so the app does not store it or open
-//    the tabs. Later password logins (same `platform`) answer 200 with the
-//    same onboarding shape, no new code.
-//    The backend does not implement the shop onboarding that follows yet
-//    ("No endpoint in this pass completes that step").
+//    403. It is never a dashboard token, so the app keeps it in memory only
+//    (never in secure storage) and does not open the tabs. Later password
+//    logins (same `platform`) answer 200 with the same onboarding shape, no
+//    new code.
+// 4. "Set up your Stufood shop" (vendor-join-shop-screen): with the onboarding
+//    token the app reads GET seller/platform/onboarding-status, then sends the
+//    new food shop's details to POST seller/platform/onboarding.
+//    PROPOSED (TODO(backend)): that route does not exist yet. Expected
+//    contract: Bearer onboarding token, body `{ platform: "stufood",
+//    shop_name, address, phone }`; 200 answers the normal seller login shape
+//    (`access_token` for a full Stufood session, `onboarding_required`
+//    false), 422 `errors` per field, 401/403 when the onboarding token has
+//    expired. It must create a food shop for the SAME user and leave the
+//    Stuqet shop untouched. Until it ships, the API answers "Request not
+//    found!" and the screen says shop setup isn't available yet.
 //
 // Security rules the app keeps:
 // - The app never decides that someone owns an account. Only the server's 202
@@ -100,12 +111,16 @@ export class PlatformJoinRequiredError extends Error {
 
 /**
  * Thrown by login when the email is already verified for Stufood but the shop
- * onboarding is still pending: the answer holds only an onboarding token.
+ * onboarding is still pending: the answer holds only an onboarding token,
+ * which the shop setup screen uses (in memory, never stored).
  */
 export class PlatformOnboardingRequiredError extends Error {
-  constructor() {
+  readonly token: string;
+
+  constructor(token: string) {
     super("Finish setting up your Stufood shop to continue.");
     this.name = "PlatformOnboardingRequiredError";
+    this.token = token;
   }
 }
 
@@ -132,12 +147,18 @@ export const pendingJoin = {
   },
 };
 
-// The email verified for Stufood whose shop onboarding is still pending.
-let onboarding: { email: string } | null = null;
+// The Stufood shop setup still to do: the verified email and the one-hour
+// onboarding token. Held in memory only; cleared on leaving the flow.
+interface PendingOnboarding {
+  email: string;
+  token: string;
+  remember: boolean;
+}
+let onboarding: PendingOnboarding | null = null;
 
 export const pendingOnboarding = {
-  set(email: string) {
-    onboarding = { email };
+  set(value: PendingOnboarding) {
+    onboarding = value;
   },
   get() {
     return onboarding;
@@ -195,5 +216,83 @@ export const PlatformJoinService = {
       userType: data.user?.type,
       onboardingRequired: isPlatformOnboardingResponse(data),
     };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Stufood shop setup with the onboarding token (step 4 of the header).
+// ---------------------------------------------------------------------------
+
+/** GET /seller/platform/onboarding-status (SellerPlatformVerification::status). */
+export interface PlatformOnboardingStatus {
+  result: true;
+  platform: "stufood" | "stuqet";
+  onboarding_required: boolean;
+  /** Category of the shop being set up ("food" for Stufood). */
+  business_category: string;
+  /** Category of the shop the account already has ("product" on Stuqet). */
+  existing_shop_category: string;
+}
+
+/** The new Stufood shop's details. */
+export interface PlatformShopSetupInput {
+  shop_name: string;
+  address: string;
+  phone: string;
+}
+
+// The onboarding token only goes in this request's header: it must never
+// reach axiosPrivate's stored session.
+const onboardingHeaders = (token: string) => ({
+  Authorization: `Bearer ${token}`,
+});
+
+/**
+ * True when the shop setup route is not on the server yet (PROPOSED route,
+ * see the header): the API's unknown-route answer is "Request not found!"
+ * (HTTP 200 `result:false`, turned into an error by axios.ts) or a 404/405.
+ */
+export function isShopSetupUnavailable(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  const status = error.response?.status;
+  if (status === 404 || status === 405) return true;
+  const message = (error.response?.data as { message?: unknown } | undefined)
+    ?.message;
+  return typeof message === "string" && /request not found/i.test(message);
+}
+
+/** The onboarding token expired or was refused (log in again for a new one). */
+export function isOnboardingSessionExpired(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return status === 401 || status === 403;
+}
+
+export const PlatformOnboardingService = {
+  // GET /seller/platform/onboarding-status (live): confirms the onboarding
+  // session and says which shop category is being set up.
+  status: async (token: string): Promise<PlatformOnboardingStatus> => {
+    const { data } = await axiosInstance.get<PlatformOnboardingStatus>(
+      "/seller/platform/onboarding-status",
+      { headers: onboardingHeaders(token) },
+    );
+    return data;
+  },
+
+  // POST /seller/platform/onboarding (PROPOSED, see the header) -> the normal
+  // seller login shape with a full Stufood token.
+  complete: async (input: {
+    token: string;
+    shop: PlatformShopSetupInput;
+  }): Promise<Token> => {
+    const { data } = await axiosInstance.post<LoginResponse>(
+      "/seller/platform/onboarding",
+      { platform: JOIN_PLATFORM, ...input.shop },
+      { headers: onboardingHeaders(input.token) },
+    );
+    if (!data.access_token || isPlatformOnboardingResponse(data)) {
+      throw new Error("Your Stufood shop isn't ready yet. Try again.");
+    }
+    return { access: data.access_token, userType: data.user?.type };
   },
 };
