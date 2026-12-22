@@ -70,7 +70,8 @@ const AuthService = {
   // `platform_verification_required` (no token, code already emailed): thrown
   // as PlatformJoinRequiredError. Once verified, the answer is 200 with an
   // onboarding-only token (`onboarding_required`): thrown as
-  // PlatformOnboardingRequiredError, never stored (see platform-join.ts).
+  // PlatformOnboardingRequiredError carrying that token for the shop setup
+  // screen, never stored (see platform-join.ts).
   login: async (data: LoginDTO): Promise<Token> => {
     const method = data.method ?? "email";
     const { data: response } = await axiosInstance.post<
@@ -91,7 +92,9 @@ const AuthService = {
       throw new VerificationRequiredError(response as VerificationChallenge);
     }
     if (isPlatformOnboardingResponse(response)) {
-      throw new PlatformOnboardingRequiredError();
+      const onboardingToken = (response as LoginResponse).access_token;
+      if (!onboardingToken) throw new Error("Sign-in failed. Try again.");
+      throw new PlatformOnboardingRequiredError(onboardingToken);
     }
     const login = response as LoginResponse;
     if (!login.access_token) throw new Error("Sign-in failed. Try again.");

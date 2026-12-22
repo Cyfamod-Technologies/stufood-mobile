@@ -52,6 +52,8 @@ export interface DemoRequest {
   body: Record<string, unknown>;
   /** Signed-in data set, or null without a valid demo token. */
   set: DemoDataSet | null;
+  /** Bearer token of the request ("" without one). */
+  token: string;
 }
 
 type Handler = (request: DemoRequest, params: string[]) => DemoResult;
@@ -256,39 +258,75 @@ function challengeFor() {
   };
 }
 
-// --- Joining Stufood with a Stuqet account (PROPOSED V-24 contract) -------
+// --- Joining Stufood with a Stuqet account ---------------------------------
+// The backend's "Existing seller platform join (v2)" contract
+// (SellerPlatformVerification), plus the PROPOSED shop setup route
+// POST /seller/platform/onboarding (see src/features/auth/platform-join.ts).
 
-/** Stuqet accounts that joined Stufood in this session. */
-const joinedAccounts = new Set<string>();
+/** Stuqet accounts whose email is verified for Stufood (shop setup pending). */
+const stufoodVerified = new Set<string>();
+/** Stuqet accounts that finished the Stufood shop setup. */
+const stufoodOnboarded = new Set<string>();
 const JOIN_TOKEN = "demo-platform-join-".padEnd(64, "0");
-let joining: {
-  account: DemoAccount;
-  /** Shop details when the join started from the registration form. */
-  shop?: DemoAccount["shop"];
-  sentAt: number;
-  attempts: number;
-} | null = null;
+const ONBOARDING_TOKEN = "demo-onboarding:stufood";
+let joining: { account: DemoAccount; sentAt: number; attempts: number } | null =
+  null;
+/** The account the onboarding token belongs to. */
+let onboardingAccount: DemoAccount | null = null;
 
-/** Proposed HTTP 202 of POST /auth/login and POST /seller/shops/create. */
-function joinRequired(account: DemoAccount, shop?: DemoAccount["shop"]) {
-  joining = { account, shop, sentAt: 0, attempts: 0 };
+/** The challenge of the login 202 and of verification/status and resend. */
+function joinChallenge(account: DemoAccount) {
   return {
-    status: 202,
+    result: true,
+    code: "platform_verification_required",
+    message:
+      "You already have an account. Verify your email to continue on stufood.",
+    platform: "stufood",
+    verification_token: JOIN_TOKEN,
+    emails: [{ purpose: "account", email: account.email, verified: false }],
+    delivery_failed: false,
+  };
+}
+
+/** HTTP 202 of POST /auth/login: the code is emailed at the same time. */
+function joinRequired(account: DemoAccount): DemoResult {
+  joining = { account, sentAt: Date.now(), attempts: 0 };
+  return { status: 202, data: joinChallenge(account) };
+}
+
+/** The seller login shape with the one-hour onboarding-only token. */
+function onboardingLogin(account: DemoAccount): DemoResult {
+  onboardingAccount = account;
+  return {
     data: {
       result: true,
-      code: "platform_join_required",
-      message:
-        "You already have a Stuqet account. Verify your account to log in to Stufood.",
-      join_token: JOIN_TOKEN,
-      email: maskEmail(account.email),
-      existing_platform: "product",
-      platform: "food",
+      message: "Successfully logged in",
+      access_token: ONBOARDING_TOKEN,
+      token_type: "Bearer",
+      platform: "stufood",
+      onboarding_required: true,
+      code: "platform_onboarding_required",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: {
+        id: account.userId,
+        type: "seller",
+        name: account.name,
+        email: account.email,
+        avatar: null,
+        phone: account.phone,
+        email_verified: true,
+      },
     },
   };
 }
 
+const isStuqetSeller = (account: DemoAccount) => account.kind === "stuqet";
 const needsJoin = (account: DemoAccount) =>
-  account.kind === "stuqet" && !joinedAccounts.has(account.email);
+  isStuqetSeller(account) && !stufoodVerified.has(account.email);
+const needsShopSetup = (account: DemoAccount) =>
+  isStuqetSeller(account) &&
+  stufoodVerified.has(account.email) &&
+  !stufoodOnboarded.has(account.email);
 
 on(
   "POST",
@@ -303,7 +341,10 @@ on(
       return fail(401, "User is banned", { code: "suspended", user: null });
     }
 
+    // A Stuqet seller logging in with platform=stufood: verify the email
+    // first, then the Stufood shop setup, then a normal login.
     if (needsJoin(account)) return joinRequired(account);
+    if (needsShopSetup(account)) return onboardingLogin(account);
 
     if (
       (account.kind === "verify" || account.kind === "registered") &&
@@ -409,19 +450,8 @@ on(
     }
 
     const existing = email ? findAccount(email) : undefined;
-    // PROPOSED (V-24): the right password of a Stuqet account answers 202.
-    // Only the password proves it: an email match alone stays a 422.
-    if (
-      existing &&
-      needsJoin(existing) &&
-      password === (changedPasswords.get(existing.email) ?? existing.password)
-    ) {
-      return joinRequired(existing, {
-        name: text("shop_name"),
-        address: text("address"),
-        student: text("student_status") === "student",
-      });
-    }
+    // Like the backend (`unique:users`): any existing email, a Stuqet
+    // seller's included, is a 422. A Stuqet seller joins through Log in.
     if (existing) errors.email = ["Email should be unique"];
 
     const student = text("student_status") === "student";

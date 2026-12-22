@@ -14,7 +14,6 @@ import {
   pendingJoin,
   pendingOnboarding,
 } from "~/features/auth/platform-join";
-import { StatusLayout } from "~/features/auth/components/status-layout";
 import {
   useConfirmPlatformJoin,
   useResendPlatformJoinCode,
@@ -22,12 +21,11 @@ import {
 
 // "Verify your account": the code emailed by the login 202
 // (`platform_verification_required`), confirmed with
-// POST /seller/platform/verification/confirm. A correct code only returns a
-// restricted onboarding token (it cannot open the vendor app), so the screen
-// then shows "Email verified" with the shop setup still pending; wrong or
+// POST /seller/platform/verification/confirm. A correct code returns a
+// restricted onboarding token (it cannot open the vendor app), which the
+// confirm hook hands to "Set up your Stufood shop" (join-shop). Wrong or
 // expired codes and too many attempts are the server's 422 on `code`, shown
-// under the boxes. The same "verified" state opens straight from login when
-// the email was verified earlier (no join challenge, onboarding pending).
+// under the boxes.
 export function VendorVerifyJoinScreen() {
   const [join] = useState(() => pendingJoin.get());
   const [code, setCode] = useState("");
@@ -36,27 +34,16 @@ export function VendorVerifyJoinScreen() {
   const confirm = useConfirmPlatformJoin();
   const resend = useResendPlatformJoinCode();
 
-  const onboarding = pendingOnboarding.get();
   const backToLogin = () => {
     pendingJoin.clear();
     pendingOnboarding.clear();
     router.replace("/(auth)/login");
   };
 
-  if (confirm.isSuccess || (!join && onboarding)) {
-    return (
-      <StatusLayout
-        onBack={backToLogin}
-        hero={<StatusHero icon="mail" size={132} core={84} iconSize={36} />}
-        title="Email verified"
-        body={`${
-          onboarding?.email ? `${onboarding.email} is` : "Your email is"
-        } now verified for Stufood. Your Stufood shop still needs to be set up, and that step isn't available in the app yet. We'll let you know when it is.`}
-        footer={<Button onPress={backToLogin}>Back to log in</Button>}
-      />
-    );
+  // Email already verified (shop setup pending): go straight to the setup.
+  if (!join && pendingOnboarding.get()) {
+    return <Redirect href="/(auth)/join-shop" />;
   }
-
   if (!join) return <Redirect href="/(auth)/login" />;
   const token = join.challenge.verification_token;
   const email = sentTo ?? challengeEmail(join.challenge);

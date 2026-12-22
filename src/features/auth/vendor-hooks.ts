@@ -15,7 +15,9 @@ import {
   PlatformJoinRequiredError,
   PlatformJoinService,
   PlatformOnboardingRequiredError,
+  PlatformOnboardingService,
   challengeEmail,
+  isOnboardingSessionExpired,
   pendingJoin,
   pendingOnboarding,
 } from "./platform-join";
@@ -65,11 +67,15 @@ export function useVendorLogin() {
         router.push("/(auth)/existing-account");
         return;
       }
-      // Verified earlier; only the Stufood shop onboarding is pending.
+      // Verified earlier; only the Stufood shop setup is pending.
       if (error instanceof PlatformOnboardingRequiredError) {
         pendingJoin.clear();
-        pendingOnboarding.set(variables.email.trim());
-        router.push("/(auth)/verify-join");
+        pendingOnboarding.set({
+          email: variables.email.trim(),
+          token: error.token,
+          remember: variables.remember ?? true,
+        });
+        router.push("/(auth)/join-shop");
         return;
       }
       // Suspended / under review have their own screens; everything else is
@@ -296,9 +302,9 @@ export function useResendPlatformJoinCode() {
 
 /**
  * Confirms the emailed code. The backend answers a restricted onboarding
- * token, which cannot open the vendor app, so nothing is stored: the screen
- * shows the "email verified, shop setup pending" state (`isSuccess`). A wrong
- * or expired code (422 on `code`) is shown inline.
+ * token, which cannot open the vendor app: it is kept in memory only and the
+ * "Set up your Stufood shop" screen opens. A wrong or expired code (422 on
+ * `code`) is shown inline.
  */
 export function useConfirmPlatformJoin() {
   return useMutation({
@@ -307,7 +313,13 @@ export function useConfirmPlatformJoin() {
     onSuccess: async (result) => {
       const join = pendingJoin.get();
       if (result.onboardingRequired) {
-        pendingOnboarding.set(join ? challengeEmail(join.challenge) : "");
+        pendingOnboarding.set({
+          email: join ? challengeEmail(join.challenge) : "",
+          token: result.access,
+          remember: join?.remember ?? true,
+        });
+        pendingJoin.clear();
+        router.replace("/(auth)/join-shop");
         return;
       }
       const remember = join?.remember ?? true;
@@ -326,6 +338,60 @@ export function useConfirmPlatformJoin() {
           break;
         default:
           break;
+      }
+    },
+  });
+}
+
+/**
+ * GET /seller/platform/onboarding-status with the in-memory onboarding token.
+ * Only runs while a token is held; the screen handles its errors.
+ */
+export function usePlatformOnboardingStatus(token: string | null) {
+  return useQuery({
+    queryKey: QUERY_KEYS.seller.platformOnboarding,
+    queryFn: () => PlatformOnboardingService.status(token ?? ""),
+    enabled: Boolean(token),
+    retry: false,
+    meta: { suppressGlobalError: true },
+  });
+}
+
+/** Ends the onboarding flow and sends the seller back to log in. */
+export function leavePlatformOnboarding(message?: {
+  title: string;
+  description: string;
+}) {
+  pendingOnboarding.clear();
+  pendingJoin.clear();
+  if (message) {
+    notifyError({ message: message.title, description: message.description });
+  }
+  router.replace("/(auth)/login");
+}
+
+/**
+ * POST /seller/platform/onboarding (PROPOSED, see platform-join.ts). A full
+ * Stufood session opens the app; an expired onboarding token sends the seller
+ * back to log in. Every other failure (route missing, 422 fields) is shown by
+ * the screen.
+ */
+export function useCompletePlatformOnboarding() {
+  return useMutation({
+    mutationFn: PlatformOnboardingService.complete,
+    meta: { suppressGlobalError: true },
+    onSuccess: async (result) => {
+      const remember = pendingOnboarding.get()?.remember ?? true;
+      pendingOnboarding.clear();
+      pendingJoin.clear();
+      await startVendorSession(result.access, remember);
+    },
+    onError: (error) => {
+      if (isOnboardingSessionExpired(error)) {
+        leavePlatformOnboarding({
+          title: "Your setup session expired",
+          description: "Log in again to finish setting up your Stufood shop.",
+        });
       }
     },
   });

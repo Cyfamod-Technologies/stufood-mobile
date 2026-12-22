@@ -30,6 +30,8 @@ export const QUERY_KEYS = {
     dashboard: ["seller", "dashboard"] as const,
     /** Every active school (all pages of GET /schools), for registration. */
     schools: ["seller", "schools"] as const,
+    /** GET /seller/platform/onboarding-status (Stufood shop setup). */
+    platformOnboarding: ["seller", "platform-onboarding"] as const,
     orders: {
       all: ["seller", "orders"] as const,
       list: (params?: SearchParams) =>
