@@ -15,6 +15,7 @@ import {
   isOnboardingSessionExpired,
   isShopSetupUnavailable,
   pendingOnboarding,
+  type PlatformShopSetupInput,
 } from "~/features/auth/platform-join";
 import {
   normalizePhone,
@@ -42,10 +43,12 @@ type Problem =
 
 // "Set up your Stufood shop": the step after an existing Stuqet seller
 // verifies their email for Stufood (code screen) or logs in again with that
-// email already verified. Uses the in-memory onboarding token only: the
-// status check is live (GET seller/platform/onboarding-status), the setup call
-// is the PROPOSED POST seller/platform/onboarding (see platform-join.ts). A
-// successful setup opens the app with a full Stufood session.
+// email already verified. Uses the in-memory onboarding token only: GET
+// seller/platform/onboarding-status (prefills the phone, and says whether a
+// food shop already exists), then POST seller/platform/onboarding-complete
+// with the new shop, or with `shop_id` to activate the existing one (see
+// platform-join.ts). A successful setup opens the app with a full Stufood
+// session.
 export function VendorJoinShopScreen() {
   const [onboarding] = useState(() => pendingOnboarding.get());
   const token = onboarding?.token ?? null;
@@ -53,12 +56,20 @@ export function VendorJoinShopScreen() {
   const complete = useCompletePlatformOnboarding();
   const [problem, setProblem] = useState<Problem>(null);
 
-  const { control, handleSubmit, setError } = useForm<VendorJoinShopFormValues>(
-    {
+  const { control, handleSubmit, setError, getValues, setValue } =
+    useForm<VendorJoinShopFormValues>({
       resolver: zodResolver(vendorJoinShopSchema),
       defaultValues: { shop_name: "", address: "", phone: "" },
-    },
-  );
+    });
+
+  // A food shop this account already has is activated as it is.
+  const existingShop = status.data?.destination_shop ?? null;
+
+  // Prefill the shop phone with the account's phone, if the field is empty.
+  const accountPhone = status.data?.account?.phone ?? "";
+  useEffect(() => {
+    if (accountPhone && !getValues("phone")) setValue("phone", accountPhone);
+  }, [accountPhone, getValues, setValue]);
 
   // An expired onboarding token can't be renewed here: log in again.
   useEffect(() => {
@@ -72,17 +83,10 @@ export function VendorJoinShopScreen() {
 
   if (!onboarding || !token) return <Redirect href="/(auth)/login" />;
 
-  const submit = handleSubmit((values) => {
+  const send = (shop: PlatformShopSetupInput) => {
     setProblem(null);
     complete.mutate(
-      {
-        token,
-        shop: {
-          shop_name: values.shop_name.trim(),
-          address: values.address.trim(),
-          phone: normalizePhone(values.phone),
-        },
-      },
+      { token, shop },
       {
         onError: (error) => {
           if (isOnboardingSessionExpired(error)) return; // hook logs out
@@ -113,7 +117,17 @@ export function VendorJoinShopScreen() {
         },
       },
     );
-  });
+  };
+
+  const submit = existingShop
+    ? () => send({ shop_id: existingShop.id })
+    : handleSubmit((values) =>
+        send({
+          shop_name: values.shop_name.trim(),
+          address: values.address.trim(),
+          phone: normalizePhone(values.phone),
+        }),
+      );
 
   const busy = complete.isPending;
 
@@ -124,7 +138,9 @@ export function VendorJoinShopScreen() {
       footer={
         <>
           <Button loading={busy} disabled={status.isPending} onPress={submit}>
-            Set up my Stufood shop
+            {existingShop
+              ? `Continue with ${existingShop.name}`
+              : "Set up my Stufood shop"}
           </Button>
           <Button
             variant="ghost"
@@ -167,29 +183,39 @@ export function VendorJoinShopScreen() {
           </Notice>
         ) : null}
 
-        <AuthField
-          control={control}
-          name="shop_name"
-          label="Food shop name"
-          icon="storefront-outline"
-          placeholder="e.g. Mama Ngozi's Kitchen"
-          autoCapitalize="words"
-        />
-        <AuthField
-          control={control}
-          name="address"
-          label="Shop address"
-          icon="location-outline"
-          placeholder="Where customers or riders find you"
-        />
-        <AuthField
-          control={control}
-          name="phone"
-          type="phone"
-          label="Shop phone number"
-          icon="call-outline"
-          placeholder="e.g. 08012345678"
-        />
+        {existingShop ? (
+          <Notice tone="info" title="You already have a Stufood shop">
+            {`${existingShop.name}${
+              existingShop.address ? `, ${existingShop.address}` : ""
+            }. Continue to open it on Stufood.`}
+          </Notice>
+        ) : (
+          <>
+            <AuthField
+              control={control}
+              name="shop_name"
+              label="Food shop name"
+              icon="storefront-outline"
+              placeholder="e.g. Mama Ngozi's Kitchen"
+              autoCapitalize="words"
+            />
+            <AuthField
+              control={control}
+              name="address"
+              label="Shop address"
+              icon="location-outline"
+              placeholder="Where customers or riders find you"
+            />
+            <AuthField
+              control={control}
+              name="phone"
+              type="phone"
+              label="Shop phone number"
+              icon="call-outline"
+              placeholder="e.g. 08012345678"
+            />
+          </>
+        )}
 
         {problem?.kind === "unavailable" ? (
           <Notice tone="info" title="Shop setup isn't available yet">
