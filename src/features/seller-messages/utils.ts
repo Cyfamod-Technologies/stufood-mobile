@@ -2,6 +2,12 @@ import { format, isSameDay, subDays } from "date-fns";
 import type { ChatMessage, RawMessage } from "./types";
 
 function toDate(raw: RawMessage): Date | null {
+  if (raw.created_at) {
+    const instant = new Date(raw.created_at);
+    if (!Number.isNaN(instant.getTime())) return instant;
+  }
+  // Fallback for backends without created_at: server wall-clock text, read as
+  // device-local time (off by the server/device timezone difference).
   const day = Number(raw.day_of_month.slice(0, 2));
   const time = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(raw.time.trim());
   const year = Number(raw.year);
