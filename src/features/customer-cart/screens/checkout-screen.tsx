@@ -66,8 +66,9 @@ function PayTile({
 }
 
 // Checkout board: who you order from (with Edit back to the cart), Delivery /
-// Pickup / Dine in, the delivery address with Change, the phone number,
-// Payment (Pay online or Cash on delivery), the total and "Place order".
+// Pickup, the delivery address with Change, the phone number,
+// Payment (Pay online when Paystack is set up, Pay on delivery or Pay at
+// pickup when the vendor takes cash), the total and "Place order".
 export function CheckoutScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -264,8 +265,10 @@ export function CheckoutScreen() {
                 {cashOk ? (
                   <PayTile
                     icon="cash-outline"
-                    title={delivery ? "Cash on delivery" : "Pay in person"}
-                    subtitle={delivery ? "Pay the rider" : "Pay at the vendor"}
+                    title={delivery ? "Pay on delivery" : "Pay at pickup"}
+                    subtitle={
+                      delivery ? "Cash when it arrives" : "Pay at the vendor"
+                    }
                     selected={payment === "cash"}
                     onPress={() => setPicked("cash")}
                   />

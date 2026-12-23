@@ -7,6 +7,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useColumnStyle } from "~/components/content-column";
+import type { ContentSize } from "~/hooks/use-responsive";
 import { cn } from "~/lib/utils/helpers";
 
 type ScreenVariant = "screen" | "detail";
@@ -23,6 +25,11 @@ interface ScreenProps extends Omit<ScrollViewProps, "contentContainerStyle"> {
   scroll?: boolean;
   /** Apply the default horizontal padding + vertical gap. Defaults to true. */
   padded?: boolean;
+  /**
+   * Max width of the centred column on tablets: "content" (840) or "form"
+   * (520). Has no effect on phones. Defaults to "content".
+   */
+  size?: ContentSize;
   /** Class names for the outer container. */
   className?: string;
   /** Extra styles merged onto (and able to override) the default content styles. */
@@ -57,11 +64,13 @@ export function Screen({
   variant = "screen",
   scroll = true,
   padded = true,
+  size = "content",
   className,
   contentContainerStyle,
   ...rest
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const column = useColumnStyle(size);
 
   const defaultContentStyle: ViewStyle = {
     paddingTop: (variant === "detail"
@@ -75,7 +84,12 @@ export function Screen({
     return (
       <View
         className={cn("flex-1 bg-transparent", className)}
-        style={[{ flex: 1 }, defaultContentStyle, contentContainerStyle]}
+        style={[
+          { flex: 1 },
+          defaultContentStyle,
+          column,
+          contentContainerStyle,
+        ]}
       >
         {children}
       </View>
@@ -85,7 +99,11 @@ export function Screen({
   return (
     <RNScrollView
       className={cn("flex-1 bg-transparent", className)}
-      contentContainerStyle={[defaultContentStyle, contentContainerStyle]}
+      contentContainerStyle={[
+        defaultContentStyle,
+        column,
+        contentContainerStyle,
+      ]}
       keyboardShouldPersistTaps="handled"
       {...rest}
     >

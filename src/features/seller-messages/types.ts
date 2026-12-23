@@ -30,6 +30,12 @@ export interface RawMessage {
   date: string;
   /** "h:i a", e.g. "03:04 pm". */
   time: string;
+  /**
+   * ISO 8601 instant, e.g. "2026-12-23T00:54:12.000000Z". The text fields above
+   * are server wall-clock time with no timezone; prefer this when present
+   * (bug sheet TSK 00287). Older backends don't send it.
+   */
+  created_at?: string;
 }
 
 export interface RawMessageList {

@@ -52,6 +52,8 @@ export interface DemoRequest {
   body: Record<string, unknown>;
   /** Signed-in data set, or null without a valid demo token. */
   set: DemoDataSet | null;
+  /** Bearer token of the request ("" without one). */
+  token: string;
 }
 
 type Handler = (request: DemoRequest, params: string[]) => DemoResult;
@@ -195,11 +197,6 @@ function claimFreshShop(account: DemoAccount) {
   }
 }
 
-const maskEmail = (email: string) => {
-  const [local, domain] = email.split("@");
-  return `${local.slice(0, 1)}***@${domain}`;
-};
-
 // --- Registration email check (SellerEmailVerification) -------------------
 
 /** Accounts whose registration emails are all confirmed in this session. */
@@ -256,39 +253,75 @@ function challengeFor() {
   };
 }
 
-// --- Joining Stufood with a Stuqet account (PROPOSED V-24 contract) -------
+// --- Joining Stufood with a Stuqet account ---------------------------------
+// The backend's "Existing seller platform join (v2)" contract
+// (SellerPlatformVerification), including the shop setup route
+// POST /seller/platform/onboarding-complete (see platform-join.ts).
 
-/** Stuqet accounts that joined Stufood in this session. */
-const joinedAccounts = new Set<string>();
+/** Stuqet accounts whose email is verified for Stufood (shop setup pending). */
+const stufoodVerified = new Set<string>();
+/** Stuqet accounts that finished the Stufood shop setup. */
+const stufoodOnboarded = new Set<string>();
 const JOIN_TOKEN = "demo-platform-join-".padEnd(64, "0");
-let joining: {
-  account: DemoAccount;
-  /** Shop details when the join started from the registration form. */
-  shop?: DemoAccount["shop"];
-  sentAt: number;
-  attempts: number;
-} | null = null;
+const ONBOARDING_TOKEN = "demo-onboarding:stufood";
+let joining: { account: DemoAccount; sentAt: number; attempts: number } | null =
+  null;
+/** The account the onboarding token belongs to. */
+let onboardingAccount: DemoAccount | null = null;
 
-/** Proposed HTTP 202 of POST /auth/login and POST /seller/shops/create. */
-function joinRequired(account: DemoAccount, shop?: DemoAccount["shop"]) {
-  joining = { account, shop, sentAt: 0, attempts: 0 };
+/** The challenge of the login 202 and of verification/status and resend. */
+function joinChallenge(account: DemoAccount) {
   return {
-    status: 202,
+    result: true,
+    code: "platform_verification_required",
+    message:
+      "You already have an account. Verify your email to continue on stufood.",
+    platform: "stufood",
+    verification_token: JOIN_TOKEN,
+    emails: [{ purpose: "account", email: account.email, verified: false }],
+    delivery_failed: false,
+  };
+}
+
+/** HTTP 202 of POST /auth/login: the code is emailed at the same time. */
+function joinRequired(account: DemoAccount): DemoResult {
+  joining = { account, sentAt: Date.now(), attempts: 0 };
+  return { status: 202, data: joinChallenge(account) };
+}
+
+/** The seller login shape with the one-hour onboarding-only token. */
+function onboardingLogin(account: DemoAccount): DemoResult {
+  onboardingAccount = account;
+  return {
     data: {
       result: true,
-      code: "platform_join_required",
-      message:
-        "You already have a Stuqet account. Verify your account to log in to Stufood.",
-      join_token: JOIN_TOKEN,
-      email: maskEmail(account.email),
-      existing_platform: "product",
-      platform: "food",
+      message: "Successfully logged in",
+      access_token: ONBOARDING_TOKEN,
+      token_type: "Bearer",
+      platform: "stufood",
+      onboarding_required: true,
+      code: "platform_onboarding_required",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: {
+        id: account.userId,
+        type: "seller",
+        name: account.name,
+        email: account.email,
+        avatar: null,
+        phone: account.phone,
+        email_verified: true,
+      },
     },
   };
 }
 
+const isStuqetSeller = (account: DemoAccount) => account.kind === "stuqet";
 const needsJoin = (account: DemoAccount) =>
-  account.kind === "stuqet" && !joinedAccounts.has(account.email);
+  isStuqetSeller(account) && !stufoodVerified.has(account.email);
+const needsShopSetup = (account: DemoAccount) =>
+  isStuqetSeller(account) &&
+  stufoodVerified.has(account.email) &&
+  !stufoodOnboarded.has(account.email);
 
 on(
   "POST",
@@ -303,7 +336,10 @@ on(
       return fail(401, "User is banned", { code: "suspended", user: null });
     }
 
+    // A Stuqet seller logging in with platform=stufood: verify the email
+    // first, then the Stufood shop setup, then a normal login.
     if (needsJoin(account)) return joinRequired(account);
+    if (needsShopSetup(account)) return onboardingLogin(account);
 
     if (
       (account.kind === "verify" || account.kind === "registered") &&
@@ -409,19 +445,8 @@ on(
     }
 
     const existing = email ? findAccount(email) : undefined;
-    // PROPOSED (V-24): the right password of a Stuqet account answers 202.
-    // Only the password proves it: an email match alone stays a 422.
-    if (
-      existing &&
-      needsJoin(existing) &&
-      password === (changedPasswords.get(existing.email) ?? existing.password)
-    ) {
-      return joinRequired(existing, {
-        name: text("shop_name"),
-        address: text("address"),
-        student: text("student_status") === "student",
-      });
-    }
+    // Like the backend (`unique:users`): any existing email, a Stuqet
+    // seller's included, is a 422. A Stuqet seller joins through Log in.
     if (existing) errors.email = ["Email should be unique"];
 
     const student = text("student_status") === "student";
@@ -480,47 +505,106 @@ on(
   true,
 );
 
-// PROPOSED (TODO(backend V-24)): /seller/platform-join/{send,resend,confirm}.
+// POST /seller/platform/verification/{status,resend,confirm}
+// (PlatformVerificationController, public). Code: DEMO_RESET_CODE.
 on(
   "POST",
-  /^\/seller\/platform-join\/(send|resend|confirm)$/,
+  /^\/seller\/platform\/verification\/(status|resend|confirm)$/,
   ({ body, path }) => {
-    if (!joining || asString(body.join_token) !== JOIN_TOKEN) {
-      const text = "Verification expired. Log in to request a new code.";
-      return fail(422, text, { errors: { join_token: [text] } });
+    const invalid = (text: string) =>
+      fail(422, text, { errors: { code: [text] } });
+    if (
+      !joining ||
+      asString(body.verification_token) !== JOIN_TOKEN ||
+      asString(body.platform) !== "stufood"
+    ) {
+      return invalid(
+        "The platform code is invalid, expired or has too many attempts. Request a new code.",
+      );
     }
-    const now = Date.now();
-    if (path.endsWith("/send") || path.endsWith("/resend")) {
-      const waited = Math.floor((now - joining.sentAt) / 1000);
-      if (path.endsWith("/resend") && waited < 60) {
-        const text = "Wait 60 seconds before requesting another code.";
-        return fail(422, text, { errors: { code: [text] } });
+    if (path.endsWith("/status")) return ok(joinChallenge(joining.account));
+    if (path.endsWith("/resend")) {
+      const waited = Math.floor((Date.now() - joining.sentAt) / 1000);
+      if (waited < 60) {
+        return invalid("Wait 60 seconds before requesting another code.");
       }
-      joining.sentAt = now;
+      joining.sentAt = Date.now();
       joining.attempts = 0;
-      return ok({
-        result: true,
-        message: `We sent a code to your email. Demo code: ${DEMO_RESET_CODE}`,
-        email: maskEmail(joining.account.email),
-        resend_available_in: 60,
-      });
+      return ok(joinChallenge(joining.account));
     }
 
-    if (!joining.sentAt || joining.attempts >= 5) {
-      const text =
-        "This code expired or has too many attempts. Request a new code.";
-      return fail(422, text, { errors: { code: [text] } });
+    if (joining.attempts >= 5) {
+      return invalid(
+        "The platform code is invalid, expired or has too many attempts. Request a new code.",
+      );
     }
     joining.attempts += 1;
     if (asString(body.code) !== DEMO_RESET_CODE) {
-      const text = "The verification code is incorrect.";
-      return fail(422, text, { errors: { code: [text] } });
+      return invalid(
+        "The platform code is invalid, expired or has too many attempts. Request a new code.",
+      );
     }
-    const { account, shop } = joining;
-    joinedAccounts.add(account.email);
-    // The Stufood shop starts from the registration form when there was one.
-    if (shop) account.shop = shop;
+    const { account } = joining;
+    stufoodVerified.add(account.email);
     joining = null;
+    return onboardingLogin(account);
+  },
+  true,
+);
+
+/** The account behind a valid onboarding token, or null (403). */
+const onboardingOwner = (token: string) =>
+  token === ONBOARDING_TOKEN && onboardingAccount ? onboardingAccount : null;
+
+// GET /seller/platform/onboarding-status: onboarding token only.
+on(
+  "GET",
+  /^\/seller\/platform\/onboarding-status$/,
+  ({ token }) => {
+    const account = onboardingOwner(token);
+    if (!account) return fail(403, "Use a platform onboarding session.");
+    return ok({
+      result: true,
+      platform: "stufood",
+      onboarding_required: true,
+      business_category: "food",
+      existing_shop_category: "product",
+      account: {
+        name: account.name,
+        email: account.email,
+        phone: account.phone,
+      },
+      destination_shop: null,
+    });
+  },
+  true,
+);
+
+// POST /seller/platform/onboarding-complete creates the Stufood food shop for
+// the same user and answers a full Stufood login.
+on(
+  "POST",
+  /^\/seller\/platform\/onboarding-complete$/,
+  ({ body, token }) => {
+    const account = onboardingOwner(token);
+    if (!account) return fail(403, "Use a platform onboarding session.");
+    const text = (key: string) => asString(body[key]).trim();
+    const errors: Record<string, string[]> = {};
+    if (!text("shop_name")) errors.shop_name = ["The shop name is required."];
+    if (!text("address")) errors.address = ["The address is required."];
+    if (!/^\+?\d{10,15}$/.test(text("phone"))) {
+      errors.phone = ["The phone number is not valid."];
+    }
+    if (Object.keys(errors).length > 0) {
+      return fail(422, "The given data was invalid.", { errors });
+    }
+    account.shop = {
+      name: text("shop_name"),
+      address: text("address"),
+      student: false,
+    };
+    stufoodOnboarded.add(account.email);
+    onboardingAccount = null;
     return loginSuccess(account);
   },
   true,

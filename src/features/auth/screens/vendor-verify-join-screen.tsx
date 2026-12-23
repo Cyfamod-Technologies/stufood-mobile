@@ -19,6 +19,13 @@ import {
   useResendPlatformJoinCode,
 } from "~/features/auth/vendor-hooks";
 
+// "Verify your account": the code emailed by the login 202
+// (`platform_verification_required`), confirmed with
+// POST /seller/platform/verification/confirm. A correct code returns a
+// restricted onboarding token (it cannot open the vendor app), which the
+// confirm hook hands to "Set up your Stufood shop" (join-shop). Wrong or
+// expired codes and too many attempts are the server's 422 on `code`, shown
+// under the boxes.
 export function VendorVerifyJoinScreen() {
   const [join] = useState(() => pendingJoin.get());
   const [code, setCode] = useState("");
@@ -27,15 +34,16 @@ export function VendorVerifyJoinScreen() {
   const confirm = useConfirmPlatformJoin();
   const resend = useResendPlatformJoinCode();
 
-  const onboarding = pendingOnboarding.get();
   const backToLogin = () => {
     pendingJoin.clear();
     pendingOnboarding.clear();
     router.replace("/(auth)/login");
   };
 
-  if (onboarding) return <Redirect href="/(auth)/shop-onboarding" />;
-
+  // Email already verified (shop setup pending): go straight to the setup.
+  if (!join && pendingOnboarding.get()) {
+    return <Redirect href="/(auth)/join-shop" />;
+  }
   if (!join) return <Redirect href="/(auth)/login" />;
   const token = join.challenge.verification_token;
   const email = sentTo ?? challengeEmail(join.challenge);

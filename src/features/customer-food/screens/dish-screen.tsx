@@ -1,3 +1,4 @@
+import { useResponsive } from "~/hooks/use-responsive";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -90,6 +91,10 @@ function ChoiceRow({
 // choice, Add-ons and a pinned bar with the quantity stepper and
 // "Add to cart · ₦3,300". Sold out, scheduled and closed-vendor dishes explain
 // themselves and disable the button.
+const HERO = 270;
+// Taller on tablets, so the wide photo keeps a sane aspect ratio.
+const HERO_TABLET = 380;
+
 export function DishScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -124,6 +129,8 @@ export function DishScreen() {
 
 function DishContent({ dish }: { dish: Dish }) {
   const insets = useSafeAreaInsets();
+  const hero = useResponsive().isTablet ? HERO_TABLET : HERO;
+  const colors = useThemeColors();
   const favourite = useToggleDishFavourite();
   const add = useAddToCart();
   const menu = useMenu(dish.vendorId);
@@ -171,7 +178,7 @@ function DishContent({ dish }: { dish: Dish }) {
         className="flex-1 bg-transparent"
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        <View style={{ height: 270 }} className="bg-tint-deep">
+        <View style={{ height: hero }} className="bg-tint-deep">
           {dish.image ? (
             <Image
               source={{ uri: dish.image }}
@@ -186,6 +193,7 @@ function DishContent({ dish }: { dish: Dish }) {
             <BackButton />
             <RoundIconButton
               icon={dish.isFavourite ? "heart" : "heart-outline"}
+              iconColor={dish.isFavourite ? colors.destructive : undefined}
               label={
                 dish.isFavourite
                   ? "Remove from favourites"

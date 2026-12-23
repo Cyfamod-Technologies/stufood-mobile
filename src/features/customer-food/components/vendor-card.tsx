@@ -107,9 +107,23 @@ export function VendorCard({
             <Text variant="meta">{`(${vendor.reviewCount.toLocaleString("en-NG")})`}</Text>
           </View>
         </View>
-        <Text variant="meta" numberOfLines={1}>
-          {vendor.categories.join(" · ")}
-        </Text>
+        {vendor.address ? (
+          <View className="flex-row items-center gap-1.5">
+            <Ionicons
+              name="location-outline"
+              size={16}
+              color={colors["muted-foreground"]}
+            />
+            <Text variant="meta" numberOfLines={1} className="flex-1">
+              {vendor.address}
+            </Text>
+          </View>
+        ) : null}
+        {vendor.categories.length > 0 ? (
+          <Text variant="meta" numberOfLines={1}>
+            {vendor.categories.join(" · ")}
+          </Text>
+        ) : null}
         {eta !== null || vendor.deliveryFee !== null ? (
           <View className="flex-row items-center gap-1.5">
             {eta !== null ? (

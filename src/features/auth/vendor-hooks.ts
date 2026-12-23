@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { axiosPrivate } from "~/lib/config/axios";
 import { useAuthStore } from "~/hooks/use-auth-store";
@@ -15,10 +15,11 @@ import {
   PlatformJoinRequiredError,
   PlatformJoinService,
   PlatformOnboardingRequiredError,
+  PlatformOnboardingService,
   challengeEmail,
+  isOnboardingSessionExpired,
   pendingJoin,
   pendingOnboarding,
-  type PlatformShopInput,
 } from "./platform-join";
 import { resetSessionExpiry } from "./session-expiry";
 import {
@@ -43,15 +44,12 @@ export async function startVendorSession(
   await setRememberMe(remember);
   pendingLogin.clear();
   pendingVerification.clear();
-  pendingJoin.clear();
-  pendingOnboarding.clear();
   resetSessionExpiry();
   router.replace("/(tabs)");
 }
 
 export function useVendorLogin() {
   return useMutation({
-    meta: { suppressGlobalError: true },
     mutationFn: (data: LoginDTO) => AuthService.login(data),
     onSuccess: (token, variables) =>
       startVendorSession(token.access, variables.remember ?? true),
@@ -69,15 +67,15 @@ export function useVendorLogin() {
         router.push("/(auth)/existing-account");
         return;
       }
-      // Verified earlier; only the Stufood shop onboarding is pending.
+      // Verified earlier; only the Stufood shop setup is pending.
       if (error instanceof PlatformOnboardingRequiredError) {
         pendingJoin.clear();
-        pendingOnboarding.set(
-          variables.email.trim(),
-          error.access,
-          variables.remember ?? true,
-        );
-        router.push("/(auth)/shop-onboarding");
+        pendingOnboarding.set({
+          email: variables.email.trim(),
+          token: error.token,
+          remember: variables.remember ?? true,
+        });
+        router.push("/(auth)/join-shop");
         return;
       }
       // Suspended / under review have their own screens; everything else is
@@ -302,7 +300,12 @@ export function useResendPlatformJoinCode() {
   });
 }
 
-/** Confirm proof, then continue with the restricted onboarding session. */
+/**
+ * Confirms the emailed code. The backend answers a restricted onboarding
+ * token, which cannot open the vendor app: it is kept in memory only and the
+ * "Set up your Stufood shop" screen opens. A wrong or expired code (422 on
+ * `code`) is shown inline.
+ */
 export function useConfirmPlatformJoin() {
   return useMutation({
     mutationFn: PlatformJoinService.confirm,
@@ -310,13 +313,13 @@ export function useConfirmPlatformJoin() {
     onSuccess: async (result) => {
       const join = pendingJoin.get();
       if (result.onboardingRequired) {
-        pendingOnboarding.set(
-          join ? challengeEmail(join.challenge) : "",
-          result.access,
-          join?.remember ?? true,
-        );
+        pendingOnboarding.set({
+          email: join ? challengeEmail(join.challenge) : "",
+          token: result.access,
+          remember: join?.remember ?? true,
+        });
         pendingJoin.clear();
-        router.replace("/(auth)/shop-onboarding");
+        router.replace("/(auth)/join-shop");
         return;
       }
       const remember = join?.remember ?? true;
@@ -340,32 +343,56 @@ export function useConfirmPlatformJoin() {
   });
 }
 
-export function usePlatformOnboarding(access: string | undefined) {
+/**
+ * GET /seller/platform/onboarding-status with the in-memory onboarding token.
+ * Only runs while a token is held; the screen handles its errors.
+ */
+export function usePlatformOnboardingStatus(token: string | null) {
   return useQuery({
     queryKey: QUERY_KEYS.seller.platformOnboarding,
-    queryFn: () => PlatformJoinService.onboardingStatus(access!),
-    enabled: Boolean(access),
-    staleTime: 0,
+    queryFn: () => PlatformOnboardingService.status(token ?? ""),
+    enabled: Boolean(token),
     retry: false,
-    refetchOnWindowFocus: false,
-    gcTime: 0,
     meta: { suppressGlobalError: true },
   });
 }
 
+/** Ends the onboarding flow and sends the seller back to log in. */
+export function leavePlatformOnboarding(message?: {
+  title: string;
+  description: string;
+}) {
+  pendingOnboarding.clear();
+  pendingJoin.clear();
+  if (message) {
+    notifyError({ message: message.title, description: message.description });
+  }
+  router.replace("/(auth)/login");
+}
+
+/**
+ * POST /seller/platform/onboarding (PROPOSED, see platform-join.ts). A full
+ * Stufood session opens the app; an expired onboarding token sends the seller
+ * back to log in. Every other failure (route missing, 422 fields) is shown by
+ * the screen.
+ */
 export function useCompletePlatformOnboarding() {
-  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: PlatformShopInput) => {
-      const session = pendingOnboarding.get();
-      if (!session) throw new Error("Log in again to continue shop setup.");
-      const token = await PlatformJoinService.complete(session.access, input);
-      return { token, remember: session.remember };
-    },
+    mutationFn: PlatformOnboardingService.complete,
     meta: { suppressGlobalError: true },
-    onSuccess: async ({ token, remember }) => {
-      queryClient.clear();
-      await startVendorSession(token.access, remember);
+    onSuccess: async (result) => {
+      const remember = pendingOnboarding.get()?.remember ?? true;
+      pendingOnboarding.clear();
+      pendingJoin.clear();
+      await startVendorSession(result.access, remember);
+    },
+    onError: (error) => {
+      if (isOnboardingSessionExpired(error)) {
+        leavePlatformOnboarding({
+          title: "Your setup session expired",
+          description: "Log in again to finish setting up your Stufood shop.",
+        });
+      }
     },
   });
 }

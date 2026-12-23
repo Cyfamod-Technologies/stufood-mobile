@@ -30,9 +30,9 @@ import type {
 //     GET  /food/notifications, POST /food/notifications/read
 // - The real API: purchase-history(-details/-items), re-order, reviews/submit,
 //   all-notification and notifications/mark-as-read. Tracking is built from
-//   the order status only (no rider or map feed). Order chat stays on the
-//   proposed routes: chat/* is per product conversation, not per order, so in
-//   the real app it answers 404 (TODO(backend)).
+//   the order status only (no rider or map feed). Order chat uses
+//   GET/POST /orders/{id}/messages (OrderInteractionController), which writes
+//   the conversation the vendor reads in seller Messages.
 
 /** purchase-history pages (5 orders each) read for the Orders tab. */
 const HISTORY_PAGES = 4;
@@ -130,10 +130,10 @@ const real = {
   },
 
   thread: async (id: number): Promise<ChatThread> =>
-    (await axiosPrivate.get<ChatThread>(`/food/orders/${id}/messages`)).data,
+    (await axiosPrivate.get<ChatThread>(`/orders/${id}/messages`)).data,
 
   sendMessage: async (id: number, text: string): Promise<void> => {
-    await axiosPrivate.post(`/food/orders/${id}/messages`, { text });
+    await axiosPrivate.post(`/orders/${id}/messages`, { text });
   },
 
   // POST /reviews/submit is per product: every reviewable line of the order
@@ -190,8 +190,12 @@ const demo = {
   tracking: async (id: number): Promise<Tracking> =>
     (await axiosPrivate.get<Tracking>(`/food/orders/${id}/tracking`)).data,
 
-  thread: real.thread,
-  sendMessage: real.sendMessage,
+  thread: async (id: number): Promise<ChatThread> =>
+    (await axiosPrivate.get<ChatThread>(`/food/orders/${id}/messages`)).data,
+
+  sendMessage: async (id: number, text: string): Promise<void> => {
+    await axiosPrivate.post(`/food/orders/${id}/messages`, { text });
+  },
 
   review: async (input: ReviewInput): Promise<void> => {
     await axiosPrivate.post(`/food/orders/${input.orderId}/review`, {

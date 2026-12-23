@@ -334,7 +334,12 @@ const real = {
           },
         },
       );
-      return data;
+      // Dine in has no flow yet (bug sheet TSK 00280): offer delivery and
+      // pickup only.
+      return {
+        ...data,
+        modes: data.modes.filter((mode) => mode !== "dine_in"),
+      };
     }
     const { group, shipping, restore } = await prepareVendor(
       userId,

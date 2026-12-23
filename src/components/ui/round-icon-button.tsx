@@ -7,6 +7,8 @@ interface RoundIconButtonProps {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
   onPress?: () => void;
+  /** Icon colour; defaults to the foreground colour. */
+  iconColor?: string;
   /** Small orange dot (unread notifications). */
   dot?: boolean;
   /** Count bubble in the corner (unread notifications, 99 max). Wins over `dot`. */
@@ -18,6 +20,7 @@ export function RoundIconButton({
   icon,
   label,
   onPress,
+  iconColor,
   dot,
   count,
 }: RoundIconButtonProps) {
@@ -30,7 +33,7 @@ export function RoundIconButton({
       accessibilityLabel={label}
       className="h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-card-border bg-field active:bg-muted"
     >
-      <Ionicons name={icon} size={22} color={colors.foreground} />
+      <Ionicons name={icon} size={22} color={iconColor ?? colors.foreground} />
       {count && count > 0 ? (
         <View className="absolute -right-0.5 -top-0.5 h-5 min-w-5 items-center justify-center rounded-full border-2 border-field bg-destructive-solid px-1">
           <Text

@@ -289,10 +289,12 @@ export function toFoodFormValues(product: ProductForEdit): FoodFormValues {
     name: product.product_name ?? "",
     category_id: product.category_id ? String(product.category_id) : "",
     short_description: meta.short_description ?? "",
-    delivery_options:
-      meta.delivery_options && meta.delivery_options.length > 0
-        ? meta.delivery_options
-        : ["delivery"],
+    delivery_options: (() => {
+      const offered = (meta.delivery_options ?? []).filter(
+        (option) => option !== "dine_in",
+      );
+      return offered.length > 0 ? offered : ["delivery"];
+    })(),
     prep_time_value:
       meta.prep_time_value != null ? String(meta.prep_time_value) : "",
     prep_time_unit: meta.prep_time_unit ?? "minutes",

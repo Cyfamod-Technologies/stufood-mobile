@@ -1,3 +1,4 @@
+import { GridCell, useGridList } from "~/components/content-column";
 import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -55,6 +56,7 @@ const LIST_BOTTOM_PADDING = 112;
 export function MenuScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const grid = useGridList(20);
   const colors = useThemeColors();
 
   const [searchText, setSearchText] = useState("");
@@ -236,16 +238,21 @@ export function MenuScreen() {
       */}
 
       <FlatList
+        key={grid.key}
+        numColumns={grid.numColumns}
+        columnWrapperStyle={grid.columnWrapperStyle}
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <MenuItemRow
-            product={item}
-            onTogglePublished={onTogglePublished}
-            onDelete={setDeleting}
-            onEdit={onEdit}
-            busy={isPending && variables?.id === item.id}
-          />
+          <GridCell>
+            <MenuItemRow
+              product={item}
+              onTogglePublished={onTogglePublished}
+              onDelete={setDeleting}
+              onEdit={onEdit}
+              busy={isPending && variables?.id === item.id}
+            />
+          </GridCell>
         )}
         contentContainerStyle={{
           paddingHorizontal: 20,

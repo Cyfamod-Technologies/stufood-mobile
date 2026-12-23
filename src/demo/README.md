@@ -21,8 +21,10 @@ HTTP layer is replaced. `handlers.ts` answers each endpoint of
 upload) from an in-memory store (`db.ts`), in the same shapes as the real
 backend (see `docs/vendor-api-integration.md`). The only extras are the
 proposed `TODO(backend)` pieces: support-ticket photos, the bank account
-name check, `bank_verified` on shop/info, and the "join Stufood with a Stuqet
-account" routes (`/seller/platform-join/*`, V-24). Changes persist until the app
+name check and `bank_verified` on shop/info. The "join Stufood with a Stuqet
+account" flow follows the real `/seller/platform/verification/*` and
+`/seller/platform/onboarding-*` contract. Changes
+persist until the app
 reloads or you use **More > Demo tools > Reset demo data**.
 
 The code is loaded with `require()` behind a literal
@@ -34,13 +36,13 @@ data and images. Keep that pattern when you add a new call site.
 Every account uses the password `Demo@1234`. On the login screen tap a chip to
 fill it in.
 
-| Chip          | Email                   | What it shows                                                                                                       |
-| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Food shop     | `kitchen@mamangozi.com` | Mama Ngozi's Kitchen: a food shop, five tabs (Home to More)                                                         |
-| Under review  | `review@stuqet.com`     | Under-review screen; approved on the 2nd check, then an empty shop                                                  |
-| Confirm email | `verify@stuqet.com`     | Confirm-email screen (code `123456`), then the same empty shop                                                      |
-| Stuqet seller | `seller@stuqet.com`     | "You already have a Stuqet account" > Verify > code `123456` > signed in to an empty food shop (proposed V-24 flow) |
-| Suspended     | `suspended@stuqet.com`  | Suspended screen                                                                                                    |
+| Chip          | Email                   | What it shows                                                                                                                                                                             |
+| ------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Food shop     | `kitchen@mamangozi.com` | Mama Ngozi's Kitchen: a food shop, five tabs (Home to More)                                                                                                                               |
+| Under review  | `review@stuqet.com`     | Under-review screen; approved on the 2nd check, then an empty shop                                                                                                                        |
+| Confirm email | `verify@stuqet.com`     | Confirm-email screen (code `123456`), then the same empty shop                                                                                                                            |
+| Stuqet seller | `seller@stuqet.com`     | "You already have a Stuqet account" > Verify > code `123456` > "Set up your Stufood shop" > signed in to an empty food shop; logging in again before the setup goes straight to the setup |
+| Suspended     | `suspended@stuqet.com`  | Suspended screen                                                                                                                                                                          |
 
 The platform is food only, so there is a single shop. Non-food products exist
 only on the website and in the rider demo (see `rider/`).
@@ -56,8 +58,9 @@ isn't available". `taken@live.unilag.test` answers "already linked to another
 account". Every code is `123456` (one for the account email, one for the
 school email of a student); the last one signs in to the empty shop with the
 name you registered. The registered account can log in again until the app
-reloads. Signing up with `seller@stuqet.com` and a wrong password shows the
-real backend's answer today ("You already have an account", Log in only).
+reloads. Signing up with `seller@stuqet.com` (any password) shows the real
+backend's answer ("You already have an account", Log in only): a Stuqet seller
+joins Stufood through Log in.
 
 The empty shop's bank details are unverified (`bank_verified: false`), so its
 Withdraw screen shows the blocked state; the food shop's are verified.

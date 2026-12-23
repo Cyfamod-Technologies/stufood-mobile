@@ -26,11 +26,12 @@ export const QUERY_KEYS = {
   // Vendor app (seller API). One namespace per feature; screens and hooks must
   // use these instead of inlining arrays.
   seller: {
-    platformOnboarding: ["seller", "platform-onboarding"] as const,
     shop: ["seller", "shop"] as const,
     dashboard: ["seller", "dashboard"] as const,
     /** Every active school (all pages of GET /schools), for registration. */
     schools: ["seller", "schools"] as const,
+    /** GET /seller/platform/onboarding-status (Stufood shop setup). */
+    platformOnboarding: ["seller", "platform-onboarding"] as const,
     orders: {
       all: ["seller", "orders"] as const,
       list: (params?: SearchParams) =>
@@ -82,6 +83,7 @@ export const QUERY_KEYS = {
   // Customer + rider app. One namespace per feature, like `seller` above.
   customer: {
     home: ["customer", "home"] as const,
+    vendors: ["customer", "vendors"] as const,
     categories: ["customer", "categories"] as const,
     menus: ["customer", "menu"] as const,
     menu: (vendorId: number) => ["customer", "menu", vendorId] as const,

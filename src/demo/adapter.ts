@@ -90,7 +90,8 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
 
   const authorization = String(config.headers?.get?.("Authorization") ?? "");
-  const set = dataSetFromToken(authorization.replace(/^Bearer\s+/i, ""));
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  const set = dataSetFromToken(token);
   if (!match.route.public && (!set || demoControl.sessionExpired)) {
     return respond(config, {
       status: 401,
@@ -116,7 +117,10 @@ export const demoAdapter: AxiosAdapter = async (config) => {
 
   return respond(
     config,
-    match.route.handler({ method, path, query, body, set }, match.params),
+    match.route.handler(
+      { method, path, query, body, set, token },
+      match.params,
+    ),
   );
 };
 

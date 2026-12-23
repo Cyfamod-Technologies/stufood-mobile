@@ -11,7 +11,11 @@ export interface SalesDay {
 
 export interface RawSalesDay {
   date: string;
+  /** The seller's earnings that day (same as `seller_earnings`). */
   total: number | string | null;
+  /** Delivered-order revenue that day; what the Sales card shows. */
+  gross_sales?: number | string | null;
+  seller_earnings?: number | string | null;
 }
 
 /**

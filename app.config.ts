@@ -215,6 +215,12 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     ...(APP_ICON ? { icon: APP_ICON } : {}),
     ios: {
       supportsTablet: true,
+      // Keep iPad multitasking (Split View / Slide Over) and rotation on. The
+      // orientation lock above only reaches iPhone: Expo writes all four
+      // orientations for iPad, which App Store validation requires when
+      // multitasking is on (ITMS-90474). Layouts follow the window width, see
+      // docs/design-system.md#tablet-layout.
+      requireFullScreen: false,
       bundleIdentifier: getIosIdentifier(),
       buildNumber: String(APP_BUILD_NUMBER),
       infoPlist: {

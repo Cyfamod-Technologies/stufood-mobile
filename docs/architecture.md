@@ -308,7 +308,7 @@ branch/deployment model.
 
 The vendor app keeps the destination-bound onboarding token in `pendingOnboarding`
 (memory only). Both OTP confirmation and resumed password login route to
-`/(auth)/shop-onboarding`. Status loads account defaults and an existing owned food
+`/(auth)/join-shop` (`vendor-join-shop-screen.tsx`). Status loads account defaults and an existing owned food
 shop; completion creates/selects the destination shop. Only the resulting full
 session enters secure storage/the auth store and opens tabs. Query cache is cleared
 when the full session starts. Leaving or terminating onboarding requires another

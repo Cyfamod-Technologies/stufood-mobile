@@ -1,3 +1,5 @@
+import { ResponsiveGrid } from "~/components/content-column";
+import { useResponsive } from "~/hooks/use-responsive";
 import { useState } from "react";
 import {
   Image,
@@ -45,6 +47,8 @@ import { etaLabel } from "../mappers";
 import { useFoodNav } from "../navigation";
 
 const COVER = 230;
+// Taller cover on tablets, so the wide photo keeps a sane aspect ratio.
+const COVER_TABLET = 320;
 
 // Restaurant board: a full-width cover with back, heart and share floating on
 // it, the logo tile and name overlapping its edge, rating line and mode
@@ -54,6 +58,7 @@ const COVER = 230;
 export function RestaurantScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const cover = useResponsive().isTablet ? COVER_TABLET : COVER;
   const nav = useFoodNav();
   const { id } = useLocalSearchParams<{ id: string }>();
   const vendorId = Number(id);
@@ -144,7 +149,7 @@ export function RestaurantScreen() {
       >
         {menu.isLoading ? (
           <View className="gap-3">
-            <Skeleton className="rounded-none" style={{ height: COVER }} />
+            <Skeleton className="rounded-none" style={{ height: cover }} />
             <View className="gap-3 px-5">
               <Skeleton className="h-7 w-3/5 rounded-md" />
               <Skeleton className="h-4 w-2/5 rounded-md" />
@@ -176,7 +181,7 @@ export function RestaurantScreen() {
           </View>
         ) : (
           <>
-            <View style={{ height: COVER }} className="bg-tint-deep">
+            <View style={{ height: cover }} className="bg-tint-deep">
               {vendor.cover ? (
                 <Image
                   source={{ uri: vendor.cover }}
@@ -196,6 +201,9 @@ export function RestaurantScreen() {
                 <View className="flex-row gap-2">
                   <RoundIconButton
                     icon={vendor.isFavourite ? "heart" : "heart-outline"}
+                    iconColor={
+                      vendor.isFavourite ? colors.destructive : undefined
+                    }
                     label={
                       vendor.isFavourite
                         ? "Remove from favourites"
@@ -234,6 +242,20 @@ export function RestaurantScreen() {
               >
                 {vendor.name}
               </Text>
+              {vendor.address || vendor.school ? (
+                <View className="flex-row items-center gap-1.5">
+                  <Ionicons
+                    name="location-outline"
+                    size={16}
+                    color={colors["muted-foreground"]}
+                  />
+                  <Text variant="meta" numberOfLines={2} className="flex-1">
+                    {[vendor.address, vendor.school]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                </View>
+              ) : null}
               <View className="flex-row flex-wrap items-center gap-1.5">
                 <Ionicons name="star" size={16} color={colors.star} />
                 <Text className="font-sans-bold text-label">
@@ -311,14 +333,16 @@ export function RestaurantScreen() {
             </ScrollView>
 
             <View className="px-5">
-              {active?.dishes.map((dish) => (
-                <DishRow
-                  key={dish.id}
-                  dish={dish}
-                  closed={!vendor.isOpen}
-                  onPress={() => nav.openDish(dish.id)}
-                />
-              ))}
+              <ResponsiveGrid gap={20} rowGap={0}>
+                {active?.dishes.map((dish) => (
+                  <DishRow
+                    key={dish.id}
+                    dish={dish}
+                    closed={!vendor.isOpen}
+                    onPress={() => nav.openDish(dish.id)}
+                  />
+                ))}
+              </ResponsiveGrid>
             </View>
           </>
         )}

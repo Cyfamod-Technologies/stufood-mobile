@@ -1,3 +1,4 @@
+import { GridCell, useGridList } from "~/components/content-column";
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 import {
   ActivityIndicator,
@@ -46,6 +47,7 @@ function parseStatusParam(value: string | undefined): FilterValue {
 export function OrdersScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const grid = useGridList();
   const colors = useThemeColors();
   // Home links here with ?status=pending; `t` forces a re-apply on repeat taps.
   const params = useLocalSearchParams<{ status?: string; t?: string }>();
@@ -232,10 +234,15 @@ export function OrdersScreen() {
   return (
     <View className="flex-1">
       <FlatList
+        key={grid.key}
+        numColumns={grid.numColumns}
+        columnWrapperStyle={grid.columnWrapperStyle}
         data={onlyPlates ? [] : orders}
         keyExtractor={(order) => String(order.id)}
         renderItem={({ item }) => (
-          <OrderCard order={item} onPress={openOrder} />
+          <GridCell>
+            <OrderCard order={item} onPress={openOrder} />
+          </GridCell>
         )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty ?? undefined}

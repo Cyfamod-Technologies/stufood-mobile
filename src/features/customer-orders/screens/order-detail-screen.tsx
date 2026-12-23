@@ -141,8 +141,10 @@ export function OrderDetailScreen() {
               <View className="flex-row items-center gap-2">
                 <Text className="text-label">
                   {order.paymentType === "cash"
-                    ? "Cash on delivery"
-                    : "Paid online"}
+                    ? order.mode === "delivery"
+                      ? "Pay on delivery"
+                      : "Pay at pickup"
+                    : "Online payment"}
                 </Text>
                 <Badge
                   label={order.paymentStatus === "paid" ? "Paid" : "Unpaid"}
