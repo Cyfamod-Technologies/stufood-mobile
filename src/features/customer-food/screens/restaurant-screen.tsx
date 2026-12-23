@@ -242,6 +242,20 @@ export function RestaurantScreen() {
               >
                 {vendor.name}
               </Text>
+              {vendor.address || vendor.school ? (
+                <View className="flex-row items-center gap-1.5">
+                  <Ionicons
+                    name="location-outline"
+                    size={16}
+                    color={colors["muted-foreground"]}
+                  />
+                  <Text variant="meta" numberOfLines={2} className="flex-1">
+                    {[vendor.address, vendor.school]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                </View>
+              ) : null}
               <View className="flex-row flex-wrap items-center gap-1.5">
                 <Ionicons name="star" size={16} color={colors.star} />
                 <Text className="font-sans-bold text-label">

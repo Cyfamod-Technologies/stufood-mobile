@@ -19,22 +19,23 @@ import type { LoginResponse, Token, VerificationEmail } from "./types";
 // 3. A correct code returns the seller login shape but the token is a
 //    one-hour ONBOARDING token (`onboarding_required: true`, code
 //    `platform_onboarding_required`). It can only call GET auth/user,
-//    auth/logout and seller/platform/onboarding-status; every other route is
-//    403. It is never a dashboard token, so the app keeps it in memory only
-//    (never in secure storage) and does not open the tabs. Later password
-//    logins (same `platform`) answer 200 with the same onboarding shape, no
-//    new code.
+//    auth/logout, seller/platform/onboarding-status and POST
+//    seller/platform/onboarding-complete; every other route is 403. It is
+//    never a dashboard token, so the app keeps it in memory only (never in
+//    secure storage) and does not open the tabs. Later password logins (same
+//    `platform`) answer 200 with the same onboarding shape, no new code.
 // 4. "Set up your Stufood shop" (vendor-join-shop-screen): with the onboarding
-//    token the app reads GET seller/platform/onboarding-status, then sends the
-//    new food shop's details to POST seller/platform/onboarding.
-//    PROPOSED (TODO(backend)): that route does not exist yet. Expected
-//    contract: Bearer onboarding token, body `{ platform: "stufood",
-//    shop_name, address, phone }`; 200 answers the normal seller login shape
-//    (`access_token` for a full Stufood session, `onboarding_required`
-//    false), 422 `errors` per field, 401/403 when the onboarding token has
-//    expired. It must create a food shop for the SAME user and leave the
-//    Stuqet shop untouched. Until it ships, the API answers "Request not
-//    found!" and the screen says shop setup isn't available yet.
+//    token the app reads GET seller/platform/onboarding-status (the account's
+//    name, email and phone, and `destination_shop` when a food shop already
+//    exists), then calls POST seller/platform/onboarding-complete
+//    (SellerPlatformVerification::complete): body `{ platform, shop_name,
+//    address, phone }` to create the food shop for the SAME user, or
+//    `{ platform, shop_id }` to activate the existing one. 200 answers the
+//    normal seller login shape (`access_token` for a full Stufood session,
+//    `onboarding_required: false`, `shop_id`); 422 `errors` per field; 401/403
+//    when the onboarding token has expired. The Stuqet shop is untouched.
+//    Older backends without the route answer "Request not found!" and the
+//    screen says shop setup isn't available yet.
 //
 // Security rules the app keeps:
 // - The app never decides that someone owns an account. Only the server's 202
@@ -232,14 +233,20 @@ export interface PlatformOnboardingStatus {
   business_category: string;
   /** Category of the shop the account already has ("product" on Stuqet). */
   existing_shop_category: string;
+  /** The account, to prefill the form (newer backends). */
+  account?: { name?: string; email?: string; phone?: string | null };
+  /** A food shop this account already has: activate it instead of a new one. */
+  destination_shop?: {
+    id: number;
+    name: string;
+    address?: string | null;
+    phone?: string | null;
+  } | null;
 }
 
-/** The new Stufood shop's details. */
-export interface PlatformShopSetupInput {
-  shop_name: string;
-  address: string;
-  phone: string;
-}
+/** A new Stufood shop's details, or the existing food shop to activate. */
+export type PlatformShopSetupInput =
+  { shop_name: string; address: string; phone: string } | { shop_id: number };
 
 // The onboarding token only goes in this request's header: it must never
 // reach axiosPrivate's stored session.
@@ -248,9 +255,9 @@ const onboardingHeaders = (token: string) => ({
 });
 
 /**
- * True when the shop setup route is not on the server yet (PROPOSED route,
- * see the header): the API's unknown-route answer is "Request not found!"
- * (HTTP 200 `result:false`, turned into an error by axios.ts) or a 404/405.
+ * True when the shop setup route is not on the server (older backends): the
+ * API's unknown-route answer is "Request not found!" (HTTP 200
+ * `result:false`, turned into an error by axios.ts) or a 404/405.
  */
 export function isShopSetupUnavailable(error: unknown): boolean {
   if (!isAxiosError(error)) return false;
@@ -279,14 +286,14 @@ export const PlatformOnboardingService = {
     return data;
   },
 
-  // POST /seller/platform/onboarding (PROPOSED, see the header) -> the normal
-  // seller login shape with a full Stufood token.
+  // POST /seller/platform/onboarding-complete -> the normal seller login shape
+  // with a full Stufood token (see the header).
   complete: async (input: {
     token: string;
     shop: PlatformShopSetupInput;
   }): Promise<Token> => {
     const { data } = await axiosInstance.post<LoginResponse>(
-      "/seller/platform/onboarding",
+      "/seller/platform/onboarding-complete",
       { platform: JOIN_PLATFORM, ...input.shop },
       { headers: onboardingHeaders(input.token) },
     );

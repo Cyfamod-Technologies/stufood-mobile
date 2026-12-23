@@ -68,3 +68,5 @@ bug-reports/
 /scripts/__pycache__
 # Local demo-mode screenshots of every screen (customer/rider + vendor). Not committed.
 /screenshots/
+
+/docs/qa

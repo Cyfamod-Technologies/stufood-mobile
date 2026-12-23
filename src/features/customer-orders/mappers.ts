@@ -79,7 +79,11 @@ export function toOrderDetail(
     deliveryFee: money(raw.shipping_cost),
     discount: money(raw.coupon_discount),
     paymentStatus: raw.payment_status === "paid" ? "paid" : "unpaid",
-    mode: raw.shipping_type === "pickup_point" ? "pickup" : "delivery",
+    // Food checkout saves "pickup"; older Stuqet orders use "pickup_point".
+    mode:
+      raw.shipping_type === "pickup" || raw.shipping_type === "pickup_point"
+        ? "pickup"
+        : "delivery",
     address:
       [address?.address, address?.city].filter(Boolean).join(", ") || null,
     rated:

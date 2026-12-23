@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { isAxiosError } from "axios";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,7 +99,11 @@ export function ChatScreen() {
             kind="error"
             icon="cloud-offline-outline"
             title="Couldn't load the chat"
-            message="Check your connection and try again."
+            message={
+              isAxiosError(chat.error) && chat.error.response
+                ? "Something went wrong on our side. Try again."
+                : "Check your connection and try again."
+            }
             actionLabel="Retry"
             onAction={() => void chat.refetch()}
           />

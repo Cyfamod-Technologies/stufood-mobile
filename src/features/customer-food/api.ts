@@ -119,8 +119,11 @@ const real = {
     const [categories, popular, shops, favourites, counters] =
       await Promise.all([
         real.categories(),
-        // GET /products/best-seller (max 20), food rows only.
-        axiosPrivate.get<{ data: RawProductMini[] }>("/products/best-seller"),
+        // GET /products/best-seller?listing_type=food&school_id: the chosen
+        // school's best-selling dishes (every school when none is chosen).
+        axiosPrivate.get<{ data: RawProductMini[] }>("/products/best-seller", {
+          params: { listing_type: "food", school_id: schoolId },
+        }),
         // GET /shops?business_category=food&school_id (first page): food
         // vendors of the chosen school (no school_id when none is chosen).
         axiosPrivate.get<RawPage<RawShop>>("/shops", {
@@ -215,15 +218,16 @@ const real = {
     return { ...dish, sizes };
   },
 
-  // GET /products/search?name&categories&max + GET /shops?name.
+  // GET /products/search?name&categories&max&listing_type=food&school_id +
+  // GET /shops?name: both limited to the chosen school.
   search: async (params: SearchParams): Promise<SearchResults> => {
     const q = params.q.trim();
-    const schoolId = q
-      ? await schoolIdOf(await AccountService.profile())
-      : undefined;
+    const schoolId = await schoolIdOf(await AccountService.profile());
     const [products, shops, favourites] = await Promise.all([
       axiosPrivate.get<RawPage<RawProductMini>>("/products/search", {
         params: {
+          listing_type: "food",
+          school_id: schoolId,
           name: q || undefined,
           categories: params.category ?? undefined,
           max: params.maxPrice ?? undefined,
@@ -248,6 +252,17 @@ const real = {
         .map((row) => toDishSummary(row, null, favourites)),
       vendors: (shops?.data.data ?? []).map((shop) => toVendor(shop)),
     };
+  },
+
+  // GET /shops?business_category=food&school_id (every page): all food
+  // vendors of the chosen school, for Home's "See all".
+  vendors: async (): Promise<VendorSummary[]> => {
+    const schoolId = await schoolIdOf(await AccountService.profile());
+    const shops = await allPages<RawShop>("/shops", {
+      business_category: "food",
+      school_id: schoolId,
+    });
+    return shops.map((shop) => toVendor(shop));
   },
 
   // GET /get-search-suggestions: past searches (bare array).
@@ -314,6 +329,10 @@ const demo = {
   trending: async (): Promise<string[]> =>
     (await axiosPrivate.get<{ data: string[] }>("/food/search/trending")).data
       .data,
+
+  // The demo home already lists every vendor of the chosen school.
+  vendors: async (): Promise<VendorSummary[]> =>
+    (await axiosPrivate.get<HomeData>("/food/home")).data.vendors,
 
   toggleVendorFavourite: async (id: number): Promise<boolean> =>
     (

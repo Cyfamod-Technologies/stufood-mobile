@@ -52,6 +52,15 @@ export function useSearch(params: SearchParams) {
   });
 }
 
+/** Every food vendor of the chosen school (Home "See all"). */
+export function useVendors() {
+  return useQuery({
+    queryKey: QUERY_KEYS.customer.vendors,
+    queryFn: FoodService.vendors,
+    staleTime: 60_000,
+  });
+}
+
 export function useTrending() {
   return useQuery({
     queryKey: QUERY_KEYS.customer.trending,

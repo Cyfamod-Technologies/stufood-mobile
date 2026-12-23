@@ -53,7 +53,13 @@ export function MessagesScreen() {
       </Card>
     );
   } else if (query.isError) {
-    body = <QueryErrorState what="messages" onRetry={() => query.refetch()} />;
+    body = (
+      <QueryErrorState
+        what="messages"
+        error={query.error}
+        onRetry={() => query.refetch()}
+      />
+    );
   } else if (conversations.length === 0) {
     body = (
       <EmptyState
