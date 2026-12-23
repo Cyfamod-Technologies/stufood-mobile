@@ -306,8 +306,8 @@ export function VendorRegisterScreen() {
             actionLabel="Log in"
             onAction={() => router.replace("/(auth)/login")}
           >
-            This email is already registered. Log in with it, or use a different
-            email.
+            Already registered on Stuqet? Log in with the same email and
+            password to set up your food shop.
           </Notice>
         ) : null}
         {problem?.kind === "messages" ? (
