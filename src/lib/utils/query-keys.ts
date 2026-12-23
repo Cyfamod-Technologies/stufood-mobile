@@ -83,6 +83,7 @@ export const QUERY_KEYS = {
   // Customer + rider app. One namespace per feature, like `seller` above.
   customer: {
     home: ["customer", "home"] as const,
+    vendors: ["customer", "vendors"] as const,
     categories: ["customer", "categories"] as const,
     menus: ["customer", "menu"] as const,
     menu: (vendorId: number) => ["customer", "menu", vendorId] as const,

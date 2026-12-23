@@ -11,10 +11,11 @@ export const MENU_LABELS = {
   search: "Search menu",
 } as const;
 
+// Dine in is not offered: there is no dine-in flow at checkout yet (bug sheet
+// TSK 00280). Dishes saved with it lose it on the next edit.
 export const DELIVERY_OPTIONS: { value: DeliveryOption; label: string }[] = [
   { value: "delivery", label: "Delivery" },
   { value: "pickup", label: "Pickup" },
-  { value: "dine_in", label: "Dine in" },
 ];
 
 export const DAYS: { value: FoodDay; short: string; long: string }[] = [

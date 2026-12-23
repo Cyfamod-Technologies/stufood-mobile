@@ -333,7 +333,9 @@ export function TrackScreen() {
                       : "Pay online"
                     : detail.paymentStatus === "paid"
                       ? "Paid in cash"
-                      : "Cash on delivery"
+                      : detail.mode === "delivery"
+                        ? "Pay on delivery"
+                        : "Pay at pickup"
                 }
                 variant={
                   detail.paymentStatus === "paid" ? "success" : "warning"

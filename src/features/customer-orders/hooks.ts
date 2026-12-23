@@ -8,6 +8,7 @@ import { handleApiError } from "~/lib/utils/error-handler";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { notifyInfo, notifySuccess } from "~/lib/utils/toast";
 import OrdersService from "./api";
+import { isFinished } from "./mappers";
 
 /** Notifications refresh while their screen is open. */
 const LIST_POLL_MS = 8_000;
@@ -52,10 +53,22 @@ export function useOrders(tab: "active" | "past") {
 }
 
 export function useOrder(id: number) {
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   return useQuery({
     queryKey: QUERY_KEYS.customer.orders.detail(id),
     queryFn: () => OrdersService.detail(id),
     enabled: Number.isFinite(id),
+    // The vendor can mark the order paid or move it on at any time: read it
+    // again on every visit and poll while it is open and on screen.
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      focused &&
+      appActive &&
+      query.state.data &&
+      !isFinished(query.state.data.status)
+        ? TRACKING_POLL_MS
+        : false,
   });
 }
 
@@ -71,11 +84,19 @@ export function useTracking(id: number) {
 }
 
 export function useChat(id: number) {
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   return useQuery({
     queryKey: QUERY_KEYS.customer.orders.chat(id),
     queryFn: () => OrdersService.thread(id),
     enabled: Number.isFinite(id),
-    refetchInterval: CHAT_POLL_MS,
+    // Poll only while the chat is on screen, and stop after a failure (Retry
+    // reloads it) so a broken chat isn't re-requested every few seconds.
+    refetchInterval: (query) =>
+      focused && appActive && query.state.status !== "error"
+        ? CHAT_POLL_MS
+        : false,
+    retry: 1,
     meta: { suppressGlobalError: true },
   });
 }

@@ -86,6 +86,11 @@ export function VendorRow({ vendor, onPress }: VendorRowProps) {
         >
           {vendor.name}
         </Text>
+        {vendor.address ? (
+          <Text variant="meta" numberOfLines={1}>
+            {vendor.address}
+          </Text>
+        ) : null}
         {vendor.isOpen ? (
           <>
             <RatingLine rating={vendor.rating} minutes={vendor.prepMinutes} />

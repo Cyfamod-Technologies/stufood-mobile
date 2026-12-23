@@ -188,6 +188,8 @@ export interface RawShop {
   review_count?: number;
   followers?: number;
   address?: string | null;
+  /** The shop's campus (null for non-student kitchens). */
+  school?: { id: number; name: string } | null;
   is_following?: boolean;
 }
 

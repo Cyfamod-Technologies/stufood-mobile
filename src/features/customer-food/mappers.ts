@@ -186,7 +186,7 @@ export function toVendor(
     deliveryFee: null,
     isOpen: true,
     opensLabel: null,
-    school: "",
+    school: shop.school?.name ?? "",
     modes: ["delivery"],
     categories: [],
     address: shop.address?.trim() || null,

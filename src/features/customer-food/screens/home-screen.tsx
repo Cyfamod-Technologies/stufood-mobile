@@ -1,4 +1,4 @@
-import { ResponsiveGrid } from "~/components/content-column";
+import { useResponsive } from "~/hooks/use-responsive";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
@@ -18,6 +18,7 @@ import { useHome } from "../hooks";
 import { useFoodNav } from "../navigation";
 import { DishCard } from "../components/dish-card";
 import { VendorCard } from "../components/vendor-card";
+import type { VendorSummary } from "../types";
 import { statusLabel } from "~/features/customer-orders/components/status-badge";
 import { useOrders } from "~/features/customer-orders/hooks";
 import type { OrderSummary } from "~/features/customer-orders/types";
@@ -270,7 +271,7 @@ function CustomerHomeScreen() {
             <SectionHeader
               title="Open now near you"
               actionLabel="See all"
-              onAction={() => router.push("/(tabs)/search")}
+              onAction={() => router.push("/(tabs)/home/vendors")}
             />
             {open.length === 0 ? (
               <EmptyState
@@ -285,15 +286,10 @@ function CustomerHomeScreen() {
                 onAction={() => setCategory(null)}
               />
             ) : (
-              <ResponsiveGrid>
-                {open.map((vendor) => (
-                  <VendorCard
-                    key={vendor.id}
-                    vendor={vendor}
-                    onPress={() => nav.openRestaurant(vendor.id)}
-                  />
-                ))}
-              </ResponsiveGrid>
+              <VendorCards
+                vendors={open}
+                onOpen={(id) => nav.openRestaurant(id)}
+              />
             )}
           </View>
 
@@ -324,20 +320,66 @@ function CustomerHomeScreen() {
           {closed.length > 0 ? (
             <View className="gap-3">
               <SectionHeader title="Closed for now" />
-              <ResponsiveGrid>
-                {closed.map((vendor) => (
-                  <VendorCard
-                    key={vendor.id}
-                    vendor={vendor}
-                    photoHeight={110}
-                    onPress={() => nav.openRestaurant(vendor.id)}
-                  />
-                ))}
-              </ResponsiveGrid>
+              <VendorCards
+                vendors={closed}
+                photoHeight={110}
+                onOpen={(id) => nav.openRestaurant(id)}
+              />
             </View>
           ) : null}
         </>
       )}
+    </ScrollView>
+  );
+}
+
+/** Vendor card width on tablets, where cards sit side by side in a row. */
+const TABLET_VENDOR_CARD_WIDTH = 300;
+
+/**
+ * Vendor cards: stacked full width on phones; on tablets a horizontal row of
+ * fixed-width cards (like Popular dishes), so several vendors show at once.
+ */
+function VendorCards({
+  vendors,
+  photoHeight,
+  onOpen,
+}: {
+  vendors: VendorSummary[];
+  photoHeight?: number;
+  onOpen: (id: number) => void;
+}) {
+  const { isTablet } = useResponsive();
+  if (!isTablet) {
+    return (
+      <View className="gap-3">
+        {vendors.map((vendor) => (
+          <VendorCard
+            key={vendor.id}
+            vendor={vendor}
+            photoHeight={photoHeight}
+            onPress={() => onOpen(vendor.id)}
+          />
+        ))}
+      </View>
+    );
+  }
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}
+      style={{ marginHorizontal: -20 }}
+    >
+      {vendors.map((vendor) => (
+        <View key={vendor.id} style={{ width: TABLET_VENDOR_CARD_WIDTH }}>
+          <VendorCard
+            vendor={vendor}
+            photoHeight={photoHeight}
+            onPress={() => onOpen(vendor.id)}
+          />
+        </View>
+      ))}
     </ScrollView>
   );
 }
